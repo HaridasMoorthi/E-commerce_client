@@ -90,7 +90,7 @@ interface ECommerceContextType {
   setIsAuthModalOpen: (open: boolean) => void;
   loginAsAdmin: () => void;
   loginAsCustomer: (name: string, phone: string, email?: string) => void;
-  logout: () => void;
+  logout: (redirectTo?: 'home' | 'login') => void;
   customerOrders: AdminOrder[];
 
   // Products (Dynamic & Admin Managed)
@@ -482,11 +482,15 @@ export const ECommerceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       })
     : [];
 
-  const logout = () => {
+  const logout = (redirectTo: 'home' | 'login' = 'home') => {
     clearAuthTokens();
     setCurrentUser(null);
-    if (currentView === 'admin' || currentView === 'login') {
+    if (redirectTo === 'login') {
+      setCurrentView('login');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else if (currentView === 'admin' || currentView === 'login' || currentView === 'tracking') {
       setCurrentView('home');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   };
 

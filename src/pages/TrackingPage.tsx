@@ -18,7 +18,8 @@ import {
   ChevronRight,
   ExternalLink,
   CreditCard,
-  Sparkles
+  Sparkles,
+  LogOut
 } from 'lucide-react';
 import { useECommerce, AdminOrder } from '../context/ECommerceContext';
 import { apiTrackOrder } from '../services/backendApi';
@@ -33,6 +34,7 @@ export const TrackingPage: React.FC = () => {
     openLogin,
     goHome,
     openAdmin,
+    logout,
     loginAsCustomer,
     loginAsAdmin
   } = useECommerce();
@@ -415,9 +417,9 @@ export const TrackingPage: React.FC = () => {
               </p>
             </div>
 
-            {/* User Session Status */}
+            {/* User Session Status & Account Switcher */}
             {currentUser ? (
-              <div className="bg-stone-50 border border-stone-200/80 rounded-xl p-3.5 text-xs flex items-center gap-3.5 shrink-0">
+              <div className="bg-stone-50 border border-stone-200/80 rounded-xl p-3.5 text-xs flex flex-wrap items-center gap-3.5 shrink-0">
                 <div className="w-10 h-10 rounded-full bg-stone-900 text-amber-200 font-bold flex items-center justify-center text-sm shadow-xs">
                   {currentUser.name.charAt(0).toUpperCase()}
                 </div>
@@ -433,6 +435,30 @@ export const TrackingPage: React.FC = () => {
                   <span className="text-[11px] text-stone-500 truncate block max-w-[180px] font-mono mt-0.5">
                     {currentUser.email || currentUser.phone}
                   </span>
+                </div>
+                <div className="flex items-center gap-2 pl-2 border-l border-stone-200">
+                  {currentUser.role === 'admin' ? (
+                    <button
+                      onClick={openAdmin}
+                      className="px-2.5 py-1.5 rounded-lg bg-stone-900 hover:bg-black text-white text-[11px] font-semibold transition-colors cursor-pointer"
+                    >
+                      Admin Studio
+                    </button>
+                  ) : (
+                    <button
+                      onClick={() => logout('login')}
+                      className="px-2.5 py-1.5 rounded-lg bg-white hover:bg-stone-100 border border-stone-300 text-stone-800 text-[11px] font-semibold transition-colors cursor-pointer"
+                    >
+                      Login as Admin
+                    </button>
+                  )}
+                  <button
+                    onClick={() => logout('home')}
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-[11px] font-semibold transition-colors cursor-pointer"
+                  >
+                    <LogOut className="w-3 h-3" />
+                    <span>Sign Out</span>
+                  </button>
                 </div>
               </div>
             ) : (
