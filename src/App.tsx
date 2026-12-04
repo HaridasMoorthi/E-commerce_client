@@ -13,7 +13,6 @@ import { SearchModal } from './components/search/SearchModal';
 import { CheckoutModal } from './components/checkout/CheckoutModal';
 import { OrderSuccessModal } from './components/checkout/OrderSuccessModal';
 import { AdminDashboard } from './components/admin/AdminDashboard';
-import { Eye } from 'lucide-react';
 
 const MainContent: React.FC = () => {
   const { currentView, selectedProduct } = useECommerce();
@@ -50,29 +49,16 @@ const MainContent: React.FC = () => {
 };
 
 const AppShell: React.FC = () => {
-  const { currentView, goHome } = useECommerce();
+  const { currentView } = useECommerce();
 
   // Admin and Login portals render as dedicated standalone full pages (no customer header/footer)
   const isStandalonePage = currentView === 'admin' || currentView === 'login';
 
   return (
-    <div className="flex flex-col min-h-screen bg-[#FAF8F4] w-full max-w-full overflow-x-hidden">
+    <div className="flex flex-col min-h-screen bg-[#FAF8F4] w-full max-w-full overflow-x-clip">
       {!isStandalonePage && <Header />}
       <MainContent />
       {!isStandalonePage && <Footer />}
-
-      {/* Floating Quick-Switch Pill: Only visible when inside Admin to return to Storefront */}
-      {currentView === 'admin' && (
-        <div className="fixed bottom-5 right-5 z-40">
-          <button
-            onClick={goHome}
-            className="bg-gray-900 hover:bg-black text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-2xl flex items-center gap-2 border border-gray-700 transition-all hover:scale-105 cursor-pointer"
-          >
-            <Eye className="w-4 h-4 text-emerald-400" />
-            <span>View Live Storefront</span>
-          </button>
-        </div>
-      )}
 
       {/* Global Shopping Overlays (Cart, Wishlist, Search, Checkout) */}
       <CartDrawer />

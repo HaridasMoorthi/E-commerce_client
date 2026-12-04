@@ -297,381 +297,206 @@ export const AdminDashboard: React.FC = () => {
     return matchesSearch && matchesCat;
   });
 
-  // Breadcrumb / Title helper
+  // Friendly Breadcrumb Titles
   const moduleTitles: Record<AdminModule, { category: string; title: string }> = {
-    'dashboard': { category: 'Overview & Sales', title: 'Sales Performance & Curve' },
-    'pipeline': { category: 'Overview & Sales', title: 'Live Fulfillment Pipeline' },
-    'orders': { category: 'Orders & Logistics', title: 'Customer Orders Directory' },
-    'tracking-hub': { category: 'Orders & Logistics', title: 'Live Courier Tracking Hub' },
-    'products': { category: 'Catalog & Stock', title: 'Garments & Stock Inventory' },
-    'add-product': { category: 'Catalog & Stock', title: '+ Add New Garment' },
-    'markdown': { category: 'Catalog & Stock', title: 'Bulk Markdown & Sales Engine' },
-    'categories': { category: 'Catalog & Stock', title: 'Collections & Categories' },
-    'cms-hero': { category: 'Storefront CMS', title: 'Hero Top Banners' },
-    'cms-ticker': { category: 'Storefront CMS', title: 'Top Announcement Bar' },
-    'cms-sections': { category: 'Storefront CMS', title: 'Homepage Section Headings' },
-    'cms-contact': { category: 'Storefront CMS', title: 'Store Contact & Concierge' },
-    'customers': { category: 'Clients & Growth', title: 'Registered Clients (PostgreSQL)' },
-    'coupons': { category: 'Clients & Growth', title: 'Discount Promo Codes' },
-    'system-health': { category: 'System & Security', title: 'PostgreSQL & Server Security' }
+    'dashboard': { category: 'Overview', title: 'Store Sales & Summary' },
+    'pipeline': { category: 'Orders & Tracking', title: '4-Step Stage Board' },
+    'orders': { category: 'Orders & Tracking', title: 'All Customer Orders' },
+    'tracking-hub': { category: 'Orders & Tracking', title: 'Live Courier Tracking' },
+    'products': { category: 'Products & Pricing', title: 'All Garments & Stock' },
+    'add-product': { category: 'Products & Pricing', title: 'Add New Garment' },
+    'markdown': { category: 'Products & Pricing', title: 'Discounts & Sales' },
+    'categories': { category: 'Products & Pricing', title: 'Store Categories' },
+    'cms-hero': { category: 'Website Editor', title: 'Main Banner' },
+    'cms-ticker': { category: 'Website Editor', title: 'Top Announcement Bar' },
+    'cms-sections': { category: 'Website Editor', title: 'Section Titles' },
+    'cms-contact': { category: 'Website Editor', title: 'Store Phone & Email' },
+    'customers': { category: 'Customers', title: 'Registered Customers' },
+    'coupons': { category: 'Promo Codes', title: 'Discount Coupons' },
+    'system-health': { category: 'System Status', title: 'Database & Server Health' }
   };
 
+  const isOrdersSection = activeModule === 'orders' || activeModule === 'pipeline' || activeModule === 'tracking-hub';
+  const isProductsSection = activeModule === 'products' || activeModule === 'add-product' || activeModule === 'markdown' || activeModule === 'categories';
+  const isWebsiteSection = activeModule === 'cms-hero' || activeModule === 'cms-ticker' || activeModule === 'cms-sections' || activeModule === 'cms-contact';
+
+  const navBtnClass = (isActive: boolean) =>
+    `w-full flex items-center justify-between px-3.5 py-2.5 rounded-lg text-[13px] transition-all cursor-pointer ${
+      isActive
+        ? 'bg-[#121316] text-white font-semibold shadow-sm'
+        : 'text-[#44403C] font-medium hover:bg-[#FAF8F4] hover:text-[#121316]'
+    }`;
+
+  const navIconClass = (isActive: boolean) =>
+    `w-4 h-4 flex-shrink-0 ${isActive ? 'text-[#D8BD82]' : 'text-[#78716C]'}`;
+
   return (
-    <div className="min-h-screen bg-[#f8fafc] text-slate-800 font-sans flex flex-col md:flex-row">
+    <div className="min-h-screen md:h-screen md:overflow-hidden bg-[#FAF8F4] text-[#151517] font-sans flex flex-col md:flex-row">
       
+      {/* Mobile Backdrop */}
+      {isMobileSidebarOpen && (
+        <div
+          className="fixed inset-0 bg-black/40 z-30 md:hidden"
+          onClick={() => setIsMobileSidebarOpen(false)}
+        />
+      )}
+
       {/* ─────────────────────────────────────────────────────────────
-          LEFT SIDEBAR NAVIGATION (CLEAR, GROUPED, EASY TO ACCESS)
+          FIXED LEFT SIDEBAR (STAYS PINNED WHILE CONTENT SCROLLS)
           ───────────────────────────────────────────────────────────── */}
       <aside className={`
-        fixed md:sticky top-0 inset-y-0 left-0 z-40
-        w-72 bg-white border-r border-slate-200
-        flex flex-col justify-between
+        fixed md:static inset-y-0 left-0 z-40
+        w-64 bg-white border-r border-[#E5DFD3]
+        flex flex-col justify-between flex-shrink-0
         transition-transform duration-200 ease-in-out
         ${isMobileSidebarOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}
-        shadow-sm md:shadow-none h-screen
+        shadow-xl md:shadow-none h-screen
       `}>
         
         {/* Brand Header */}
-        <div className="p-5 border-b border-slate-100 flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
+        <div className="px-5 h-16 border-b border-[#E5DFD3] flex items-center justify-between flex-shrink-0">
+          <div className="flex items-center gap-3">
             <img src="/om-monogram-dark-clean.png" alt="OM" className="h-7 w-auto object-contain" />
             <div>
-              <span className="font-bold text-sm text-slate-900 block leading-tight">OLD MONEY</span>
-              <span className="text-[10px] text-slate-400 font-medium">Boutique Manager</span>
+              <span className="font-serif font-semibold text-base text-[#121316] block leading-tight tracking-wide">
+                OLD MONEY
+              </span>
+              <span className="text-[10px] text-[#78716C] font-medium tracking-wider uppercase">
+                Store Admin
+              </span>
             </div>
           </div>
           <button
             onClick={() => setIsMobileSidebarOpen(false)}
-            className="md:hidden text-slate-400 hover:text-black p-1"
+            className="md:hidden text-[#78716C] hover:text-[#121316] p-1 cursor-pointer"
+            aria-label="Close Sidebar"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        {/* Scrollable Navigation Groups */}
-        <div className="flex-1 overflow-y-auto p-4 space-y-6 scrollbar-thin scrollbar-thumb-slate-200">
-          
-          {/* GROUP 1: OVERVIEW */}
-          <div className="space-y-1">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-3 block">
-              Overview & Performance
-            </span>
-            <button
-              onClick={() => {
-                setActiveModule('dashboard');
-                setIsMobileSidebarOpen(false);
-              }}
-              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
-                activeModule === 'dashboard'
-                  ? 'bg-slate-900 text-white shadow-xs'
-                  : 'text-slate-600 hover:bg-slate-50 hover:text-black'
-              }`}
-            >
-              <LayoutDashboard className="w-4 h-4 text-emerald-400" />
-              <span>Sales & Analytics</span>
-            </button>
-
-            <button
-              onClick={() => {
-                setActiveModule('pipeline');
-                setIsMobileSidebarOpen(false);
-              }}
-              className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
-                activeModule === 'pipeline'
-                  ? 'bg-slate-900 text-white shadow-xs'
-                  : 'text-slate-600 hover:bg-slate-50 hover:text-black'
-              }`}
-            >
-              <div className="flex items-center gap-3">
-                <Activity className="w-4 h-4 text-amber-400" />
-                <span>Fulfillment Pipeline</span>
-              </div>
-              <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                activeModule === 'pipeline' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'
-              }`}>
-                4 Stages
-              </span>
-            </button>
-          </div>
-
-          {/* GROUP 2: ORDERS & DELIVERIES */}
-          <div className="space-y-1">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-3 block">
-              Orders & Logistics
-            </span>
-            <button
-              onClick={() => {
-                setActiveModule('orders');
-                setIsMobileSidebarOpen(false);
-              }}
-              className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
-                activeModule === 'orders'
-                  ? 'bg-slate-900 text-white shadow-xs'
-                  : 'text-slate-600 hover:bg-slate-50 hover:text-black'
-              }`}
-            >
-              <div className="flex items-center gap-3">
-                <Truck className="w-4 h-4 text-blue-400" />
-                <span>Customer Orders</span>
-              </div>
-              <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                activeModule === 'orders' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'
-              }`}>
-                {adminOrders.length}
-              </span>
-            </button>
-
-            <button
-              onClick={() => {
-                setActiveModule('tracking-hub');
-                setIsMobileSidebarOpen(false);
-              }}
-              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
-                activeModule === 'tracking-hub'
-                  ? 'bg-slate-900 text-white shadow-xs'
-                  : 'text-slate-600 hover:bg-slate-50 hover:text-black'
-              }`}
-            >
-              <Compass className="w-4 h-4 text-amber-400" />
-              <span>Live Courier Tracking</span>
-            </button>
-          </div>
-
-          {/* GROUP 3: CATALOG & STOCK */}
-          <div className="space-y-1">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-3 block">
-              Catalog & Inventory
-            </span>
-            <button
-              onClick={() => {
-                setActiveModule('products');
-                setIsMobileSidebarOpen(false);
-              }}
-              className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
-                activeModule === 'products'
-                  ? 'bg-slate-900 text-white shadow-xs'
-                  : 'text-slate-600 hover:bg-slate-50 hover:text-black'
-              }`}
-            >
-              <div className="flex items-center gap-3">
-                <Package className="w-4 h-4 text-indigo-400" />
-                <span>Products & Stock</span>
-              </div>
-              <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                activeModule === 'products' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'
-              }`}>
-                {products.length}
-              </span>
-            </button>
-
-            <button
-              onClick={() => {
-                setActiveModule('add-product');
-                setIsMobileSidebarOpen(false);
-              }}
-              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
-                activeModule === 'add-product'
-                  ? 'bg-slate-900 text-white shadow-xs'
-                  : 'text-slate-600 hover:bg-slate-50 hover:text-black'
-              }`}
-            >
-              <Plus className="w-4 h-4 text-emerald-500" />
-              <span>+ Add New Garment</span>
-            </button>
-
-            <button
-              onClick={() => {
-                setActiveModule('markdown');
-                setIsMobileSidebarOpen(false);
-              }}
-              className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
-                activeModule === 'markdown'
-                  ? 'bg-slate-900 text-white shadow-xs'
-                  : 'text-slate-600 hover:bg-slate-50 hover:text-black'
-              }`}
-            >
-              <div className="flex items-center gap-3">
-                <Percent className="w-4 h-4 text-rose-500" />
-                <span>Bulk Markdown Engine</span>
-              </div>
-              <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200">
-                Sale
-              </span>
-            </button>
-
-            <button
-              onClick={() => {
-                setActiveModule('categories');
-                setIsMobileSidebarOpen(false);
-              }}
-              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
-                activeModule === 'categories'
-                  ? 'bg-slate-900 text-white shadow-xs'
-                  : 'text-slate-600 hover:bg-slate-50 hover:text-black'
-              }`}
-            >
-              <Layers className="w-4 h-4 text-sky-500" />
-              <span>Collections & Sections</span>
-            </button>
-          </div>
-
-          {/* GROUP 4: WEBSITE CONTENT (CMS) - (Changes 2) */}
-          <div className="space-y-1">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-md inline-block ml-3 mb-1">
-              Storefront CMS
-            </span>
-            
-            <button
-              onClick={() => {
-                setActiveModule('cms-hero');
-                setIsMobileSidebarOpen(false);
-              }}
-              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
-                activeModule === 'cms-hero'
-                  ? 'bg-slate-900 text-white shadow-xs'
-                  : 'text-slate-600 hover:bg-slate-50 hover:text-black'
-              }`}
-            >
-              <ImageIcon className="w-4 h-4 text-rose-400" />
-              <span>Hero Top Banners</span>
-            </button>
-
-            <button
-              onClick={() => {
-                setActiveModule('cms-ticker');
-                setIsMobileSidebarOpen(false);
-              }}
-              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
-                activeModule === 'cms-ticker'
-                  ? 'bg-slate-900 text-white shadow-xs'
-                  : 'text-slate-600 hover:bg-slate-50 hover:text-black'
-              }`}
-            >
-              <Radio className="w-4 h-4 text-amber-500" />
-              <span>Top Announcement Bar</span>
-            </button>
-
-            <button
-              onClick={() => {
-                setActiveModule('cms-sections');
-                setIsMobileSidebarOpen(false);
-              }}
-              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
-                activeModule === 'cms-sections'
-                  ? 'bg-slate-900 text-white shadow-xs'
-                  : 'text-slate-600 hover:bg-slate-50 hover:text-black'
-              }`}
-            >
-              <Sparkles className="w-4 h-4 text-purple-400" />
-              <span>Homepage Headings</span>
-            </button>
-
-            <button
-              onClick={() => {
-                setActiveModule('cms-contact');
-                setIsMobileSidebarOpen(false);
-              }}
-              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
-                activeModule === 'cms-contact'
-                  ? 'bg-slate-900 text-white shadow-xs'
-                  : 'text-slate-600 hover:bg-slate-50 hover:text-black'
-              }`}
-            >
-              <Phone className="w-4 h-4 text-teal-400" />
-              <span>Contact & Concierge</span>
-            </button>
-          </div>
-
-          {/* GROUP 5: CLIENTS & PROMOTIONS */}
-          <div className="space-y-1">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-3 block">
-              Clients & Offers
-            </span>
-            <button
-              onClick={() => {
-                setActiveModule('customers');
-                setIsMobileSidebarOpen(false);
-              }}
-              className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
-                activeModule === 'customers'
-                  ? 'bg-slate-900 text-white shadow-xs'
-                  : 'text-slate-600 hover:bg-slate-50 hover:text-black'
-              }`}
-            >
-              <div className="flex items-center gap-3">
-                <Users className="w-4 h-4 text-cyan-400" />
-                <span>Registered Clients</span>
-              </div>
-              <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
-                Postgres
-              </span>
-            </button>
-
-            <button
-              onClick={() => {
-                setActiveModule('coupons');
-                setIsMobileSidebarOpen(false);
-              }}
-              className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
-                activeModule === 'coupons'
-                  ? 'bg-slate-900 text-white shadow-xs'
-                  : 'text-slate-600 hover:bg-slate-50 hover:text-black'
-              }`}
-            >
-              <div className="flex items-center gap-3">
-                <Tag className="w-4 h-4 text-amber-500" />
-                <span>Discount Promo Codes</span>
-              </div>
-              <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                activeModule === 'coupons' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'
-              }`}>
-                {coupons.length}
-              </span>
-            </button>
-          </div>
-
-          {/* GROUP 6: SYSTEM & SECURITY */}
-          <div className="space-y-1">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-3 block">
-              System & Security
-            </span>
-            <button
-              onClick={() => {
-                setActiveModule('system-health');
-                setIsMobileSidebarOpen(false);
-              }}
-              className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
-                activeModule === 'system-health'
-                  ? 'bg-slate-900 text-white shadow-xs'
-                  : 'text-slate-600 hover:bg-slate-50 hover:text-black'
-              }`}
-            >
-              <div className="flex items-center gap-3">
-                <ShieldCheck className="w-4 h-4 text-emerald-500" />
-                <span>Database & Security</span>
-              </div>
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-            </button>
-          </div>
-
-        </div>
-
-        {/* Sidebar Footer: Jump to Storefront & Logout */}
-        <div className="p-4 border-t border-slate-100 space-y-2 bg-slate-50/50">
+        {/* Clean 7-Item Client-Friendly Navigation (Zero Sidebar Scrolling Needed) */}
+        <nav className="flex-1 p-4 space-y-1.5 overflow-y-auto">
           <button
-            onClick={goHome}
-            className="w-full flex items-center justify-center gap-2 bg-slate-900 hover:bg-black text-white text-xs font-bold uppercase tracking-wider py-2.5 px-3 rounded-xl transition-all shadow-xs cursor-pointer"
+            onClick={() => {
+              setActiveModule('dashboard');
+              setIsMobileSidebarOpen(false);
+            }}
+            className={navBtnClass(activeModule === 'dashboard')}
           >
-            <ExternalLink className="w-3.5 h-3.5 text-amber-300" />
-            <span>View Live Storefront</span>
+            <div className="flex items-center gap-3">
+              <LayoutDashboard className={navIconClass(activeModule === 'dashboard')} />
+              <span>Dashboard</span>
+            </div>
           </button>
 
           <button
             onClick={() => {
-              logout();
-              goHome();
+              setActiveModule('orders');
+              setIsMobileSidebarOpen(false);
             }}
-            className="w-full flex items-center justify-center gap-2 text-xs font-semibold text-rose-600 hover:text-rose-700 hover:bg-rose-50 py-2 px-3 rounded-xl transition-colors cursor-pointer"
+            className={navBtnClass(isOrdersSection)}
+          >
+            <div className="flex items-center gap-3">
+              <Truck className={navIconClass(isOrdersSection)} />
+              <span>Orders &amp; Tracking</span>
+            </div>
+            <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full tabular-nums ${
+              isOrdersSection ? 'bg-white/15 text-[#D8BD82]' : 'bg-[#F3EFE6] text-[#57534E]'
+            }`}>
+              {adminOrders.length}
+            </span>
+          </button>
+
+          <button
+            onClick={() => {
+              setActiveModule('products');
+              setIsMobileSidebarOpen(false);
+            }}
+            className={navBtnClass(isProductsSection)}
+          >
+            <div className="flex items-center gap-3">
+              <Package className={navIconClass(isProductsSection)} />
+              <span>Products &amp; Pricing</span>
+            </div>
+            <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full tabular-nums ${
+              isProductsSection ? 'bg-white/15 text-[#D8BD82]' : 'bg-[#F3EFE6] text-[#57534E]'
+            }`}>
+              {products.length}
+            </span>
+          </button>
+
+          <button
+            onClick={() => {
+              setActiveModule('cms-hero');
+              setIsMobileSidebarOpen(false);
+            }}
+            className={navBtnClass(isWebsiteSection)}
+          >
+            <div className="flex items-center gap-3">
+              <Edit2 className={navIconClass(isWebsiteSection)} />
+              <span>Website Editor</span>
+            </div>
+          </button>
+
+          <button
+            onClick={() => {
+              setActiveModule('customers');
+              setIsMobileSidebarOpen(false);
+            }}
+            className={navBtnClass(activeModule === 'customers')}
+          >
+            <div className="flex items-center gap-3">
+              <Users className={navIconClass(activeModule === 'customers')} />
+              <span>Customers</span>
+            </div>
+          </button>
+
+          <button
+            onClick={() => {
+              setActiveModule('coupons');
+              setIsMobileSidebarOpen(false);
+            }}
+            className={navBtnClass(activeModule === 'coupons')}
+          >
+            <div className="flex items-center gap-3">
+              <Tag className={navIconClass(activeModule === 'coupons')} />
+              <span>Promo Codes</span>
+            </div>
+            <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full tabular-nums ${
+              activeModule === 'coupons' ? 'bg-white/15 text-[#D8BD82]' : 'bg-[#F3EFE6] text-[#57534E]'
+            }`}>
+              {coupons.length}
+            </span>
+          </button>
+
+          <button
+            onClick={() => {
+              setActiveModule('system-health');
+              setIsMobileSidebarOpen(false);
+            }}
+            className={navBtnClass(activeModule === 'system-health')}
+          >
+            <div className="flex items-center gap-3">
+              <ShieldCheck className={navIconClass(activeModule === 'system-health')} />
+              <span>System Status</span>
+            </div>
+          </button>
+        </nav>
+
+        {/* Single Clean Footer: View Storefront + Sign Out */}
+        <div className="p-4 border-t border-[#E5DFD3] space-y-2 bg-[#FAF8F4]/70 flex-shrink-0">
+          <button
+            onClick={goHome}
+            className="w-full flex items-center justify-center gap-2 bg-[#121316] hover:bg-black text-white text-xs font-semibold uppercase tracking-wider py-2.5 px-3 rounded-lg transition-all shadow-xs cursor-pointer"
+          >
+            <ExternalLink className="w-3.5 h-3.5 text-[#D8BD82]" />
+            <span>View Storefront</span>
+          </button>
+
+          <button
+            onClick={() => logout('home')}
+            className="w-full flex items-center justify-center gap-2 text-xs font-semibold text-[#4A121F] hover:bg-rose-50 py-2 px-3 rounded-lg transition-colors cursor-pointer"
           >
             <LogOut className="w-3.5 h-3.5" />
             <span>Sign Out</span>
@@ -681,54 +506,123 @@ export const AdminDashboard: React.FC = () => {
       </aside>
 
       {/* ─────────────────────────────────────────────────────────────
-          RIGHT MAIN DASHBOARD CONTAINER
+          RIGHT SCROLLABLE WORKSPACE (SCROLLS INDEPENDENTLY)
           ───────────────────────────────────────────────────────────── */}
-      <div className="flex-1 min-w-0 flex flex-col">
+      <div className="flex-1 min-w-0 flex flex-col md:h-screen md:overflow-y-auto">
         
         {/* Top Header Bar */}
-        <header className="bg-white border-b border-slate-200/90 sticky top-0 z-30 shadow-2xs">
+        <header className="bg-white border-b border-[#E5DFD3] sticky top-0 z-20 flex-shrink-0">
           <div className="px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
             
-            {/* Hamburger on Mobile */}
+            {/* Hamburger on Mobile + Breadcrumb */}
             <div className="flex items-center gap-3">
               <button
                 onClick={() => setIsMobileSidebarOpen(true)}
-                className="md:hidden p-2 text-slate-600 hover:text-black cursor-pointer"
+                className="md:hidden p-2 text-[#44403C] hover:text-[#121316] cursor-pointer"
+                aria-label="Open Navigation"
               >
                 <Menu className="w-5 h-5" />
               </button>
 
-              {/* Breadcrumb Navigation */}
               <div className="flex items-center gap-2 text-xs">
-                <span className="text-slate-400 font-medium">
+                <span className="text-[#78716C] font-medium">
                   {moduleTitles[activeModule].category}
                 </span>
-                <span className="text-slate-300">/</span>
-                <h1 className="text-sm font-bold text-slate-900">
+                <span className="text-[#D6D3D1]">/</span>
+                <h1 className="text-sm font-semibold text-[#121316]">
                   {moduleTitles[activeModule].title}
                 </h1>
               </div>
             </div>
 
-            {/* Quick Actions in Header */}
+            {/* Clean Status & Quick Add Action */}
             <div className="flex items-center gap-3">
-              <span className="hidden sm:inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                PostgreSQL Database Online
+              <span className="hidden sm:inline-flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                System Online
               </span>
 
               {activeModule !== 'add-product' && (
                 <button
                   onClick={() => setActiveModule('add-product')}
-                  className="bg-slate-900 hover:bg-black text-white text-xs font-bold px-3.5 py-1.5 rounded-xl transition-colors cursor-pointer inline-flex items-center gap-1.5 shadow-2xs"
+                  className="bg-[#121316] hover:bg-black text-white text-xs font-semibold px-3.5 py-2 rounded-lg transition-colors cursor-pointer inline-flex items-center gap-1.5 shadow-2xs"
                 >
-                  <Plus className="w-3.5 h-3.5 text-amber-300" />
-                  <span>Add Garment</span>
+                  <Plus className="w-3.5 h-3.5 text-[#D8BD82]" />
+                  <span>Add Product</span>
                 </button>
               )}
             </div>
 
           </div>
+
+          {/* Easy-to-Use Sub-Tabs Bar for Grouped Modules */}
+          {isOrdersSection && (
+            <div className="px-4 sm:px-6 lg:px-8 py-2 bg-[#FAF8F4] border-t border-[#E5DFD3] flex items-center gap-2 overflow-x-auto no-scrollbar">
+              {[
+                { id: 'orders', label: `All Orders (${adminOrders.length})` },
+                { id: 'pipeline', label: 'Stage Board (4 Steps)' },
+                { id: 'tracking-hub', label: 'Track Courier (AWB)' }
+              ].map((tab) => (
+                <button
+                  key={tab.id}
+                  onClick={() => setActiveModule(tab.id as AdminModule)}
+                  className={`text-xs font-semibold px-3.5 py-1.5 rounded-md transition-all whitespace-nowrap cursor-pointer ${
+                    activeModule === tab.id
+                      ? 'bg-[#121316] text-white'
+                      : 'bg-white text-[#44403C] border border-[#E5DFD3] hover:border-[#9A7738]'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {isProductsSection && (
+            <div className="px-4 sm:px-6 lg:px-8 py-2 bg-[#FAF8F4] border-t border-[#E5DFD3] flex items-center gap-2 overflow-x-auto no-scrollbar">
+              {[
+                { id: 'products', label: `All Products (${products.length})` },
+                { id: 'add-product', label: '+ Add New Product' },
+                { id: 'markdown', label: 'Discounts & Sales' },
+                { id: 'categories', label: 'Categories' }
+              ].map((tab) => (
+                <button
+                  key={tab.id}
+                  onClick={() => setActiveModule(tab.id as AdminModule)}
+                  className={`text-xs font-semibold px-3.5 py-1.5 rounded-md transition-all whitespace-nowrap cursor-pointer ${
+                    activeModule === tab.id
+                      ? 'bg-[#121316] text-white'
+                      : 'bg-white text-[#44403C] border border-[#E5DFD3] hover:border-[#9A7738]'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {isWebsiteSection && (
+            <div className="px-4 sm:px-6 lg:px-8 py-2 bg-[#FAF8F4] border-t border-[#E5DFD3] flex items-center gap-2 overflow-x-auto no-scrollbar">
+              {[
+                { id: 'cms-hero', label: 'Main Banner' },
+                { id: 'cms-ticker', label: 'Top Announcement' },
+                { id: 'cms-sections', label: 'Section Titles' },
+                { id: 'cms-contact', label: 'Phone & Email' }
+              ].map((tab) => (
+                <button
+                  key={tab.id}
+                  onClick={() => setActiveModule(tab.id as AdminModule)}
+                  className={`text-xs font-semibold px-3.5 py-1.5 rounded-md transition-all whitespace-nowrap cursor-pointer ${
+                    activeModule === tab.id
+                      ? 'bg-[#121316] text-white'
+                      : 'bg-white text-[#44403C] border border-[#E5DFD3] hover:border-[#9A7738]'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+          )}
         </header>
 
         {/* Dynamic Content View */}
