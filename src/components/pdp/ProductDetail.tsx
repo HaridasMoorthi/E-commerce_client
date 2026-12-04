@@ -103,24 +103,24 @@ export const ProductDetail: React.FC<ProductDetailProps> = ({ product }) => {
           {/* Brand & Title */}
           <div>
             <div className="flex items-center justify-between">
-              <span className="text-sm font-bold uppercase tracking-widest text-gray-900">
+              <span className="text-xs font-semibold uppercase tracking-[0.2em] text-[#9A7738]">
                 {product.brand}
               </span>
-              <div className="flex items-center gap-1.5 bg-gray-50 border border-gray-200 px-2 py-0.5 rounded text-xs font-bold text-gray-800">
+              <div className="flex items-center gap-1.5 bg-[#FAF8F4] border border-[#E5DFD3] px-2 py-0.5 rounded-sm text-xs font-semibold text-[#121316]">
                 <span>{product.rating}</span>
-                <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-                <span className="text-gray-400">| {product.ratingCount} Ratings</span>
+                <Star className="w-3.5 h-3.5 fill-amber-500 text-amber-500" />
+                <span className="text-[#645E56]">| {product.ratingCount} Ratings</span>
               </div>
             </div>
-            <h1 className="text-lg sm:text-xl font-serif text-gray-800 mt-1 font-semibold leading-relaxed">
+            <h1 className="text-2xl sm:text-3xl font-serif text-[#121316] mt-1.5 font-semibold leading-snug">
               {product.title}
             </h1>
           </div>
 
           {/* Pricing Block */}
-          <div className="p-4 bg-gray-50/70 rounded-lg border border-gray-200/70 space-y-1">
+          <div className="p-4 bg-[#FAF8F4] rounded-sm border border-[#E5DFD3] space-y-1">
             <div className="flex items-baseline gap-3">
-              <span className="text-2xl sm:text-3xl font-black text-gray-900">
+              <span className="text-2xl sm:text-3xl font-sans font-semibold tabular-nums text-[#121316]">
                 ₹{product.price.toLocaleString('en-IN')}
               </span>
               {product.mrp > product.price && (

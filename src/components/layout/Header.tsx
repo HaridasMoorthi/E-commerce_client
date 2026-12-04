@@ -26,19 +26,19 @@ export const Header: React.FC = () => {
   const navCategories = [
     { id: 'c-suits', name: 'Suits & Tuxedos', label: 'Suits & Tuxedos', gender: 'men' },
     { id: 'c-shirts', name: 'Shirts & Polos', label: 'Shirts & Polos', gender: 'men' },
-    { id: 'c-trousers', name: 'Trousers & Chinos', label: 'Trousers & Chinos', gender: 'men' },
-    { id: 'c-knitwear', name: 'Knitwear & Sweaters', label: 'Knitwear & Sweaters', gender: 'men' },
-    { id: 'c-shoes', name: 'Shoes & Accessories', label: 'Fine Footwear', gender: 'men' }
+    { id: 'c-trousers', name: 'Trousers & Chinos', label: 'Trousers', gender: 'men' },
+    { id: 'c-knitwear', name: 'Knitwear & Sweaters', label: 'Knitwear', gender: 'men' },
+    { id: 'c-shoes', name: 'Shoes & Accessories', label: 'Footwear', gender: 'men' }
   ];
 
   return (
     <header 
-      className="sticky top-0 z-50 bg-white shadow-xs border-b border-gray-200 w-full font-sans"
+      className="sticky top-0 z-50 bg-white/95 backdrop-blur-md shadow-xs border-b border-[#E5DFD3] w-full font-sans"
       onMouseLeave={() => setActiveMegaCategory(null)}
     >
       {/* Main Navigation Bar */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
-        <div className="flex items-center justify-between h-16 sm:h-18 gap-2 sm:gap-4 lg:gap-6">
+        <div className="flex items-center justify-between h-16 sm:h-[72px] gap-3 lg:gap-5">
           
           {/* Brand Logo - OLD MONEY (Anchored, never cropped) */}
           <div className="flex items-center flex-shrink-0">
@@ -50,13 +50,13 @@ export const Header: React.FC = () => {
               <img
                 src="/old-money-horizontal-dark.png"
                 alt="OLD MONEY - Wear Your Legacy."
-                className="h-8 sm:h-9 md:h-10 w-auto object-contain transition-transform duration-300 group-hover:scale-102"
+                className="h-7 sm:h-8 lg:h-9 w-auto object-contain transition-transform duration-300 group-hover:scale-[1.02]"
               />
             </button>
           </div>
 
           {/* Desktop Navigation Tabs */}
-          <nav className="hidden lg:flex items-center gap-3.5 xl:gap-5 2xl:gap-6 flex-shrink">
+          <nav className="hidden lg:flex items-center gap-4 xl:gap-6 flex-shrink-0">
             {navCategories.map((cat) => (
               <div
                 key={cat.id}
@@ -68,32 +68,32 @@ export const Header: React.FC = () => {
                     openCategory(cat.name, cat.gender);
                     setActiveMegaCategory(null);
                   }}
-                  className="flex items-center gap-1 text-xs xl:text-[13px] font-semibold text-gray-800 hover:text-black transition-colors whitespace-nowrap cursor-pointer"
+                  className="flex items-center gap-1 text-xs xl:text-[13px] font-medium tracking-wide text-[#26211D] hover:text-[#9A7738] transition-colors whitespace-nowrap cursor-pointer"
                 >
                   <span>{cat.label}</span>
-                  <ChevronDown className="w-3 h-3 opacity-60 transition-transform group-hover:rotate-180" />
+                  <ChevronDown className="w-3 h-3 opacity-60 transition-transform" />
                 </button>
               </div>
             ))}
           </nav>
 
           {/* Search Bar - Fluid Width */}
-          <div className="flex-1 max-w-[160px] lg:max-w-xs xl:max-w-sm hidden md:block">
+          <div className="flex-1 min-w-0 max-w-[190px] xl:max-w-[260px] hidden md:block">
             <div className="relative">
               <button
                 onClick={() => setIsSearchOpen(true)}
-                className="w-full flex items-center gap-2 bg-gray-100/90 hover:bg-gray-100 text-gray-500 rounded-lg px-3 py-2 text-xs transition-colors border border-gray-200/60 focus:border-gray-900 text-left"
+                className="w-full flex items-center gap-2 bg-[#FAF8F4] hover:bg-[#F3EFE6] text-[#645E56] rounded-sm px-3 py-2 text-xs transition-colors border border-[#E5DFD3] focus:border-[#121316] text-left cursor-pointer"
               >
-                <Search className="w-4 h-4 text-gray-400 flex-shrink-0" />
-                <span className="text-gray-500 text-xs truncate">
-                  Search suits, shirts, tuxedos, styles...
+                <Search className="w-3.5 h-3.5 text-[#9A7738] flex-shrink-0" />
+                <span className="text-[#645E56] text-xs truncate">
+                  Search trousers, suits, loafers...
                 </span>
               </button>
             </div>
           </div>
 
           {/* Right Action Icons */}
-          <div className="flex items-center gap-3 sm:gap-4 lg:gap-5 flex-shrink-0">
+          <div className="flex items-center gap-3 sm:gap-4 flex-shrink-0">
             {/* Search Trigger for Mobile */}
             <button
               onClick={() => setIsSearchOpen(true)}
@@ -142,9 +142,9 @@ export const Header: React.FC = () => {
               title="Wishlist"
             >
               <div className="relative">
-                <Heart className="w-5 h-5 text-gray-700 group-hover:text-black transition-colors" />
+                <Heart className="w-5 h-5 text-[#26211D] group-hover:text-[#9A7738] transition-colors" />
                 {wishlist.length > 0 && (
-                  <span className="absolute -top-1.5 -right-2 bg-rose-600 text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center shadow-xs">
+                  <span className="absolute -top-1.5 -right-2 bg-[#4A121F] text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center shadow-xs">
                     {wishlist.length}
                   </span>
                 )}

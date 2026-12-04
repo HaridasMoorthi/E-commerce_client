@@ -44,7 +44,7 @@ export const FilterSidebar: React.FC = () => {
       <div className="space-y-2">
         <h4 className="text-xs font-bold text-gray-800 uppercase tracking-wide">Category</h4>
         <div className="space-y-1.5 max-h-40 overflow-y-auto text-xs text-gray-600 no-scrollbar">
-          {['Suits & Tuxedos', 'Shirts & Polos', 'Trousers & Chinos', 'Knitwear & Sweaters'].map((cat) => (
+          {['Suits & Tuxedos', 'Shirts & Polos', 'Trousers & Chinos', 'Knitwear & Sweaters', 'Shoes & Accessories'].map((cat) => (
             <label key={cat} className="flex items-center gap-2 cursor-pointer hover:text-gray-900">
               <input
                 type="radio"

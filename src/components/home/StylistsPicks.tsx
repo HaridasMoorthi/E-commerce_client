@@ -13,37 +13,37 @@ interface StylistPick {
 const STYLISTS_PICKS: StylistPick[] = [
   {
     id: 'spk-1',
-    headline: 'DOUBLE BREASTED ERA',
-    subcaption: 'Savile Row sharp suiting with roped shoulders',
-    image: 'https://images.unsplash.com/photo-1594938298603-c8148c4dae35?w=600&auto=format&fit=crop&q=80',
+    headline: 'Lake Como Tailoring',
+    subcaption: 'Unlined navy linen blazers & taupe pleated trousers',
+    image: '/images/menswear/lake-como-riviera-blazer.jpg',
     category: 'Suits & Tuxedos'
   },
   {
     id: 'spk-2',
-    headline: 'CASHMERE LAYERING',
-    subcaption: 'Loro Piana cable knits & spread-collar polos',
-    image: 'https://images.unsplash.com/photo-1434389677669-e08b4cac3105?w=600&auto=format&fit=crop&q=80',
+    headline: 'Cashmere Layering',
+    subcaption: 'Mongolian cable-knit sweaters over sky Oxford collars',
+    image: '/images/menswear/ivory-cashmere-sweater.jpg',
     category: 'Knitwear & Sweaters'
   },
   {
     id: 'spk-3',
-    headline: 'PENNY LOAFERS',
-    subcaption: 'Goodyear welted leather with hand-burnished patina',
-    image: 'https://images.unsplash.com/photo-1549298916-b41d501d3772?w=600&auto=format&fit=crop&q=80',
+    headline: 'Goodyear Loafers',
+    subcaption: 'Hand-burnished oxblood cordovan & French calfskin',
+    image: '/images/menswear/oxblood-penny-loafers.jpg',
     category: 'Shoes & Accessories'
   },
   {
     id: 'spk-4',
-    headline: 'VELVET DINNER SUITS',
-    subcaption: 'Midnight Italian velvet and silk grosgrain lapels',
-    image: 'https://images.unsplash.com/photo-1507679799987-c73779587ccf?w=600&auto=format&fit=crop&q=80',
-    category: 'Suits & Tuxedos'
+    headline: 'Riviera Knit Polos',
+    subcaption: 'Biella 18-gauge silk-cotton spread-collar polos',
+    image: '/images/menswear/navy-knit-polo.jpg',
+    category: 'Shirts & Polos'
   },
   {
     id: 'spk-5',
-    headline: 'GURKHA TAILORING',
-    subcaption: 'High-waisted forward pleats in British flannel',
-    image: 'https://images.unsplash.com/photo-1473966968600-fa801b869a1a?w=600&auto=format&fit=crop&q=80',
+    headline: 'Gurkha Tailoring',
+    subcaption: 'High-waisted ivory twin-buckle & flannel trousers',
+    image: '/images/menswear/ivory-gurkha-trousers.jpg',
     category: 'Trousers & Chinos'
   }
 ];
@@ -60,13 +60,18 @@ export const StylistsPicks: React.FC = () => {
   };
 
   return (
-    <section className="py-10 bg-white border-b border-gray-100 relative group/stylists">
+    <section className="py-12 bg-white border-b border-[#E5DFD3] relative group/stylists">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative">
-        <h2 className="text-xl sm:text-2xl font-bold text-gray-900 mb-6 tracking-tight">
-          Stylists' Picks
-        </h2>
+        <div className="mb-7">
+          <span className="text-[10px] font-medium uppercase tracking-[0.22em] text-[#9A7738] block mb-1">
+            SARTORIAL CURATION
+          </span>
+          <h2 className="text-2xl sm:text-3xl font-serif font-semibold text-[#121316] tracking-tight">
+            Stylists&apos; Picks
+          </h2>
+        </div>
 
-        {/* Editorial Trends Grid / Carousel (Matches Screenshot 4) */}
+        {/* Editorial Trends Grid / Carousel */}
         <div
           ref={scrollRef}
           className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 sm:gap-5 overflow-x-auto pb-2 no-scrollbar"
@@ -74,26 +79,26 @@ export const StylistsPicks: React.FC = () => {
           {STYLISTS_PICKS.map((item) => (
             <div
               key={item.id}
-              onClick={() => openCategory(item.category)}
-              className="group relative aspect-[3/4] rounded-sm overflow-hidden bg-gray-900 cursor-pointer shadow-xs hover:shadow-xl transition-all duration-300"
+              onClick={() => openCategory(item.category, 'men')}
+              className="group relative aspect-[3/4] rounded-sm overflow-hidden bg-[#121316] cursor-pointer shadow-xs hover:shadow-xl transition-all duration-300 border border-[#E5DFD3]"
             >
               {/* Full-Bleed Photography */}
               <img
                 src={item.image}
                 alt={item.headline}
-                className="w-full h-full object-cover object-center group-hover:scale-106 transition-transform duration-700 ease-out"
+                className="w-full h-full object-cover object-top group-hover:scale-[1.03] transition-transform duration-700 ease-out"
                 loading="lazy"
               />
 
               {/* Gradient Scrim for Contrast */}
-              <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/35 to-transparent flex flex-col justify-end p-4 text-center" />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent flex flex-col justify-end p-4 text-center" />
 
-              {/* Bold White Editorial Typography (Matches Screenshot 4) */}
+              {/* Editorial Serif Overlay Typography */}
               <div className="absolute inset-x-0 bottom-0 p-4 text-center z-10 space-y-1">
-                <h3 className="text-lg sm:text-xl font-sans font-black text-white tracking-wide uppercase drop-shadow-md leading-tight group-hover:text-amber-200 transition-colors">
+                <h3 className="text-xl sm:text-2xl font-serif font-semibold text-white tracking-wide drop-shadow-md leading-tight group-hover:text-[#D8BD82] transition-colors">
                   {item.headline}
                 </h3>
-                <p className="text-[11px] sm:text-xs text-white/90 font-light leading-snug drop-shadow line-clamp-2">
+                <p className="text-[11px] sm:text-xs text-white/90 font-normal leading-snug drop-shadow line-clamp-2">
                   {item.subcaption}
                 </p>
               </div>
@@ -104,7 +109,7 @@ export const StylistsPicks: React.FC = () => {
         {/* Scroll Arrows */}
         <button
           onClick={() => scroll('left')}
-          className="hidden md:flex absolute -left-2 top-1/2 -translate-y-4 w-9 h-9 rounded-full bg-white shadow-lg border border-gray-200 text-gray-700 hover:text-black items-center justify-center z-10 opacity-0 group-hover/stylists:opacity-100 transition-opacity cursor-pointer"
+          className="hidden md:flex absolute -left-2 top-1/2 -translate-y-4 w-9 h-9 rounded-full bg-white shadow-lg border border-[#E5DFD3] text-[#26211D] hover:text-[#121316] items-center justify-center z-10 opacity-0 group-hover/stylists:opacity-100 transition-opacity cursor-pointer"
           aria-label="Scroll Left"
         >
           <ChevronLeft className="w-5 h-5" />
@@ -112,7 +117,7 @@ export const StylistsPicks: React.FC = () => {
 
         <button
           onClick={() => scroll('right')}
-          className="hidden md:flex absolute -right-2 top-1/2 -translate-y-4 w-10 h-10 rounded-full bg-white shadow-xl border border-gray-200 text-gray-700 hover:text-[#fc2779] items-center justify-center z-10 cursor-pointer"
+          className="hidden md:flex absolute -right-2 top-1/2 -translate-y-4 w-9 h-9 rounded-full bg-white shadow-lg border border-[#E5DFD3] text-[#26211D] hover:text-[#9A7738] items-center justify-center z-10 opacity-0 group-hover/stylists:opacity-100 transition-opacity cursor-pointer"
           aria-label="Scroll Right"
         >
           <ChevronRight className="w-5 h-5" />

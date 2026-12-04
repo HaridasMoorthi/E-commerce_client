@@ -15,18 +15,18 @@ const LUXE_CATEGORIES: LuxeCategoryCard[] = [
     category: 'Suits & Tuxedos'
   },
   {
-    title: 'Black-Tie Dinner Jackets',
-    image: 'https://images.unsplash.com/photo-1507679799987-c73779587ccf?w=600&auto=format&fit=crop&q=80',
-    category: 'Suits & Tuxedos'
+    title: 'Pleated Flannel Trousers',
+    image: '/images/menswear/charcoal-flannel-trousers.jpg',
+    category: 'Trousers & Chinos'
   },
   {
     title: 'Italian Cashmere Knits',
-    image: 'https://images.unsplash.com/photo-1434389677669-e08b4cac3105?w=600&auto=format&fit=crop&q=80',
+    image: '/images/menswear/ivory-cashmere-sweater.jpg',
     category: 'Knitwear & Sweaters'
   },
   {
     title: 'Goodyear Leather Loafers',
-    image: 'https://images.unsplash.com/photo-1549298916-b41d501d3772?w=600&auto=format&fit=crop&q=80',
+    image: '/images/menswear/oxblood-penny-loafers.jpg',
     category: 'Shoes & Accessories'
   }
 ];
@@ -39,44 +39,44 @@ export const LuxeEditSection: React.FC = () => {
   };
 
   return (
-    <section id="luxe-edit-section" className="py-14 bg-[#380718] text-white relative overflow-hidden">
-      {/* Subtle Ambient Red Glow */}
-      <div className="absolute top-0 right-0 w-96 h-96 bg-rose-900/20 rounded-full blur-3xl pointer-events-none" />
+    <section id="luxe-edit-section" className="py-16 bg-[#261115] text-white relative overflow-hidden">
+      {/* Subtle Warm Ambient Highlight */}
+      <div className="absolute top-0 right-0 w-96 h-96 bg-amber-900/15 rounded-full blur-3xl pointer-events-none" />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
         
-        {/* Luxe Edit Layout Grid (Matches Screenshot 5) */}
+        {/* Luxe Edit Layout Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
           
           {/* Left Column: Large Hero Feature Card */}
           <div
             onClick={() => openCategory('Luxe', 'luxe')}
-            className="lg:col-span-6 relative rounded-sm overflow-hidden bg-black/40 cursor-pointer group shadow-2xl min-h-[420px] sm:min-h-[500px] flex flex-col justify-end p-6 sm:p-10"
+            className="lg:col-span-6 relative rounded-sm overflow-hidden bg-black/40 cursor-pointer group shadow-2xl min-h-[420px] sm:min-h-[500px] flex flex-col justify-end p-6 sm:p-10 border border-white/10"
           >
-            {/* Background Model Image with Western Evening Couture */}
+            {/* Background Model Image */}
             <img
-              src={storeContent.luxeBannerImage || "https://images.unsplash.com/photo-1507679799987-c73779587ccf?w=1200&auto=format&fit=crop&q=85"}
+              src={storeContent.luxeBannerImage || '/images/menswear/camel-chesterfield-overcoat.jpg'}
               alt="Luxe Bespoke Runway"
-              className="absolute inset-0 w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-1000 ease-out"
+              className="absolute inset-0 w-full h-full object-cover object-top group-hover:scale-[1.03] transition-transform duration-1000 ease-out"
               loading="lazy"
             />
             
             {/* Rich Gradient Overlay */}
-            <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/35 to-transparent" />
 
-            {/* Typography Overlay (Matches Screenshot 5) */}
+            {/* Typography Overlay */}
             <div className="relative z-10 space-y-2">
-              <span className="inline-flex items-center gap-1.5 text-xs uppercase tracking-widest font-semibold text-amber-300">
-                <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+              <span className="inline-flex items-center gap-1.5 text-[10px] uppercase tracking-[0.24em] font-medium text-[#D8BD82]">
+                <Sparkles className="w-3.5 h-3.5 text-[#D8BD82]" />
                 <span>ATELIER EXCLUSIVE</span>
               </span>
               
-              <h2 className="text-4xl sm:text-5xl lg:text-6xl font-serif font-bold text-white tracking-wide uppercase drop-shadow-lg leading-tight">
-                {storeContent.luxeTitle || "LUXE BESPOKE"}
+              <h2 className="text-4xl sm:text-5xl font-serif font-semibold text-white tracking-wide drop-shadow-lg leading-tight">
+                {storeContent.luxeTitle || 'Luxe Bespoke'}
               </h2>
               
-              <p className="text-xs sm:text-sm text-gray-200 font-light max-w-md drop-shadow">
-                {storeContent.luxeSubtitle || "Immaculate Savile Row tailoring, Italian velvet dinner jackets & pure cashmere"}
+              <p className="text-xs sm:text-sm text-stone-200 font-normal max-w-md drop-shadow">
+                {storeContent.luxeSubtitle || 'Immaculate Savile Row tailoring, Chesterfield coats, pleated wool trousers & pure cashmere'}
               </p>
 
               <div className="pt-3">
@@ -85,7 +85,7 @@ export const LuxeEditSection: React.FC = () => {
                     e.stopPropagation();
                     openCategory('Luxe', 'luxe');
                   }}
-                  className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-white group-hover:text-amber-300 transition-colors border-b border-white/50 pb-1"
+                  className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-white group-hover:text-[#D8BD82] transition-colors border-b border-white/40 pb-1"
                 >
                   <span>DISCOVER THE COLLECTION</span>
                   <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
@@ -103,18 +103,18 @@ export const LuxeEditSection: React.FC = () => {
                 className="flex flex-col group cursor-pointer"
               >
                 {/* Portrait Card */}
-                <div className="relative aspect-[3/4] rounded-sm overflow-hidden bg-stone-900 shadow-md">
+                <div className="relative aspect-[3/4] rounded-sm overflow-hidden bg-stone-900 shadow-md border border-white/10">
                   <img
                     src={item.image}
                     alt={item.title}
-                    className="w-full h-full object-cover object-center group-hover:scale-108 transition-transform duration-700 ease-out"
+                    className="w-full h-full object-cover object-top group-hover:scale-[1.03] transition-transform duration-700 ease-out"
                     loading="lazy"
                   />
                   <div className="absolute inset-0 bg-black/10 group-hover:bg-transparent transition-colors" />
                 </div>
 
-                {/* Title Below Image (Matches Screenshot 5) */}
-                <span className="text-xs sm:text-sm font-medium text-white/95 group-hover:text-amber-300 mt-2 block transition-colors">
+                {/* Title Below Image */}
+                <span className="text-xs sm:text-sm font-medium text-white/95 group-hover:text-[#D8BD82] mt-2.5 block transition-colors font-serif tracking-wide">
                   {item.title}
                 </span>
               </div>

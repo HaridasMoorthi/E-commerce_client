@@ -1,14 +1,14 @@
 import { Category, Brand } from '../types';
 
 export const BRANDS: Brand[] = [
-  { id: 'b1', name: 'Savile Row Bespoke', slug: 'savile-row', logo: 'https://images.unsplash.com/photo-1594938298603-c8148c4dae35?w=200&auto=format&fit=crop', isLuxe: true },
-  { id: 'b2', name: 'Brioni Milano', slug: 'brioni', logo: 'https://images.unsplash.com/photo-1507679799987-c73779587ccf?w=200&auto=format&fit=crop', isLuxe: true },
-  { id: 'b3', name: 'Ralph Lauren Purple Label', slug: 'ralph-lauren', logo: 'https://images.unsplash.com/photo-1487222477894-8943e31ef7b2?w=200&auto=format&fit=crop', isLuxe: true },
-  { id: 'b4', name: 'Tom Ford Tailoring', slug: 'tom-ford', logo: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=200&auto=format&fit=crop', isLuxe: true },
-  { id: 'b5', name: 'Loro Piana Atelier', slug: 'loro-piana', logo: 'https://images.unsplash.com/photo-1434389677669-e08b4cac3105?w=200&auto=format&fit=crop', isLuxe: true },
-  { id: 'b6', name: 'Zegna Sartoria', slug: 'zegna', logo: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=200&auto=format&fit=crop' },
-  { id: 'b7', name: 'Canali 1934', slug: 'canali', logo: 'https://images.unsplash.com/photo-1492562080023-ab3db95bfbce?w=200&auto=format&fit=crop' },
-  { id: 'b8', name: 'Huntsman Savile Row', slug: 'huntsman', logo: 'https://images.unsplash.com/photo-1507679799987-c73779587ccf?w=200&auto=format&fit=crop', isLuxe: true }
+  { id: 'b1', name: 'Savile Row Bespoke', slug: 'savile-row', logo: 'https://images.unsplash.com/photo-1594938298603-c8148c4dae35?w=400&auto=format&fit=crop&q=80', isLuxe: true },
+  { id: 'b2', name: 'Brioni Milano', slug: 'brioni', logo: '/images/menswear/lake-como-riviera-blazer.jpg', isLuxe: true },
+  { id: 'b3', name: 'Ralph Lauren Purple Label', slug: 'ralph-lauren', logo: '/images/menswear/ivory-gurkha-trousers.jpg', isLuxe: true },
+  { id: 'b4', name: 'Tom Ford Tailoring', slug: 'tom-ford', logo: '/images/menswear/hero-black-tie-tuxedo.jpg', isLuxe: true },
+  { id: 'b5', name: 'Loro Piana Atelier', slug: 'loro-piana', logo: '/images/menswear/ivory-cashmere-sweater.jpg', isLuxe: true },
+  { id: 'b6', name: 'Zegna Sartoria', slug: 'zegna', logo: '/images/menswear/navy-knit-polo.jpg' },
+  { id: 'b7', name: 'Canali 1934', slug: 'canali', logo: '/images/menswear/charcoal-flannel-trousers.jpg' },
+  { id: 'b8', name: 'Huntsman Savile Row', slug: 'huntsman', logo: '/images/menswear/camel-chesterfield-overcoat.jpg', isLuxe: true }
 ];
 
 export const CATEGORIES: Category[] = [
@@ -17,7 +17,7 @@ export const CATEGORIES: Category[] = [
     name: 'Suits & Tuxedos',
     slug: 'suits-tuxedos',
     gender: 'men',
-    image: 'https://images.unsplash.com/photo-1594938298603-c8148c4dae35?w=600&auto=format&fit=crop&q=80',
+    image: '/images/menswear/hero-black-tie-tuxedo.jpg',
     subcategories: [
       {
         id: 'm-tuxedos',
@@ -65,7 +65,7 @@ export const CATEGORIES: Category[] = [
     name: 'Trousers & Chinos',
     slug: 'trousers-chinos',
     gender: 'men',
-    image: 'https://images.unsplash.com/photo-1473966968600-fa801b869a1a?w=600&auto=format&fit=crop&q=80',
+    image: '/images/menswear/ivory-gurkha-trousers.jpg',
     subcategories: [
       {
         id: 'm-tailored-trousers',
@@ -80,7 +80,7 @@ export const CATEGORIES: Category[] = [
     name: 'Knitwear & Sweaters',
     slug: 'knitwear-sweaters',
     gender: 'men',
-    image: 'https://images.unsplash.com/photo-1434389677669-e08b4cac3105?w=600&auto=format&fit=crop&q=80',
+    image: '/images/menswear/ivory-cashmere-sweater.jpg',
     subcategories: [
       {
         id: 'm-cashmere',
@@ -101,7 +101,7 @@ export const CATEGORIES: Category[] = [
     name: 'Shoes & Accessories',
     slug: 'shoes-accessories',
     gender: 'men',
-    image: 'https://images.unsplash.com/photo-1549298916-b41d501d3772?w=600&auto=format&fit=crop&q=80',
+    image: '/images/menswear/oxblood-penny-loafers.jpg',
     subcategories: [
       {
         id: 'm-shoes',

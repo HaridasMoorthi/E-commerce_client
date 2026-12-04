@@ -33,7 +33,7 @@ export const ProductGrid: React.FC = () => {
           </div>
           <h3 className="text-lg font-bold text-gray-900">No matching garments found</h3>
           <p className="text-xs text-gray-500">
-            Try adjusting your price range, clearing brand filters, or exploring broader styles like "Dresses" or "Evening Wear".
+            Try adjusting your price range, clearing brand filters, or exploring broader styles like &quot;Suits &amp; Tuxedos&quot; or &quot;Trousers &amp; Chinos&quot;.
           </p>
           <button
             onClick={resetFilters}

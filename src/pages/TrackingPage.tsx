@@ -561,14 +561,14 @@ export const TrackingPage: React.FC = () => {
                           <div className="flex -space-x-2 shrink-0">
                             {firstItem && (
                               <img
-                                src={firstItem.product?.images?.[0] || 'https://images.unsplash.com/photo-1595777457583-95e059d581b8?w=200&auto=format&fit=crop&q=80'}
+                                src={firstItem.product?.images?.[0] || '/images/menswear/ivory-gurkha-trousers.jpg'}
                                 alt="Garment"
                                 className="w-8 h-10 object-cover rounded border border-white shadow-2xs"
                               />
                             )}
                             {secondItem && (
                               <img
-                                src={secondItem.product?.images?.[0] || 'https://images.unsplash.com/photo-1566174053879-31528523f8ae?w=200&auto=format&fit=crop&q=80'}
+                                src={secondItem.product?.images?.[0] || '/images/menswear/camel-chesterfield-overcoat.jpg'}
                                 alt="Garment"
                                 className="w-8 h-10 object-cover rounded border border-white shadow-2xs"
                               />
@@ -783,7 +783,7 @@ export const TrackingPage: React.FC = () => {
                   <div className="space-y-3">
                     {activeOrder.items?.map((item: any, idx: number) => {
                       const badge = getGarmentBadge(item.product?.title, item.product?.category);
-                      const garmentImg = item.product?.images?.[0] || 'https://images.unsplash.com/photo-1595777457583-95e059d581b8?w=500&auto=format&fit=crop&q=85';
+                      const garmentImg = item.product?.images?.[0] || '/images/menswear/ivory-gurkha-trousers.jpg';
 
                       return (
                         <div

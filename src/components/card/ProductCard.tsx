@@ -123,7 +123,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
           {/* Product Title */}
           <h3
             onClick={() => openProduct(product)}
-            className="text-xs sm:text-[13px] text-stone-900 font-serif font-semibold line-clamp-1 hover:text-amber-800 cursor-pointer transition-colors"
+            className="text-sm text-[#121316] font-serif font-semibold line-clamp-1 hover:text-[#9A7738] cursor-pointer transition-colors leading-snug"
             title={product.title}
           >
             {product.title}
@@ -131,19 +131,19 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
         </div>
 
         {/* Pricing Block */}
-        <div className="mt-2.5 pt-2 border-t border-stone-100 flex items-baseline justify-between gap-2">
+        <div className="mt-2.5 pt-2 border-t border-[#E5DFD3]/70 flex items-baseline justify-between gap-2">
           <div className="flex items-baseline gap-2">
-            <span className="text-sm sm:text-base font-serif font-black text-stone-950">
+            <span className="text-sm sm:text-base font-sans font-semibold tabular-nums text-[#121316]">
               ₹{product.price.toLocaleString('en-IN')}
             </span>
             {product.mrp > product.price && (
-              <span className="text-xs text-stone-400 line-through">
+              <span className="text-xs text-[#645E56] line-through tabular-nums">
                 ₹{product.mrp.toLocaleString('en-IN')}
               </span>
             )}
           </div>
           {product.mrp > product.price && (
-            <span className="text-[10px] font-bold uppercase tracking-wider text-amber-800 bg-amber-50 border border-amber-200/80 px-1.5 py-0.5 rounded">
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-[#9A7738] bg-[#FAF8F4] border border-[#E5DFD3] px-1.5 py-0.5 rounded-sm">
               {product.discountPercentage}% OFF
             </span>
           )}

@@ -23,29 +23,31 @@ export const FlashDeals: React.FC = () => {
     return () => clearInterval(timer);
   }, []);
 
-  const deals = products.filter((p) => p.isDealOfTheDay || p.discountPercentage >= 50).slice(0, 4);
+  const deals = products
+    .filter((p) => ['prod-4', 'prod-9', 'prod-3', 'prod-7'].includes(p.id) || p.isDealOfTheDay)
+    .slice(0, 4);
 
   const formatNumber = (num: number) => num.toString().padStart(2, '0');
 
   return (
-    <section className="py-14 bg-[#fbfaf8] border-b border-stone-200/60">
+    <section className="py-14 bg-[#FAF8F4] border-b border-[#E5DFD3]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Header with Luxury Countdown Timer */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8 bg-white p-5 sm:p-6 rounded-xl border border-stone-200/90 shadow-sm">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8 bg-white p-5 sm:p-6 rounded-sm border border-[#E5DFD3] shadow-2xs">
           <div className="flex items-center gap-3.5">
-            <div className="w-11 h-11 rounded-full bg-amber-50 text-amber-700 border border-amber-200 flex items-center justify-center flex-shrink-0">
-              <Sparkles className="w-5 h-5 fill-amber-600 text-amber-600" />
+            <div className="w-11 h-11 rounded-full bg-[#F3EFE6] text-[#9A7738] border border-[#E5DFD3] flex items-center justify-center flex-shrink-0">
+              <Sparkles className="w-5 h-5 text-[#9A7738]" />
             </div>
             <div>
-              <div className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-amber-800">
+              <div className="inline-flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-[0.22em] text-[#9A7738]">
                 LIMITED-RUN PRIVILEGE RELEASE
               </div>
-              <h2 className="text-xl sm:text-2xl font-serif font-black text-stone-900">
-                Curated Private Vault Deals
+              <h2 className="text-2xl sm:text-3xl font-serif font-semibold text-[#121316]">
+                Curated Private Vault
               </h2>
-              <p className="text-xs text-stone-500 mt-0.5">
-                Exclusive reductions on Savile Row suiting, Italian velvet dinner jackets & pure cashmere — strictly while bespoke allocations remain.
+              <p className="text-xs sm:text-sm text-[#645E56] mt-0.5">
+                Private reductions on Gurkha &amp; flannel dress trousers, Chesterfield coats, and two-ply cashmere.
               </p>
             </div>
           </div>

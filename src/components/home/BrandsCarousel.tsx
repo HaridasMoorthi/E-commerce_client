@@ -16,7 +16,7 @@ const FEATURED_ATELIERS: FeaturedAtelier[] = [
     id: 'at-1',
     name: 'Savile Row Bespoke',
     tag: 'BRITISH BESPOKE TAILORING',
-    description: 'Double-breasted Super 150s wool tuxedos & peak-lapel evening suits',
+    description: 'Double-breasted Super 150s wool tuxedos & three-piece suits',
     image: 'https://images.unsplash.com/photo-1594938298603-c8148c4dae35?w=700&auto=format&fit=crop&q=85',
     category: 'Suits & Tuxedos'
   },
@@ -24,32 +24,32 @@ const FEATURED_ATELIERS: FeaturedAtelier[] = [
     id: 'at-2',
     name: 'Brioni Milano',
     tag: 'ITALIAN SARTORIAL EXCELLENCE',
-    description: 'Handcrafted Egyptian cotton dress shirts & velvet dinner jackets',
-    image: 'https://images.unsplash.com/photo-1507679799987-c73779587ccf?w=700&auto=format&fit=crop&q=85',
+    description: 'Lake Como unlined blazers, Giza dress shirts & tailored pants',
+    image: '/images/menswear/lake-como-riviera-blazer.jpg',
     category: 'Suits & Tuxedos'
   },
   {
     id: 'at-3',
     name: 'Ralph Lauren Purple Label',
     tag: 'HERITAGE GENTLEMAN',
-    description: 'Pure cashmere cable-knits & high-waisted pleated Gurkha flannels',
-    image: 'https://images.unsplash.com/photo-1487222477894-8943e31ef7b2?w=700&auto=format&fit=crop&q=85',
+    description: 'High-waisted ivory Gurkha pants & pleated British wool flannels',
+    image: '/images/menswear/ivory-gurkha-trousers.jpg',
     category: 'Trousers & Chinos'
   },
   {
     id: 'at-4',
     name: 'Tom Ford Tailoring',
     tag: 'MODERN BLACK-TIE',
-    description: 'Architectural silk satin peak lapels & midnight velvet eveningwear',
-    image: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=700&auto=format&fit=crop&q=85',
+    description: 'Double-breasted barathea wool dinner suits & silk grosgrain lapels',
+    image: '/images/menswear/hero-black-tie-tuxedo.jpg',
     category: 'Suits & Tuxedos'
   },
   {
     id: 'at-5',
     name: 'Loro Piana Atelier',
     tag: 'QUIET LUXURY CASHMERE',
-    description: 'Mongolian two-ply cashmere overcoats, polo knits & travel layers',
-    image: 'https://images.unsplash.com/photo-1434389677669-e08b4cac3105?w=700&auto=format&fit=crop&q=85',
+    description: 'Mongolian two-ply cable cashmere sweaters, knit polos & loafers',
+    image: '/images/menswear/ivory-cashmere-sweater.jpg',
     category: 'Knitwear & Sweaters'
   }
 ];
@@ -77,21 +77,21 @@ export const BrandsCarousel: React.FC = () => {
         {/* Section Header */}
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
           <div>
-            <div className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-amber-900 bg-amber-50 px-3 py-1 rounded-full border border-amber-200/80 mb-2">
-              <Crown className="w-3.5 h-3.5 text-amber-700" />
-              <span>COUTURE HOUSES & MASTER DESIGNERS</span>
+            <div className="inline-flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-[0.22em] text-[#9A7738] bg-white px-3 py-1 rounded-sm border border-[#E5DFD3] mb-2">
+              <Crown className="w-3.5 h-3.5 text-[#9A7738]" />
+              <span>HERITAGE HOUSES &amp; SAVILE ROW</span>
             </div>
-            <h2 className="text-2xl sm:text-4xl font-serif font-black text-stone-900 tracking-tight">
+            <h2 className="text-2xl sm:text-4xl font-serif font-semibold text-[#121316] tracking-tight">
               The Designer Atelier Showcase
             </h2>
-            <p className="text-xs sm:text-sm text-stone-500 mt-1 max-w-xl">
-              Direct from the ateliers of India’s most celebrated couturiers and contemporary global fashion houses.
+            <p className="text-xs sm:text-sm text-[#645E56] mt-1 max-w-xl">
+              Direct from the legendary tailoring houses of London&apos;s Savile Row, Milan, and Biella.
             </p>
           </div>
 
           <button
-            onClick={() => openCategory('Indianwear')}
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-stone-900 hover:text-amber-800 uppercase tracking-widest transition-colors cursor-pointer group"
+            onClick={() => openCategory('Suits & Tuxedos', 'men')}
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#121316] hover:text-[#9A7738] uppercase tracking-widest transition-colors cursor-pointer group"
           >
             <span>VIEW ALL ATELIERS</span>
             <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
@@ -151,8 +151,8 @@ export const BrandsCarousel: React.FC = () => {
               {ALL_PARTNER_BRANDS.map((brandName, idx) => (
                 <button
                   key={idx}
-                  onClick={() => openCategory('Indianwear')}
-                  className="text-xs sm:text-[13px] font-serif font-bold tracking-widest text-stone-700 hover:text-stone-950 hover:underline uppercase transition-colors cursor-pointer"
+                  onClick={() => openCategory('Suits & Tuxedos', 'men')}
+                  className="text-xs sm:text-[13px] font-cinzel font-semibold tracking-widest text-[#26211D] hover:text-[#9A7738] hover:underline uppercase transition-colors cursor-pointer"
                 >
                   {brandName}
                 </button>

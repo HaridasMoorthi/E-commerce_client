@@ -1,28 +1,27 @@
 import React, { useState } from 'react';
-import { Search, X, Sparkles, TrendingUp } from 'lucide-react';
+import { Search, X, TrendingUp } from 'lucide-react';
 import { useECommerce } from '../../context/ECommerceContext';
-import { PRODUCTS } from '../../data/products';
 
 export const SearchModal: React.FC = () => {
-  const { isSearchOpen, setIsSearchOpen, performSearch } = useECommerce();
+  const { isSearchOpen, setIsSearchOpen, performSearch, products, openProduct } = useECommerce();
   const [localQuery, setLocalQuery] = useState('');
 
   if (!isSearchOpen) return null;
 
   const popularSearches = [
-    'Kurta Sets',
-    'Anarkali',
-    'Midi Dresses',
-    'Sarees',
-    'Heels',
-    'Tote Bags',
-    'Men Kurtas',
-    'Biba',
-    'RSVP'
+    'Gurkha Trousers',
+    'Flannel Pants',
+    'Savile Row Suits',
+    'Black-Tie Tuxedos',
+    'Cashmere Sweaters',
+    'Chesterfield Overcoat',
+    'Penny Loafers',
+    'Knitted Polos',
+    'Brioni Milano'
   ];
 
   const suggestedProducts = localQuery
-    ? PRODUCTS.filter(
+    ? products.filter(
         (p) =>
           p.title.toLowerCase().includes(localQuery.toLowerCase()) ||
           p.brand.toLowerCase().includes(localQuery.toLowerCase()) ||
@@ -49,8 +48,8 @@ export const SearchModal: React.FC = () => {
             autoFocus
             value={localQuery}
             onChange={(e) => setLocalQuery(e.target.value)}
-            placeholder="Search for Kurtas, Dresses, Handbags, Designers..."
-            className="w-full text-sm sm:text-base text-gray-900 placeholder-gray-400 focus:outline-none font-medium"
+            placeholder="Search Gurkha trousers, Savile Row suits, loafers, cashmere..."
+            className="w-full text-sm sm:text-base text-[#121316] placeholder-[#645E56] focus:outline-none font-medium"
           />
           {localQuery && (
             <button
@@ -102,7 +101,10 @@ export const SearchModal: React.FC = () => {
                 {suggestedProducts.map((p) => (
                   <div
                     key={p.id}
-                    onClick={() => performSearch(p.title)}
+                    onClick={() => {
+                      openProduct(p);
+                      setIsSearchOpen(false);
+                    }}
                     className="flex items-center gap-3 p-2 rounded-lg border border-gray-100 hover:border-gray-900 hover:bg-gray-50 cursor-pointer transition-all"
                   >
                     <img

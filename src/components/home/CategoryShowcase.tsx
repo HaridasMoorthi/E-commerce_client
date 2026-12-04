@@ -11,47 +11,52 @@ interface CategoryStripItem {
 const CATEGORY_STRIP_ITEMS: CategoryStripItem[] = [
   {
     name: 'Bespoke Suits',
-    image: 'https://images.unsplash.com/photo-1594938298603-c8148c4dae35?w=400&auto=format&fit=crop&q=80',
+    image: 'https://images.unsplash.com/photo-1594938298603-c8148c4dae35?w=600&auto=format&fit=crop&q=80',
     category: 'Suits & Tuxedos'
   },
   {
     name: 'Black-Tie Tuxedos',
-    image: 'https://images.unsplash.com/photo-1507679799987-c73779587ccf?w=400&auto=format&fit=crop&q=80',
+    image: '/images/menswear/hero-black-tie-tuxedo.jpg',
     category: 'Suits & Tuxedos'
   },
   {
-    name: 'Velvet Jackets',
-    image: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=400&auto=format&fit=crop&q=80',
+    name: 'Riviera Blazers',
+    image: '/images/menswear/lake-como-riviera-blazer.jpg',
     category: 'Suits & Tuxedos'
+  },
+  {
+    name: 'Gurkha Trousers',
+    image: '/images/menswear/ivory-gurkha-trousers.jpg',
+    category: 'Trousers & Chinos'
+  },
+  {
+    name: 'Flannel Trousers',
+    image: '/images/menswear/charcoal-flannel-trousers.jpg',
+    category: 'Trousers & Chinos'
   },
   {
     name: 'Dress Shirts',
-    image: 'https://images.unsplash.com/photo-1602810318383-e386cc2a3ccf?w=400&auto=format&fit=crop&q=80',
+    image: 'https://images.unsplash.com/photo-1602810318383-e386cc2a3ccf?w=600&auto=format&fit=crop&q=80',
     category: 'Shirts & Polos'
   },
   {
     name: 'Knitted Polos',
-    image: 'https://images.unsplash.com/photo-1581655353564-df123a1eb820?w=400&auto=format&fit=crop&q=80',
+    image: '/images/menswear/navy-knit-polo.jpg',
     category: 'Shirts & Polos'
   },
   {
-    name: 'Gurkha Trousers',
-    image: 'https://images.unsplash.com/photo-1473966968600-fa801b869a1a?w=400&auto=format&fit=crop&q=80',
-    category: 'Trousers & Chinos'
-  },
-  {
     name: 'Cashmere Knits',
-    image: 'https://images.unsplash.com/photo-1434389677669-e08b4cac3105?w=400&auto=format&fit=crop&q=80',
+    image: '/images/menswear/ivory-cashmere-sweater.jpg',
     category: 'Knitwear & Sweaters'
   },
   {
     name: 'Chesterfield Coats',
-    image: 'https://images.unsplash.com/photo-1487222477894-8943e31ef7b2?w=400&auto=format&fit=crop&q=80',
+    image: '/images/menswear/camel-chesterfield-overcoat.jpg',
     category: 'Knitwear & Sweaters'
   },
   {
     name: 'Penny Loafers',
-    image: 'https://images.unsplash.com/photo-1549298916-b41d501d3772?w=400&auto=format&fit=crop&q=80',
+    image: '/images/menswear/oxblood-penny-loafers.jpg',
     category: 'Shoes & Accessories'
   }
 ];
@@ -68,31 +73,30 @@ export const CategoryShowcase: React.FC = () => {
   };
 
   return (
-    <section className="py-6 bg-white border-b border-gray-100 relative group/strip overflow-hidden">
+    <section className="py-7 bg-[#FAF8F4] border-b border-[#E5DFD3] relative group/strip overflow-hidden">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative">
-        {/* Horizontal Category Strip (Matches Screenshot 1) */}
         <div
           ref={scrollRef}
-          className="flex items-start gap-3 sm:gap-4 overflow-x-auto pb-2 no-scrollbar scroll-smooth"
+          className="flex items-start gap-3.5 sm:gap-5 overflow-x-auto pb-2 no-scrollbar scroll-smooth"
         >
           {CATEGORY_STRIP_ITEMS.map((item, idx) => (
             <button
               key={idx}
-              onClick={() => openCategory(item.category)}
+              onClick={() => openCategory(item.category, 'men')}
               className="flex flex-col items-center flex-shrink-0 group cursor-pointer focus:outline-none"
             >
               {/* Rectangular Portrait Tile */}
-              <div className="w-[100px] sm:w-[115px] aspect-[4/5] rounded overflow-hidden bg-gray-100 border border-gray-200/80 shadow-2xs group-hover:shadow-md transition-all duration-300">
+              <div className="w-[100px] sm:w-[114px] aspect-[4/5] rounded-sm overflow-hidden bg-[#F3EFE6] border border-[#E5DFD3] shadow-2xs group-hover:border-[#9A7738] group-hover:shadow-md transition-all duration-300">
                 <img
                   src={item.image}
                   alt={item.name}
-                  className="w-full h-full object-cover object-top group-hover:scale-106 transition-transform duration-500"
+                  className="w-full h-full object-cover object-top group-hover:scale-[1.04] transition-transform duration-500"
                   loading="lazy"
                 />
               </div>
 
               {/* Label Centered Below Tile */}
-              <span className="text-xs sm:text-[13px] font-medium text-gray-800 group-hover:text-[#fc2779] mt-2 text-center transition-colors">
+              <span className="text-xs sm:text-[13px] font-medium text-[#26211D] group-hover:text-[#9A7738] mt-2 text-center transition-colors tracking-tight">
                 {item.name}
               </span>
             </button>
@@ -102,7 +106,7 @@ export const CategoryShowcase: React.FC = () => {
         {/* Scroll Arrows */}
         <button
           onClick={() => scroll('left')}
-          className="hidden md:flex absolute left-1 top-1/2 -translate-y-8 w-9 h-9 rounded-full bg-white shadow-lg border border-gray-200 text-gray-700 hover:text-black hover:bg-gray-50 items-center justify-center z-10 opacity-0 group-hover/strip:opacity-100 transition-opacity cursor-pointer"
+          className="hidden md:flex absolute left-1 top-1/2 -translate-y-8 w-9 h-9 rounded-full bg-white shadow-lg border border-[#E5DFD3] text-[#26211D] hover:text-[#121316] items-center justify-center z-10 opacity-0 group-hover/strip:opacity-100 transition-opacity cursor-pointer"
           aria-label="Scroll Left"
         >
           <ChevronLeft className="w-5 h-5" />
@@ -110,7 +114,7 @@ export const CategoryShowcase: React.FC = () => {
 
         <button
           onClick={() => scroll('right')}
-          className="hidden md:flex absolute right-1 top-1/2 -translate-y-8 w-10 h-10 rounded-full bg-white shadow-xl border border-gray-200 text-gray-700 hover:text-[#fc2779] items-center justify-center z-10 cursor-pointer"
+          className="hidden md:flex absolute right-1 top-1/2 -translate-y-8 w-9 h-9 rounded-full bg-white shadow-lg border border-[#E5DFD3] text-[#26211D] hover:text-[#9A7738] items-center justify-center z-10 opacity-0 group-hover/strip:opacity-100 transition-opacity cursor-pointer"
           aria-label="Scroll Right"
         >
           <ChevronRight className="w-5 h-5" />

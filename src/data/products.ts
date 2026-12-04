@@ -20,7 +20,7 @@ export const PRODUCTS: Product[] = [
     isLuxe: true,
     isNewArrival: true,
     images: [
-      'https://images.unsplash.com/photo-1594938298603-c8148c4dae35?w=900&auto=format&fit=crop&q=85',
+      '/images/menswear/hero-black-tie-tuxedo.jpg',
       'https://images.unsplash.com/photo-1507679799987-c73779587ccf?w=900&auto=format&fit=crop&q=85'
     ],
     colors: [
@@ -93,8 +93,8 @@ export const PRODUCTS: Product[] = [
     isDealOfTheDay: true,
     isLuxe: true,
     images: [
-      'https://images.unsplash.com/photo-1434389677669-e08b4cac3105?w=900&auto=format&fit=crop&q=85',
-      'https://images.unsplash.com/photo-1487222477894-8943e31ef7b2?w=900&auto=format&fit=crop&q=85'
+      '/images/menswear/ivory-cashmere-sweater.jpg',
+      '/images/menswear/navy-knit-polo.jpg'
     ],
     colors: [
       { name: 'Ivory Cream', hex: '#fdfbf7', imageIndex: 0 },
@@ -129,11 +129,12 @@ export const PRODUCTS: Product[] = [
     isBestseller: true,
     isLuxe: true,
     images: [
-      'https://images.unsplash.com/photo-1473966968600-fa801b869a1a?w=900&auto=format&fit=crop&q=85'
+      '/images/menswear/ivory-gurkha-trousers.jpg',
+      '/images/menswear/charcoal-flannel-trousers.jpg'
     ],
     colors: [
-      { name: 'Charcoal Melange Flannel', hex: '#374151', imageIndex: 0 },
-      { name: 'Oatmeal Tweed Flannel', hex: '#d6d3d1', imageIndex: 0 }
+      { name: 'Ivory Chalk Flannel', hex: '#FAF8F4', imageIndex: 0 },
+      { name: 'Charcoal Melange Flannel', hex: '#374151', imageIndex: 1 }
     ],
     sizes: ['30', '32', '34', '36', '38'],
     stockPerSize: { '30': 4, '32': 10, '34': 14, '36': 8, '38': 3 },
@@ -198,7 +199,7 @@ export const PRODUCTS: Product[] = [
     isBestseller: true,
     isLuxe: true,
     images: [
-      'https://images.unsplash.com/photo-1549298916-b41d501d3772?w=900&auto=format&fit=crop&q=85'
+      '/images/menswear/oxblood-penny-loafers.jpg'
     ],
     colors: [
       { name: 'Oxblood Cordovan', hex: '#4a0e17', imageIndex: 0 },
@@ -232,7 +233,7 @@ export const PRODUCTS: Product[] = [
     isBestseller: true,
     isLuxe: true,
     images: [
-      'https://images.unsplash.com/photo-1487222477894-8943e31ef7b2?w=900&auto=format&fit=crop&q=85',
+      '/images/menswear/camel-chesterfield-overcoat.jpg',
       'https://images.unsplash.com/photo-1507679799987-c73779587ccf?w=900&auto=format&fit=crop&q=85'
     ],
     colors: [
@@ -266,11 +267,12 @@ export const PRODUCTS: Product[] = [
     ratingCount: 142,
     isBestseller: false,
     images: [
-      'https://images.unsplash.com/photo-1581655353564-df123a1eb820?w=900&auto=format&fit=crop&q=85'
+      '/images/menswear/navy-knit-polo.jpg',
+      '/images/menswear/ivory-cashmere-sweater.jpg'
     ],
     colors: [
       { name: 'Navy Blue Melange', hex: '#1e3a8a', imageIndex: 0 },
-      { name: 'Stone Ecru', hex: '#e7e5e4', imageIndex: 0 }
+      { name: 'Oatmeal Cream', hex: '#e7e5e4', imageIndex: 1 }
     ],
     sizes: ['S', 'M', 'L', 'XL'],
     stockPerSize: { 'S': 6, 'M': 12, 'L': 14, 'XL': 5 },
@@ -282,5 +284,111 @@ export const PRODUCTS: Product[] = [
       'Origin': 'Biella, Italy'
     },
     tags: ['Silk Polo', 'Loro Piana', 'Riviera Style', 'Quiet Luxury']
+  },
+  {
+    id: 'prod-9',
+    title: 'British Charcoal Wool Flannel Side-Tab Pleated Dress Trousers',
+    slug: 'charcoal-wool-flannel-side-tab-trousers',
+    brand: 'Canali 1934',
+    brandId: 'b7',
+    gender: 'men',
+    category: 'Trousers & Chinos',
+    subCategory: 'Tailored Trousers',
+    mrp: 14999,
+    price: 7499,
+    discountPercentage: 50,
+    rating: 4.9,
+    ratingCount: 148,
+    isBestseller: true,
+    isDealOfTheDay: true,
+    isLuxe: true,
+    images: [
+      '/images/menswear/charcoal-flannel-trousers.jpg',
+      '/images/menswear/ivory-gurkha-trousers.jpg'
+    ],
+    colors: [
+      { name: 'Charcoal Flannel', hex: '#2f3337', imageIndex: 0 },
+      { name: 'Ivory Cream', hex: '#f5f2eb', imageIndex: 1 }
+    ],
+    sizes: ['30', '32', '34', '36', '38'],
+    stockPerSize: { '30': 5, '32': 11, '34': 12, '36': 7, '38': 4 },
+    description: 'Clean beltless sartorial silhouette tailored from Vitale Barberis Canonico 340gsm brushed wool flannel with twin horn side-adjusters and crisp double forward pleats.',
+    fabricCare: ['100% Super 120s Brushed Wool Flannel', 'Specialist Dry Clean Only'],
+    specifications: {
+      'Waist': 'Beltless Side-Tab Buckles',
+      'Front': 'Double Forward Pleats',
+      'Cut': 'Classic Tapered Savile Row Drape'
+    },
+    tags: ['Pleated Trousers', 'Flannel Pants', 'Old Money Pants', 'Canali']
+  },
+  {
+    id: 'prod-10',
+    title: 'Lake Como Unlined Navy Linen-Wool Blazer & Taupe Pleated Ensemble',
+    slug: 'lake-como-navy-blazer-taupe-ensemble',
+    brand: 'Brioni Milano',
+    brandId: 'b2',
+    gender: 'men',
+    category: 'Suits & Tuxedos',
+    subCategory: 'Blazers & Sport Coats',
+    mrp: 34999,
+    price: 17499,
+    discountPercentage: 50,
+    rating: 4.9,
+    ratingCount: 162,
+    isBestseller: true,
+    isLuxe: true,
+    isNewArrival: true,
+    images: [
+      '/images/menswear/lake-como-riviera-blazer.jpg',
+      'https://images.unsplash.com/photo-1594938298603-c8148c4dae35?w=900&auto=format&fit=crop&q=85'
+    ],
+    colors: [
+      { name: 'Como Navy & Taupe', hex: '#1e293b', imageIndex: 0 },
+      { name: 'Royal Blue Windowpane', hex: '#1d4ed8', imageIndex: 1 }
+    ],
+    sizes: ['38R', '40R', '42R', '44R'],
+    stockPerSize: { '38R': 4, '40R': 9, '42R': 10, '44R': 5 },
+    description: 'Soft-shouldered Neapolitan unlined navy blazer crafted from breathable Solbiati linen-wool, styled effortlessly with high-waisted taupe pleated wool-silk trousers.',
+    fabricCare: ['60% Virgin Wool, 40% Belgian Linen', 'Dry Clean Only'],
+    specifications: {
+      'Construction': 'Unlined Soft Spalla Camicia Shoulder',
+      'Trousers': 'Taupe Extended-Tab Pleated Trousers',
+      'Origin': 'Milan, Italy'
+    },
+    tags: ['Lake Como Edit', 'Blazer & Pants', 'Quiet Luxury', 'Brioni']
+  },
+  {
+    id: 'prod-11',
+    title: 'Savile Row Navy Windowpane Three-Piece Wool Suit',
+    slug: 'savile-row-navy-windowpane-three-piece-suit',
+    brand: 'Savile Row Bespoke',
+    brandId: 'b1',
+    gender: 'men',
+    category: 'Suits & Tuxedos',
+    subCategory: 'Bespoke Suits',
+    mrp: 44999,
+    price: 22499,
+    discountPercentage: 50,
+    rating: 4.9,
+    ratingCount: 204,
+    isBestseller: true,
+    isLuxe: true,
+    images: [
+      'https://images.unsplash.com/photo-1594938298603-c8148c4dae35?w=900&auto=format&fit=crop&q=85',
+      '/images/menswear/camel-chesterfield-overcoat.jpg'
+    ],
+    colors: [
+      { name: 'Slate Navy Windowpane', hex: '#284366', imageIndex: 0 }
+    ],
+    sizes: ['38R', '40R', '42R', '44R', '46R'],
+    stockPerSize: { '38R': 3, '40R': 8, '42R': 11, '44R': 5, '46R': 2 },
+    description: 'Traditional English three-piece worsted wool suit featuring a matching six-button waistcoat, horn buttons, ticket pocket, and double-pleated high-rise trousers.',
+    fabricCare: ['100% Super 130s British Worsted Wool', 'Specialist Dry Clean Only'],
+    specifications: {
+      'Pieces': 'Jacket, Waistcoat & Pleated Trousers',
+      'Canvas': 'Full Floating Horsehair Canvas',
+      'Origin': 'Savile Row, London'
+    },
+    tags: ['Three Piece Suit', 'Windowpane Wool', 'Savile Row']
   }
 ];

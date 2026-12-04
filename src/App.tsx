@@ -56,7 +56,7 @@ const AppShell: React.FC = () => {
   const isStandalonePage = currentView === 'admin' || currentView === 'login';
 
   return (
-    <div className="flex flex-col min-h-screen bg-[#fafafa] w-full max-w-full overflow-x-hidden">
+    <div className="flex flex-col min-h-screen bg-[#FAF8F4] w-full max-w-full overflow-x-hidden">
       {!isStandalonePage && <Header />}
       <MainContent />
       {!isStandalonePage && <Footer />}

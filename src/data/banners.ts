@@ -13,36 +13,36 @@ export interface HeroBanner {
 export const HERO_BANNERS: HeroBanner[] = [
   {
     id: 'hb-1',
-    title: 'THE SARTORIAL GENTLEMAN EDIT',
-    subtitle: 'Hand-Tailored Savile Row Super 150s Wool Tuxedos, Double-Breasted Dinner Suits & Velvet Jackets',
-    tag: 'LIMITED ATELIER PRODUCTION',
-    desktopImage: 'https://images.unsplash.com/photo-1594938298603-c8148c4dae35?w=1920&auto=format&fit=crop&q=85',
-    mobileImage: 'https://images.unsplash.com/photo-1594938298603-c8148c4dae35?w=800&auto=format&fit=crop&q=85',
-    linkText: 'EXPLORE BESPOKE SUITS',
+    title: 'The Black-Tie Evening Edit',
+    subtitle: 'Hand-tailored Savile Row Super 150s wool dinner tuxedos with broad silk grosgrain lapels and French cuffs.',
+    tag: 'Savile Row Atelier',
+    desktopImage: '/images/menswear/hero-black-tie-tuxedo.jpg',
+    mobileImage: '/images/menswear/hero-black-tie-tuxedo.jpg',
+    linkText: 'Explore Tuxedos & Suits',
     ctaCategory: 'Suits & Tuxedos',
-    accentColor: '#111827'
+    accentColor: '#121316'
   },
   {
     id: 'hb-2',
-    title: 'OLD MONEY CASHMERE & SARTORIAL KNITS',
-    subtitle: 'Grade-A Mongolian Cashmere Cable Knits, Spread-Collar Polos & Egyptian Giza Cotton Shirts',
-    tag: 'NEW SEASON BESPOKE',
-    desktopImage: 'https://images.unsplash.com/photo-1434389677669-e08b4cac3105?w=1920&auto=format&fit=crop&q=85',
-    mobileImage: 'https://images.unsplash.com/photo-1434389677669-e08b4cac3105?w=800&auto=format&fit=crop&q=85',
-    linkText: 'SHOP CASHMERE & POLOS',
+    title: 'Quiet Luxury Cashmere & Tailoring',
+    subtitle: 'Grade-A Mongolian oatmeal cable-knit polos layered beneath espresso cashmere sport coats and pleated flannels.',
+    tag: 'Autumn / Winter Heritage',
+    desktopImage: '/images/menswear/hero-cashmere-library.jpg',
+    mobileImage: '/images/menswear/hero-cashmere-library.jpg',
+    linkText: 'Shop Cashmere & Knits',
     ctaCategory: 'Knitwear & Sweaters',
-    accentColor: '#1e1e24'
+    accentColor: '#26211D'
   },
   {
     id: 'hb-3',
-    title: 'BLACK-TIE GALA & SOIRÉE TUXEDOS',
-    subtitle: 'Silk Grosgrain Peak Lapel Dinner Suits & Hand-Burnished Goodyear Welted Leather Loafers',
-    tag: 'HAUTE COUTURE EDIT',
-    desktopImage: 'https://images.unsplash.com/photo-1507679799987-c73779587ccf?w=1920&auto=format&fit=crop&q=85',
-    mobileImage: 'https://images.unsplash.com/photo-1507679799987-c73779587ccf?w=800&auto=format&fit=crop&q=85',
-    linkText: 'SHOP DINNER SUITS',
-    ctaCategory: 'Suits & Tuxedos',
-    accentColor: '#064e3b'
+    title: 'Gurkha & Pleated Wool Trousers',
+    subtitle: 'High-waisted twin-buckle ivory Gurkhas, British charcoal flannel side-tabs, and Northampton penny loafers.',
+    tag: 'Sartorial Foundations',
+    desktopImage: '/images/menswear/ivory-gurkha-trousers.jpg',
+    mobileImage: '/images/menswear/ivory-gurkha-trousers.jpg',
+    linkText: 'Shop Tailored Trousers',
+    ctaCategory: 'Trousers & Chinos',
+    accentColor: '#4A121F'
   }
 ];
 
@@ -65,22 +65,22 @@ export const MOODBOARDS: Moodboard[] = [
   {
     id: 'mb-1',
     title: 'Mayfair Black-Tie Evening',
-    description: 'Double-breasted barathea wool tuxedo with Grosgrain silk lapels and patent dress shoes.',
-    image: 'https://images.unsplash.com/photo-1594938298603-c8148c4dae35?w=800&auto=format&fit=crop&q=80',
+    description: 'Double-breasted barathea wool tuxedo with Grosgrain silk lapels and French cuff evening shirting.',
+    image: '/images/menswear/hero-black-tie-tuxedo.jpg',
     category: 'Suits & Tuxedos'
   },
   {
     id: 'mb-2',
     title: 'Lake Como Riviera Tailoring',
-    description: 'Unlined linen-silk sport coats paired with crisp spread-collar shirts and driving loafers.',
-    image: 'https://images.unsplash.com/photo-1507679799987-c73779587ccf?w=800&auto=format&fit=crop&q=80',
+    description: 'Unlined navy linen-wool sport coats paired with taupe double-pleated trousers and suede loafers.',
+    image: '/images/menswear/lake-como-riviera-blazer.jpg',
     category: 'Suits & Tuxedos'
   },
   {
     id: 'mb-3',
-    title: 'Scottish Estate Cashmere & Tweed',
-    description: 'Heavy gauge cable-knit cashmere overcoats and Vitale Barberis wool flannel trousers.',
-    image: 'https://images.unsplash.com/photo-1434389677669-e08b4cac3105?w=800&auto=format&fit=crop&q=80',
+    title: 'Scottish Estate Cashmere & Overcoats',
+    description: 'Camel Chesterfield wool overcoats, Mongolian cable-knit cashmere sweaters & charcoal flannel trousers.',
+    image: '/images/menswear/camel-chesterfield-overcoat.jpg',
     category: 'Knitwear & Sweaters'
   }
 ];
