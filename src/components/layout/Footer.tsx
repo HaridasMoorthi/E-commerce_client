@@ -91,8 +91,9 @@ export const Footer: React.FC = () => {
             <ul className="space-y-2 text-xs text-gray-600">
               <li><button onClick={() => openCategory('Suits & Tuxedos', 'men')} className="hover:text-black cursor-pointer">Suits & Tuxedos</button></li>
               <li><button onClick={() => openCategory('Shirts & Polos', 'men')} className="hover:text-black cursor-pointer">Shirts & Polos</button></li>
-              <li><button onClick={() => openCategory('Trousers & Chinos', 'men')} className="hover:text-black cursor-pointer">Trousers & Chinos</button></li>
-              <li><button onClick={() => openCategory('Knitwear & Sweaters', 'men')} className="hover:text-black cursor-pointer">Knitwear & Sweaters</button></li>
+              <li><button onClick={() => openCategory('Trousers & Chinos', 'men')} className="hover:text-black cursor-pointer">Trousers &amp; Chinos</button></li>
+              <li><button onClick={() => openCategory('Knitwear & Sweaters', 'men')} className="hover:text-black cursor-pointer">Knitwear &amp; Sweaters</button></li>
+              <li><button onClick={() => openCategory('Shoes & Accessories', 'men')} className="hover:text-black cursor-pointer">Fine Footwear</button></li>
               <li><button onClick={() => openCategory('Suits & Tuxedos', 'men')} className="hover:text-amber-800 font-semibold cursor-pointer">Sartorial Bespoke</button></li>
             </ul>
           </div>

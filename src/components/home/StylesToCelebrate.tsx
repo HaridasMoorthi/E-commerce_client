@@ -20,7 +20,7 @@ const CELEBRATE_ITEMS: CelebrateCard[] = [
     subtitle: 'Black-Tie Silk Grosgrain Tuxedos',
     tag: 'Black Tie Gala',
     badge: 'Luxe Bespoke',
-    image: '/images/menswear/hero-black-tie-tuxedo.jpg',
+    image: '/images/menswear/black-tie-tuxedo-portrait.jpg',
     discount: 'Up to 50% off',
     category: 'Suits & Tuxedos'
   },

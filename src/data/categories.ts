@@ -4,7 +4,7 @@ export const BRANDS: Brand[] = [
   { id: 'b1', name: 'Savile Row Bespoke', slug: 'savile-row', logo: 'https://images.unsplash.com/photo-1594938298603-c8148c4dae35?w=400&auto=format&fit=crop&q=80', isLuxe: true },
   { id: 'b2', name: 'Brioni Milano', slug: 'brioni', logo: '/images/menswear/lake-como-riviera-blazer.jpg', isLuxe: true },
   { id: 'b3', name: 'Ralph Lauren Purple Label', slug: 'ralph-lauren', logo: '/images/menswear/ivory-gurkha-trousers.jpg', isLuxe: true },
-  { id: 'b4', name: 'Tom Ford Tailoring', slug: 'tom-ford', logo: '/images/menswear/hero-black-tie-tuxedo.jpg', isLuxe: true },
+  { id: 'b4', name: 'Tom Ford Tailoring', slug: 'tom-ford', logo: '/images/menswear/black-tie-tuxedo-portrait.jpg', isLuxe: true },
   { id: 'b5', name: 'Loro Piana Atelier', slug: 'loro-piana', logo: '/images/menswear/ivory-cashmere-sweater.jpg', isLuxe: true },
   { id: 'b6', name: 'Zegna Sartoria', slug: 'zegna', logo: '/images/menswear/navy-knit-polo.jpg' },
   { id: 'b7', name: 'Canali 1934', slug: 'canali', logo: '/images/menswear/charcoal-flannel-trousers.jpg' },
@@ -17,7 +17,7 @@ export const CATEGORIES: Category[] = [
     name: 'Suits & Tuxedos',
     slug: 'suits-tuxedos',
     gender: 'men',
-    image: '/images/menswear/hero-black-tie-tuxedo.jpg',
+    image: '/images/menswear/black-tie-tuxedo-portrait.jpg',
     subcategories: [
       {
         id: 'm-tuxedos',

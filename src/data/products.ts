@@ -20,7 +20,7 @@ export const PRODUCTS: Product[] = [
     isLuxe: true,
     isNewArrival: true,
     images: [
-      '/images/menswear/hero-black-tie-tuxedo.jpg',
+      '/images/menswear/black-tie-tuxedo-portrait.jpg',
       'https://images.unsplash.com/photo-1507679799987-c73779587ccf?w=900&auto=format&fit=crop&q=85'
     ],
     colors: [

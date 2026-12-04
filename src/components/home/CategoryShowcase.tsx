@@ -16,7 +16,7 @@ const CATEGORY_STRIP_ITEMS: CategoryStripItem[] = [
   },
   {
     name: 'Black-Tie Tuxedos',
-    image: '/images/menswear/hero-black-tie-tuxedo.jpg',
+    image: '/images/menswear/black-tie-tuxedo-portrait.jpg',
     category: 'Suits & Tuxedos'
   },
   {

@@ -24,11 +24,10 @@ export const Header: React.FC = () => {
   const totalCartItems = cart.reduce((sum, item) => sum + item.quantity, 0);
 
   const navCategories = [
-    { id: 'c-suits', name: 'Suits & Tuxedos', label: 'Suits & Tuxedos', gender: 'men' },
-    { id: 'c-shirts', name: 'Shirts & Polos', label: 'Shirts & Polos', gender: 'men' },
+    { id: 'c-suits', name: 'Suits & Tuxedos', label: 'Suits', gender: 'men' },
+    { id: 'c-shirts', name: 'Shirts & Polos', label: 'Shirts', gender: 'men' },
     { id: 'c-trousers', name: 'Trousers & Chinos', label: 'Trousers', gender: 'men' },
-    { id: 'c-knitwear', name: 'Knitwear & Sweaters', label: 'Knitwear', gender: 'men' },
-    { id: 'c-shoes', name: 'Shoes & Accessories', label: 'Footwear', gender: 'men' }
+    { id: 'c-knitwear', name: 'Knitwear & Sweaters', label: 'Knitwear', gender: 'men' }
   ];
 
   return (
@@ -38,9 +37,9 @@ export const Header: React.FC = () => {
     >
       {/* Main Navigation Bar */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
-        <div className="flex items-center justify-between h-16 sm:h-[72px] gap-3 lg:gap-5">
+        <div className="flex items-center justify-between h-16 gap-3 lg:gap-4 min-w-0">
           
-          {/* Brand Logo - OLD MONEY (Anchored, never cropped) */}
+          {/* Brand Logo - OLD MONEY */}
           <div className="flex items-center flex-shrink-0">
             <button
               onClick={goHome}
@@ -50,13 +49,13 @@ export const Header: React.FC = () => {
               <img
                 src="/old-money-horizontal-dark.png"
                 alt="OLD MONEY - Wear Your Legacy."
-                className="h-7 sm:h-8 lg:h-9 w-auto object-contain transition-transform duration-300 group-hover:scale-[1.02]"
+                className="h-7 sm:h-8 w-auto object-contain transition-transform duration-300 group-hover:scale-[1.02]"
               />
             </button>
           </div>
 
-          {/* Desktop Navigation Tabs */}
-          <nav className="hidden lg:flex items-center gap-4 xl:gap-6 flex-shrink-0">
+          {/* Desktop Navigation Tabs (Concise 4 Core Menswear Collections) */}
+          <nav className="hidden md:flex items-center gap-5 lg:gap-7 flex-shrink-0">
             {navCategories.map((cat) => (
               <div
                 key={cat.id}
@@ -68,50 +67,48 @@ export const Header: React.FC = () => {
                     openCategory(cat.name, cat.gender);
                     setActiveMegaCategory(null);
                   }}
-                  className="flex items-center gap-1 text-xs xl:text-[13px] font-medium tracking-wide text-[#26211D] hover:text-[#9A7738] transition-colors whitespace-nowrap cursor-pointer"
+                  className="flex items-center gap-1 text-[13px] font-medium tracking-wide text-[#26211D] hover:text-[#9A7738] transition-colors whitespace-nowrap cursor-pointer"
                 >
                   <span>{cat.label}</span>
-                  <ChevronDown className="w-3 h-3 opacity-60 transition-transform" />
+                  <ChevronDown className="w-3 h-3 opacity-55" />
                 </button>
               </div>
             ))}
           </nav>
 
-          {/* Search Bar - Fluid Width */}
-          <div className="flex-1 min-w-0 max-w-[190px] xl:max-w-[260px] hidden md:block">
-            <div className="relative">
+          {/* Compact Search Input + Action Icons Right Group */}
+          <div className="flex items-center gap-3 sm:gap-4 flex-shrink-0 min-w-0">
+            {/* Compact Desktop Search Trigger */}
+            <div className="hidden lg:block w-36 xl:w-44">
               <button
                 onClick={() => setIsSearchOpen(true)}
-                className="w-full flex items-center gap-2 bg-[#FAF8F4] hover:bg-[#F3EFE6] text-[#645E56] rounded-sm px-3 py-2 text-xs transition-colors border border-[#E5DFD3] focus:border-[#121316] text-left cursor-pointer"
+                className="w-full flex items-center gap-2 bg-[#FAF8F4] hover:bg-[#F3EFE6] text-[#645E56] rounded-sm px-3 py-1.5 text-xs transition-colors border border-[#E5DFD3] focus:border-[#121316] text-left cursor-pointer"
               >
                 <Search className="w-3.5 h-3.5 text-[#9A7738] flex-shrink-0" />
                 <span className="text-[#645E56] text-xs truncate">
-                  Search trousers, suits, loafers...
+                  Search...
                 </span>
               </button>
             </div>
-          </div>
 
-          {/* Right Action Icons */}
-          <div className="flex items-center gap-3 sm:gap-4 flex-shrink-0">
-            {/* Search Trigger for Mobile */}
+            {/* Search Trigger for Tablet / Mobile */}
             <button
               onClick={() => setIsSearchOpen(true)}
-              className="md:hidden p-1.5 text-gray-700 hover:text-black transition-colors cursor-pointer"
+              className="lg:hidden p-1.5 text-[#26211D] hover:text-[#9A7738] transition-colors cursor-pointer"
               aria-label="Search"
             >
-              <Search className="w-5 h-5" />
+              <Search className="w-[18px] h-[18px]" />
             </button>
 
             {/* LIVE ORDER TRACKING TRIGGER - ONLY VISIBLE AFTER LOGIN (CLIENT OR ADMIN) */}
             {currentUser && (
               <button
                 onClick={() => openTracking()}
-                className="flex flex-col items-center text-gray-700 hover:text-black transition-colors group cursor-pointer focus:outline-none"
+                className="flex flex-col items-center text-[#26211D] hover:text-[#9A7738] transition-colors group cursor-pointer focus:outline-none flex-shrink-0"
                 title="Live Order Tracking"
               >
-                <Truck className="w-5 h-5 text-gray-700 group-hover:text-black transition-colors" />
-                <span className="text-[11px] font-medium mt-0.5">Track</span>
+                <Truck className="w-[18px] h-[18px]" />
+                <span className="text-[10px] font-medium mt-0.5 whitespace-nowrap">Track</span>
               </button>
             )}
 
@@ -126,11 +123,11 @@ export const Header: React.FC = () => {
                   openLogin();
                 }
               }}
-              className="flex flex-col items-center text-gray-700 hover:text-black transition-colors group cursor-pointer focus:outline-none"
+              className="flex flex-col items-center text-[#26211D] hover:text-[#9A7738] transition-colors group cursor-pointer focus:outline-none flex-shrink-0"
               title={currentUser ? `Signed in as ${currentUser.name}` : "Sign In to Account"}
             >
-              <User className="w-5 h-5 text-gray-700 group-hover:text-black transition-colors" />
-              <span className="text-[11px] font-medium mt-0.5">
+              <User className="w-[18px] h-[18px]" />
+              <span className="text-[10px] font-medium mt-0.5 max-w-[56px] truncate whitespace-nowrap">
                 {currentUser ? (currentUser.role === 'admin' ? 'Admin' : currentUser.name.split(' ')[0]) : 'Sign In'}
               </span>
             </button>
@@ -138,35 +135,35 @@ export const Header: React.FC = () => {
             {/* Wishlist */}
             <button
               onClick={() => setIsWishlistOpen(true)}
-              className="flex flex-col items-center text-gray-700 hover:text-black transition-colors group cursor-pointer relative focus:outline-none"
+              className="flex flex-col items-center text-[#26211D] hover:text-[#9A7738] transition-colors group cursor-pointer relative focus:outline-none flex-shrink-0"
               title="Wishlist"
             >
               <div className="relative">
-                <Heart className="w-5 h-5 text-[#26211D] group-hover:text-[#9A7738] transition-colors" />
+                <Heart className="w-[18px] h-[18px]" />
                 {wishlist.length > 0 && (
-                  <span className="absolute -top-1.5 -right-2 bg-[#4A121F] text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center shadow-xs">
+                  <span className="absolute -top-1.5 -right-2 bg-[#4A121F] text-white text-[9px] font-bold w-4 h-4 rounded-full flex items-center justify-center shadow-xs">
                     {wishlist.length}
                   </span>
                 )}
               </div>
-              <span className="text-[11px] font-medium mt-0.5">Wishlist</span>
+              <span className="text-[10px] font-medium mt-0.5 whitespace-nowrap">Wishlist</span>
             </button>
 
             {/* Shopping Bag / Cart */}
             <button
               onClick={() => setIsCartOpen(true)}
-              className="flex flex-col items-center text-gray-700 hover:text-black transition-colors group cursor-pointer relative focus:outline-none"
+              className="flex flex-col items-center text-[#26211D] hover:text-[#9A7738] transition-colors group cursor-pointer relative focus:outline-none flex-shrink-0"
               title="Shopping Bag"
             >
               <div className="relative">
-                <ShoppingBag className="w-5 h-5 text-gray-700 group-hover:text-black transition-colors" />
+                <ShoppingBag className="w-[18px] h-[18px]" />
                 {totalCartItems > 0 && (
-                  <span className="absolute -top-1.5 -right-2 bg-black text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center shadow-xs">
+                  <span className="absolute -top-1.5 -right-2 bg-[#121316] text-white text-[9px] font-bold w-4 h-4 rounded-full flex items-center justify-center shadow-xs">
                     {totalCartItems}
                   </span>
                 )}
               </div>
-              <span className="text-[11px] font-medium mt-0.5">Bag</span>
+              <span className="text-[10px] font-medium mt-0.5 whitespace-nowrap">Bag</span>
             </button>
           </div>
 

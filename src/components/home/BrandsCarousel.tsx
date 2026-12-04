@@ -16,8 +16,8 @@ const FEATURED_ATELIERS: FeaturedAtelier[] = [
     id: 'at-1',
     name: 'Savile Row Bespoke',
     tag: 'BRITISH BESPOKE TAILORING',
-    description: 'Double-breasted Super 150s wool tuxedos & three-piece suits',
-    image: 'https://images.unsplash.com/photo-1594938298603-c8148c4dae35?w=700&auto=format&fit=crop&q=85',
+    description: 'Double-breasted camel Chesterfield coats & three-piece wool suits',
+    image: '/images/menswear/camel-chesterfield-overcoat.jpg',
     category: 'Suits & Tuxedos'
   },
   {
@@ -41,7 +41,7 @@ const FEATURED_ATELIERS: FeaturedAtelier[] = [
     name: 'Tom Ford Tailoring',
     tag: 'MODERN BLACK-TIE',
     description: 'Double-breasted barathea wool dinner suits & silk grosgrain lapels',
-    image: '/images/menswear/hero-black-tie-tuxedo.jpg',
+    image: '/images/menswear/black-tie-tuxedo-portrait.jpg',
     category: 'Suits & Tuxedos'
   },
   {
@@ -140,19 +140,19 @@ export const BrandsCarousel: React.FC = () => {
           ))}
         </div>
 
-        {/* Minimalist Luxury Brand Marquee Bar */}
-        <div className="bg-white rounded-lg p-5 border border-stone-200/80 shadow-xs">
-          <div className="flex items-center justify-between gap-6 overflow-x-auto no-scrollbar py-1">
-            <span className="text-[10px] font-bold uppercase tracking-widest text-stone-400 flex-shrink-0 flex items-center gap-1.5">
-              <Sparkles className="w-3 h-3 text-amber-600" />
-              <span>OFFICIAL PARTNERS:</span>
+        {/* Minimalist Luxury Brand Strip (Wrapped cleanly without truncation) */}
+        <div className="bg-white rounded-sm px-5 py-4 border border-[#E5DFD3] shadow-2xs">
+          <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2.5">
+            <span className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#9A7738] flex-shrink-0 flex items-center gap-1.5">
+              <Sparkles className="w-3 h-3 text-[#9A7738]" />
+              <span>OFFICIAL ATELIER HOUSES</span>
             </span>
-            <div className="flex items-center gap-6 sm:gap-8 flex-nowrap whitespace-nowrap">
-              {ALL_PARTNER_BRANDS.map((brandName, idx) => (
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+              {ALL_PARTNER_BRANDS.slice(0, 7).map((brandName, idx) => (
                 <button
                   key={idx}
                   onClick={() => openCategory('Suits & Tuxedos', 'men')}
-                  className="text-xs sm:text-[13px] font-cinzel font-semibold tracking-widest text-[#26211D] hover:text-[#9A7738] hover:underline uppercase transition-colors cursor-pointer"
+                  className="text-[11px] font-cinzel font-semibold tracking-[0.14em] text-[#26211D] hover:text-[#9A7738] hover:underline uppercase transition-colors cursor-pointer"
                 >
                   {brandName}
                 </button>

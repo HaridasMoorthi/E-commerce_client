@@ -44,7 +44,7 @@ const SPOTLIGHT_BRANDS: SpotlightBrand[] = [
     id: 'sp-4',
     brandName: 'Tom Ford',
     logoText: 'TOM FORD',
-    image: '/images/menswear/hero-black-tie-tuxedo.jpg',
+    image: '/images/menswear/black-tie-tuxedo-portrait.jpg',
     discount: 'Min 45% off',
     subtitle: 'Double-Breasted Black-Tie Silk Grosgrain Tuxedos',
     category: 'Suits & Tuxedos'
