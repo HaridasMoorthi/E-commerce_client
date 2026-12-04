@@ -140,6 +140,7 @@ interface ECommerceContextType {
   openProduct: (product: Product) => void;
   openCategory: (category: string, gender?: string) => void;
   goHome: () => void;
+  goBack: () => void;
   openAdmin: () => void;
   openLogin: () => void;
 
@@ -518,6 +519,7 @@ const ECommerceContext = createContext<ECommerceContextType | undefined>(undefin
 
 export const ECommerceProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [currentView, setCurrentView] = useState<'home' | 'plp' | 'pdp' | 'admin' | 'login' | 'tracking'>('home');
+  const [viewHistory, setViewHistory] = useState<Array<'home' | 'plp' | 'pdp' | 'admin' | 'login' | 'tracking'>>(['home']);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
 
   // Authentication State
@@ -795,27 +797,60 @@ export const ECommerceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     }).catch(err => console.warn('PostgreSQL orders sync notice:', err));
   }, []);
 
+  useEffect(() => {
+    try {
+      if (!window.history.state || !window.history.state.omView) {
+        window.history.replaceState({ omView: 'home' }, '', window.location.pathname);
+      }
+    } catch {}
+
+    const handlePopState = (event: PopStateEvent) => {
+      const targetView = (event.state?.omView as 'home' | 'plp' | 'pdp' | 'admin' | 'login' | 'tracking') || 'home';
+      setCurrentView(targetView);
+      if (targetView === 'plp' && event.state?.category) {
+        setFilters((prev) => ({
+          ...prev,
+          category: event.state.category,
+          gender: event.state.gender || 'all'
+        }));
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  const navigateWithHistory = (
+    nextView: 'home' | 'plp' | 'pdp' | 'admin' | 'login' | 'tracking',
+    extraState: Record<string, any> = {}
+  ) => {
+    setViewHistory((prev) => [...prev, nextView]);
+    setCurrentView(nextView);
+    try {
+      const targetHash = nextView === 'home' ? window.location.pathname : `#${nextView}`;
+      window.history.pushState({ omView: nextView, ...extraState }, '', targetHash);
+    } catch {}
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const openLogin = () => {
     if (currentUser) {
       if (currentUser.role === 'admin') {
-        setCurrentView('admin');
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        navigateWithHistory('admin');
         return;
       } else {
-        setCurrentView('home');
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        navigateWithHistory('home');
         return;
       }
     }
-    setCurrentView('login');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    navigateWithHistory('login');
   };
 
   // Navigation Helpers
   const openProduct = (product: Product) => {
     setSelectedProduct(product);
-    setCurrentView('pdp');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    navigateWithHistory('pdp', { productId: product.id });
   };
 
   const openCategory = (category: string, gender?: string) => {
@@ -824,22 +859,36 @@ export const ECommerceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       category: category,
       gender: (gender as any) || 'all'
     });
-    setCurrentView('plp');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    navigateWithHistory('plp', { category, gender: gender || 'all' });
   };
 
   const goHome = () => {
-    setCurrentView('home');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    setFilters({ ...initialFilters });
+    setSearchQuery('');
+    navigateWithHistory('home');
+  };
+
+  const goBack = () => {
+    if (viewHistory.length > 1) {
+      const trimmed = viewHistory.slice(0, -1);
+      const prevView = trimmed[trimmed.length - 1] || 'home';
+      setViewHistory(trimmed);
+      setCurrentView(prevView);
+      try {
+        const targetHash = prevView === 'home' ? window.location.pathname : `#${prevView}`;
+        window.history.replaceState({ omView: prevView }, '', targetHash);
+      } catch {}
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else {
+      goHome();
+    }
   };
 
   const openAdmin = () => {
     if (!currentUser || currentUser.role !== 'admin') {
-      setCurrentView('login');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      navigateWithHistory('login');
     } else {
-      setCurrentView('admin');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      navigateWithHistory('admin');
     }
   };
 
@@ -847,8 +896,7 @@ export const ECommerceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     setSearchQuery(query);
     setFilters({ ...initialFilters });
     setIsSearchOpen(false);
-    setCurrentView('plp');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    navigateWithHistory('plp', { searchQuery: query });
   };
 
   const openTracking = (orderId?: string) => {
@@ -857,11 +905,10 @@ export const ECommerceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     }
     setIsTrackingOpen(false);
     if (!currentUser) {
-      setCurrentView('login');
+      navigateWithHistory('login');
     } else {
-      setCurrentView('tracking');
+      navigateWithHistory('tracking');
     }
-    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   // ADMIN ACTIONS - PRODUCTS
@@ -1256,6 +1303,7 @@ export const ECommerceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         openProduct,
         openCategory,
         goHome,
+        goBack,
         openAdmin,
         openLogin,
         currentUser,

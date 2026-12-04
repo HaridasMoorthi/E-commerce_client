@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Star, Heart, ShoppingBag, Share2, Tag, ChevronRight, ShieldCheck, Ruler } from 'lucide-react';
+import { ArrowLeft, Star, Heart, ShoppingBag, Share2, Tag, ChevronRight, ShieldCheck, Ruler } from 'lucide-react';
 import { Product } from '../../types';
 import { useECommerce } from '../../context/ECommerceContext';
 import { SizeGuideModal } from './SizeGuideModal';
@@ -10,7 +10,7 @@ interface ProductDetailProps {
 }
 
 export const ProductDetail: React.FC<ProductDetailProps> = ({ product }) => {
-  const { addToCart, toggleWishlist, isInWishlist, openCategory, goHome } = useECommerce();
+  const { addToCart, toggleWishlist, isInWishlist, openCategory, goHome, goBack } = useECommerce();
   
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
   const [selectedSize, setSelectedSize] = useState<string>(product.sizes[0] || 'M');
@@ -36,18 +36,28 @@ export const ProductDetail: React.FC<ProductDetailProps> = ({ product }) => {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      {/* Breadcrumbs */}
-      <nav className="flex items-center gap-1.5 text-xs text-gray-500 mb-6 flex-wrap">
-        <button onClick={goHome} className="hover:text-gray-900">Home</button>
-        <ChevronRight className="w-3 h-3 text-gray-400" />
-        <button onClick={() => openCategory(product.category, product.gender)} className="hover:text-gray-900">
-          {product.category}
+      {/* Back Button + Breadcrumbs */}
+      <div className="flex flex-wrap items-center gap-3 mb-6">
+        <button
+          onClick={goBack}
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-white hover:bg-[#121316] text-[#121316] hover:text-white border border-[#E5DFD3] hover:border-[#121316] text-xs font-semibold transition-colors cursor-pointer"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" />
+          <span>Back</span>
         </button>
-        <ChevronRight className="w-3 h-3 text-gray-400" />
-        <span className="hover:text-gray-900">{product.subCategory}</span>
-        <ChevronRight className="w-3 h-3 text-gray-400" />
-        <span className="text-gray-900 font-semibold truncate max-w-xs">{product.brand}</span>
-      </nav>
+
+        <nav className="flex items-center gap-1.5 text-xs text-gray-500 flex-wrap">
+          <button onClick={goHome} className="hover:text-gray-900 cursor-pointer">Home</button>
+          <ChevronRight className="w-3 h-3 text-gray-400" />
+          <button onClick={() => openCategory(product.category, product.gender)} className="hover:text-gray-900 cursor-pointer">
+            {product.category}
+          </button>
+          <ChevronRight className="w-3 h-3 text-gray-400" />
+          <span className="hover:text-gray-900">{product.subCategory}</span>
+          <ChevronRight className="w-3 h-3 text-gray-400" />
+          <span className="text-gray-900 font-semibold truncate max-w-xs">{product.brand}</span>
+        </nav>
+      </div>
 
       {/* Main PDP Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12">
