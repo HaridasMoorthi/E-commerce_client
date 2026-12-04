@@ -129,12 +129,10 @@ export const PRODUCTS: Product[] = [
     isBestseller: true,
     isLuxe: true,
     images: [
-      '/images/menswear/ivory-gurkha-trousers.jpg',
-      '/images/menswear/charcoal-flannel-trousers.jpg'
+      '/images/menswear/ivory-gurkha-trousers.jpg'
     ],
     colors: [
-      { name: 'Ivory Chalk Flannel', hex: '#FAF8F4', imageIndex: 0 },
-      { name: 'Charcoal Melange Flannel', hex: '#374151', imageIndex: 1 }
+      { name: 'Ivory Chalk Flannel', hex: '#FAF8F4', imageIndex: 0 }
     ],
     sizes: ['30', '32', '34', '36', '38'],
     stockPerSize: { '30': 4, '32': 10, '34': 14, '36': 8, '38': 3 },
@@ -303,12 +301,10 @@ export const PRODUCTS: Product[] = [
     isDealOfTheDay: true,
     isLuxe: true,
     images: [
-      '/images/menswear/charcoal-flannel-trousers.jpg',
-      '/images/menswear/ivory-gurkha-trousers.jpg'
+      '/images/menswear/charcoal-flannel-trousers.jpg'
     ],
     colors: [
-      { name: 'Charcoal Flannel', hex: '#2f3337', imageIndex: 0 },
-      { name: 'Ivory Cream', hex: '#f5f2eb', imageIndex: 1 }
+      { name: 'Charcoal Flannel', hex: '#2f3337', imageIndex: 0 }
     ],
     sizes: ['30', '32', '34', '36', '38'],
     stockPerSize: { '30': 5, '32': 11, '34': 12, '36': 7, '38': 4 },

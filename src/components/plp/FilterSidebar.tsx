@@ -88,15 +88,15 @@ export const FilterSidebar: React.FC = () => {
         <input
           type="range"
           min="1000"
-          max="35000"
+          max="50000"
           step="500"
           value={filters.priceRange[1]}
           onChange={(e) => handlePriceChange(Number(e.target.value))}
-          className="w-full accent-gray-900 cursor-pointer"
+          className="w-full accent-[#121316] cursor-pointer"
         />
-        <div className="flex justify-between text-[10px] text-gray-400">
+        <div className="flex justify-between text-[10px] text-[#645E56] tabular-nums">
           <span>₹1,000</span>
-          <span>₹35,000</span>
+          <span>₹50,000</span>
         </div>
       </div>
 

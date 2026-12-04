@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Star, Heart, ShoppingBag, Share2, Tag, ChevronRight, ShieldCheck, Ruler } from 'lucide-react';
 import { Product } from '../../types';
 import { useECommerce } from '../../context/ECommerceContext';
@@ -17,6 +17,12 @@ export const ProductDetail: React.FC<ProductDetailProps> = ({ product }) => {
   const [selectedColor, setSelectedColor] = useState<string>(product.colors[0]?.name || 'Standard');
   const [isSizeGuideOpen, setIsSizeGuideOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<'details' | 'fabric' | 'specifications'>('details');
+
+  useEffect(() => {
+    setSelectedImageIndex(0);
+    setSelectedSize(product.sizes[0] || 'M');
+    setSelectedColor(product.colors[0]?.name || 'Standard');
+  }, [product]);
 
   const isSaved = isInWishlist(product.id);
   const stockForSelectedSize = product.stockPerSize[selectedSize] ?? 5;

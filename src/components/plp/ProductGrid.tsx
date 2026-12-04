@@ -5,24 +5,58 @@ import { Filter, Sparkles } from 'lucide-react';
 import { SortDropdown } from './SortDropdown';
 
 export const ProductGrid: React.FC = () => {
-  const { filteredProducts, filters, resetFilters } = useECommerce();
+  const { filteredProducts, filters, setFilters, resetFilters } = useECommerce();
+
+  const quickCategories = [
+    'All',
+    'Suits & Tuxedos',
+    'Shirts & Polos',
+    'Trousers & Chinos',
+    'Knitwear & Sweaters',
+    'Shoes & Accessories'
+  ];
 
   return (
     <div className="flex-1">
       {/* Top Bar: Title, Count, Sort */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 mb-6 border-b border-gray-200">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 mb-4 border-b border-[#E5DFD3]">
         <div>
-          <h1 className="text-xl sm:text-2xl font-serif font-bold text-gray-900">
-            {filters.category ? filters.category : 'All Fashion Collections'}
+          <h1 className="text-2xl sm:text-3xl font-serif font-semibold text-[#121316]">
+            {filters.category ? filters.category : 'All Menswear Collections'}
           </h1>
-          <p className="text-xs text-gray-500 mt-1">
-            Showing <span className="font-bold text-gray-800">{filteredProducts.length}</span> curated items
+          <p className="text-xs text-[#645E56] mt-1">
+            Showing <span className="font-semibold text-[#121316]">{filteredProducts.length}</span> curated garments &bull; Click any card to view full details or select a size on hover
           </p>
         </div>
 
         <div className="flex items-center gap-3">
           <SortDropdown />
         </div>
+      </div>
+
+      {/* Quick Category Switcher Pills for Easy Client Browsing */}
+      <div className="flex items-center gap-2 overflow-x-auto pb-4 mb-4 no-scrollbar">
+        {quickCategories.map((cat) => {
+          const isActive = cat === 'All' ? !filters.category : filters.category === cat;
+          return (
+            <button
+              key={cat}
+              onClick={() =>
+                setFilters((prev) => ({
+                  ...prev,
+                  category: cat === 'All' ? undefined : cat
+                }))
+              }
+              className={`text-xs font-medium px-3.5 py-1.5 rounded-sm border transition-all whitespace-nowrap cursor-pointer ${
+                isActive
+                  ? 'bg-[#121316] text-white border-[#121316]'
+                  : 'bg-white text-[#26211D] border-[#E5DFD3] hover:border-[#9A7738]'
+              }`}
+            >
+              {cat}
+            </button>
+          );
+        })}
       </div>
 
       {/* Empty State */}
