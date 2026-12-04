@@ -4,7 +4,7 @@ import { useECommerce } from '../../context/ECommerceContext';
 import { ProductCard } from '../card/ProductCard';
 
 export const FlashDeals: React.FC = () => {
-  const { products } = useECommerce();
+  const { products, storeContent } = useECommerce();
   const [timeLeft, setTimeLeft] = useState({
     hours: 5,
     minutes: 42,
@@ -30,20 +30,26 @@ export const FlashDeals: React.FC = () => {
   const formatNumber = (num: number) => num.toString().padStart(2, '0');
 
   return (
-    <section className="py-14 bg-[#FAF8F4] border-b border-[#E5DFD3]">
+    <section
+      className="py-14 bg-[#FAF8F4] border-b border-[#E5DFD3]"
+      style={{ backgroundColor: storeContent.themeBgColor || '#FAF8F4' }}
+    >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Clean Borderless Editorial Section Header */}
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8 pb-5 border-b border-[#E5DFD3]">
           <div>
-            <span className="text-[10px] font-medium uppercase tracking-[0.24em] text-[#9A7738] block mb-1">
-              PRIVATE VAULT · SEASONAL ALLOCATION
+            <span
+              className="text-[10px] font-medium uppercase tracking-[0.24em] text-[#9A7738] block mb-1"
+              style={{ color: storeContent.themeAccentColor || '#9A7738' }}
+            >
+              {storeContent.vaultEyebrow || 'PRIVATE VAULT · SEASONAL ALLOCATION'}
             </span>
             <h2 className="text-3xl sm:text-4xl font-serif font-medium text-[#121316] tracking-tight">
-              Private Vault Selections
+              {storeContent.vaultTitle || 'Private Vault Selections'}
             </h2>
             <p className="text-xs sm:text-sm text-[#645E56] mt-1">
-              Private privilege reductions on Gurkha &amp; flannel dress trousers, Chesterfield coats, and two-ply cashmere.
+              {storeContent.vaultSubtitle || 'Private privilege reductions on Gurkha & flannel dress trousers, Chesterfield coats, and two-ply cashmere.'}
             </p>
           </div>
 

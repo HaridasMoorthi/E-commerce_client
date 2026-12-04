@@ -49,13 +49,16 @@ const MainContent: React.FC = () => {
 };
 
 const AppShell: React.FC = () => {
-  const { currentView } = useECommerce();
+  const { currentView, storeContent } = useECommerce();
 
   // Admin and Login portals render as dedicated standalone full pages (no customer header/footer)
   const isStandalonePage = currentView === 'admin' || currentView === 'login';
 
   return (
-    <div className="flex flex-col min-h-screen bg-[#FAF8F4] w-full max-w-full overflow-x-clip">
+    <div
+      style={!isStandalonePage ? { backgroundColor: storeContent.themeBgColor || '#FAF8F4' } : undefined}
+      className="flex flex-col min-h-screen bg-[#FAF8F4] w-full max-w-full overflow-x-clip"
+    >
       {!isStandalonePage && <Header />}
       <MainContent />
       {!isStandalonePage && <Footer />}

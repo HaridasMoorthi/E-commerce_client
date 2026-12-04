@@ -67,7 +67,7 @@ const CELEBRATE_ITEMS: CelebrateCard[] = [
 ];
 
 export const StylesToCelebrate: React.FC = () => {
-  const { openCategory } = useECommerce();
+  const { openCategory, storeContent } = useECommerce();
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const scroll = (direction: 'left' | 'right') => {
@@ -78,20 +78,26 @@ export const StylesToCelebrate: React.FC = () => {
   };
 
   return (
-    <section className="py-12 bg-[#FAF8F4] border-b border-[#E5DFD3] relative group/celebrate">
+    <section
+      className="py-12 bg-[#FAF8F4] border-b border-[#E5DFD3] relative group/celebrate"
+      style={{ backgroundColor: storeContent.themeBgColor || '#FAF8F4' }}
+    >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative">
         
         {/* Section Header */}
         <div className="flex items-end justify-between mb-7">
           <div>
-            <span className="text-[10px] font-medium uppercase tracking-[0.22em] text-[#9A7738] block mb-1">
-              OCCASION EDIT
+            <span
+              className="text-[10px] font-medium uppercase tracking-[0.22em] text-[#9A7738] block mb-1"
+              style={{ color: storeContent.themeAccentColor || '#9A7738' }}
+            >
+              {storeContent.stylesEyebrow || 'OCCASION EDIT'}
             </span>
             <h2 className="text-2xl sm:text-3xl font-serif font-semibold text-[#121316] tracking-tight">
-              Styles To Celebrate In
+              {storeContent.stylesTitle || 'Styles To Celebrate In'}
             </h2>
             <p className="text-xs sm:text-sm text-[#645E56] mt-1">
-              Curated Savile Row suiting, Chesterfield coats, pleated flannel trousers &amp; black-tie eveningwear.
+              {storeContent.stylesSubtitle || 'Curated Savile Row suiting, Chesterfield coats, pleated flannel trousers & black-tie eveningwear.'}
             </p>
           </div>
 

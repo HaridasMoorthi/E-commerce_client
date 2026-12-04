@@ -87,7 +87,7 @@ export const LuxeEditSection: React.FC = () => {
                   }}
                   className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-white group-hover:text-[#D8BD82] transition-colors border-b border-white/40 pb-1"
                 >
-                  <span>DISCOVER THE COLLECTION</span>
+                  <span>{storeContent.luxeButtonText || 'DISCOVER THE COLLECTION'}</span>
                   <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
                 </button>
               </div>

@@ -68,7 +68,7 @@ const ALL_PARTNER_BRANDS = [
 ];
 
 export const BrandsCarousel: React.FC = () => {
-  const { openCategory } = useECommerce();
+  const { openCategory, storeContent } = useECommerce();
 
   return (
     <section className="py-16 bg-[#faf9f6] border-b border-stone-200/60">
@@ -77,15 +77,18 @@ export const BrandsCarousel: React.FC = () => {
         {/* Section Header */}
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
           <div>
-            <div className="inline-flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-[0.22em] text-[#9A7738] bg-white px-3 py-1 rounded-sm border border-[#E5DFD3] mb-2">
-              <Crown className="w-3.5 h-3.5 text-[#9A7738]" />
-              <span>HERITAGE HOUSES &amp; SAVILE ROW</span>
+            <div
+              className="inline-flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-[0.22em] text-[#9A7738] bg-white px-3 py-1 rounded-sm border border-[#E5DFD3] mb-2"
+              style={{ color: storeContent.themeAccentColor || '#9A7738' }}
+            >
+              <Crown className="w-3.5 h-3.5 text-[#9A7738]" style={{ color: storeContent.themeAccentColor || '#9A7738' }} />
+              <span>{storeContent.ateliersEyebrow || 'HERITAGE HOUSES & SAVILE ROW'}</span>
             </div>
             <h2 className="text-2xl sm:text-4xl font-serif font-semibold text-[#121316] tracking-tight">
-              The Designer Atelier Showcase
+              {storeContent.ateliersTitle || 'The Designer Atelier Showcase'}
             </h2>
             <p className="text-xs sm:text-sm text-[#645E56] mt-1 max-w-xl">
-              Direct from the legendary tailoring houses of London&apos;s Savile Row, Milan, and Biella.
+              {storeContent.ateliersSubtitle || "Direct from the legendary tailoring houses of London's Savile Row, Milan, and Biella."}
             </p>
           </div>
 

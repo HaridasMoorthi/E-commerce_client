@@ -7,41 +7,89 @@ import { BRANDS, CATEGORIES } from '../data/categories';
 import { apiGetOrders, apiCreateOrder, apiGetProfile, clearAuthTokens } from '../services/backendApi';
 
 export interface StoreContent {
+  showAnnouncementBar: boolean;
   announcementTicker: string;
+  brandTagline: string;
+  themeBgColor: string;
+  themeAccentColor: string;
   heroHeadline: string;
   heroSubheadline: string;
   heroTag: string;
   heroButtonText: string;
   heroImage: string;
+  showCategoryStrip: boolean;
+  showSpotlight: boolean;
+  spotlightEyebrow: string;
   spotlightTitle: string;
   spotlightSubtitle: string;
+  showStyles: boolean;
+  stylesEyebrow: string;
   stylesTitle: string;
   stylesSubtitle: string;
+  showStylists: boolean;
+  stylistsEyebrow: string;
+  stylistsTitle: string;
+  showLuxe: boolean;
   luxeTitle: string;
   luxeSubtitle: string;
+  luxeButtonText: string;
   luxeBannerImage: string;
+  showVault: boolean;
+  vaultEyebrow: string;
+  vaultTitle: string;
+  vaultSubtitle: string;
+  showAteliers: boolean;
+  ateliersEyebrow: string;
+  ateliersTitle: string;
+  ateliersSubtitle: string;
+  footerDescription: string;
   contactPhone: string;
   contactEmail: string;
   contactAddress: string;
+  copyrightText: string;
 }
 
 export const DEFAULT_STORE_CONTENT: StoreContent = {
-  announcementTicker: '✦ OLD MONEY SARTORIAL MENSWEAR: SAVILE ROW SUITS, VELVET TUXEDOS & PURE CASHMERE • COMPLIMENTARY EXPRESS DELIVERY ✦',
+  showAnnouncementBar: false,
+  announcementTicker: 'OLD MONEY ATELIER: COMPLIMENTARY EXPRESS DELIVERY ON ORDERS ABOVE ₹999',
+  brandTagline: 'Wear Your Legacy.',
+  themeBgColor: '#FAF8F4',
+  themeAccentColor: '#9A7738',
   heroHeadline: 'The Black-Tie Evening Edit',
   heroSubheadline: 'Hand-tailored Savile Row Super 150s wool dinner tuxedos, double-breasted suits & camel Chesterfield coats',
   heroTag: 'SAVILE ROW ATELIER',
-  heroButtonText: 'EXPLORE TUXEDOS & SUITS',
+  heroButtonText: 'Explore Tuxedos & Suits',
   heroImage: '/images/menswear/hero-black-tie-tuxedo.jpg',
+  showCategoryStrip: true,
+  showSpotlight: true,
+  spotlightEyebrow: 'HERITAGE HOUSES',
   spotlightTitle: 'In the Spotlight',
   spotlightSubtitle: 'Heritage Menswear Houses & Private Sartorial Guilds',
+  showStyles: true,
+  stylesEyebrow: 'OCCASION EDIT',
   stylesTitle: 'Styles To Celebrate In',
-  stylesSubtitle: 'Curated Wardrobe for Galas, Black-Tie Soirées & Country Estates',
+  stylesSubtitle: 'Curated Savile Row suiting, Chesterfield coats, pleated flannel trousers & black-tie eveningwear.',
+  showStylists: true,
+  stylistsEyebrow: 'SARTORIAL CURATION',
+  stylistsTitle: "Stylists' Picks",
+  showLuxe: true,
   luxeTitle: 'Luxe Bespoke',
-  luxeSubtitle: 'Savile Row Bespoke, Brioni Milano & Tom Ford Private Tailoring',
+  luxeSubtitle: 'Immaculate Savile Row tailoring, Chesterfield coats, pleated wool trousers & pure cashmere',
+  luxeButtonText: 'DISCOVER THE COLLECTION',
   luxeBannerImage: '/images/menswear/camel-chesterfield-overcoat.jpg',
-  contactPhone: '1800-267-4444',
+  showVault: true,
+  vaultEyebrow: 'PRIVATE VAULT · SEASONAL ALLOCATION',
+  vaultTitle: 'Private Vault Selections',
+  vaultSubtitle: 'Private privilege reductions on Gurkha & flannel dress trousers, Chesterfield coats, and two-ply cashmere.',
+  showAteliers: true,
+  ateliersEyebrow: 'HERITAGE HOUSES & SAVILE ROW',
+  ateliersTitle: 'The Designer Atelier Showcase',
+  ateliersSubtitle: "Direct from the legendary tailoring houses of London's Savile Row, Milan, and Biella.",
+  footerDescription: 'OLD MONEY represents quintessential sartorial elegance, timeless heritage couture, and quietly luxurious craftsmanship for discerning connoisseurs.',
+  contactPhone: '+91 1800-267-4444 (Toll Free)',
   contactEmail: 'concierge@oldmoney.luxury',
-  contactAddress: 'A-42 Connaught Place, Block B, New Delhi - 110001'
+  contactAddress: 'A-42 Connaught Place, Block B, New Delhi - 110001',
+  copyrightText: '© 2026 OLD MONEY. Wear Your Legacy. All Rights Reserved.'
 };
 
 export interface AdminUser {
@@ -51,6 +99,14 @@ export interface AdminUser {
   phone?: string;
   role: 'admin' | 'customer';
   avatar?: string;
+}
+
+export interface TrackingCheckpoint {
+  id: string;
+  title: string;
+  location: string;
+  note: string;
+  timestamp: string;
 }
 
 export interface AdminOrder {
@@ -65,10 +121,15 @@ export interface AdminOrder {
   items: CartItem[];
   totalAmount: number;
   paymentMode: string;
-  status: 'PLACED' | 'CONFIRMED' | 'PACKED' | 'DISPATCHED' | 'DELIVERED';
+  status: 'PLACED' | 'CONFIRMED' | 'PACKED' | 'DISPATCHED' | 'REACHING_SOON' | 'DELIVERED';
   awbNumber: string;
   carrier: string;
   date: string;
+  originCity?: string;
+  currentLocation?: string;
+  etaText?: string;
+  progressPercent?: number;
+  trackingUpdates?: TrackingCheckpoint[];
 }
 
 interface ECommerceContextType {
@@ -117,10 +178,14 @@ interface ECommerceContextType {
   setTickerText: (text: string) => void;
   storeContent: StoreContent;
   updateStoreContent: (updates: Partial<StoreContent>) => void;
+  resetStorefrontContent: () => void;
 
   // Orders Management (Admin & Customer)
   adminOrders: AdminOrder[];
   updateOrderStatus: (orderId: string, status: AdminOrder['status'], awb?: string) => void;
+  updateOrderTracking: (orderId: string, updates: Partial<AdminOrder>) => void;
+  addTrackingCheckpoint: (orderId: string, checkpoint: Omit<TrackingCheckpoint, 'id'>) => void;
+  deleteTrackingCheckpoint: (orderId: string, checkpointId: string) => void;
 
   // Cart / Bag
   cart: CartItem[];
@@ -222,7 +287,34 @@ const INITIAL_ORDERS: AdminOrder[] = [
     status: 'DISPATCHED',
     awbNumber: 'OM-948210384',
     carrier: 'Blue Dart Priority Express',
-    date: 'Nov 22, 2026'
+    date: 'Nov 22, 2026',
+    originCity: 'Mumbai Atelier',
+    currentLocation: 'Jaipur Air Transit Hub',
+    etaText: 'Reaching Soon · Tomorrow by 2:00 PM',
+    progressPercent: 64,
+    trackingUpdates: [
+      {
+        id: 'cp-101',
+        title: 'Order Confirmed & Tailoring Verified',
+        location: 'Mumbai Atelier Flagship',
+        note: 'Garment measurements and fabric lot authenticated by master tailor.',
+        timestamp: 'Nov 22, 10:24 AM'
+      },
+      {
+        id: 'cp-102',
+        title: 'Packed in Cedarwood Garment Trunk',
+        location: 'Mumbai Dispatch Vault',
+        note: 'Quality inspection passed; sealed with brass wax authentication.',
+        timestamp: 'Nov 22, 03:45 PM'
+      },
+      {
+        id: 'cp-103',
+        title: 'On the Way · Line-Haul Air Cargo',
+        location: 'Jaipur Air Transit Hub',
+        note: 'Cleared intermediate transit hub, en route to New Delhi Flagship Hub.',
+        timestamp: 'Nov 23, 08:15 AM'
+      }
+    ]
   },
   {
     id: 'OM-751924',
@@ -246,7 +338,27 @@ const INITIAL_ORDERS: AdminOrder[] = [
     status: 'PACKED',
     awbNumber: 'OM-837261942',
     carrier: 'Delhivery Luxury Express',
-    date: 'Nov 21, 2026'
+    date: 'Nov 21, 2026',
+    originCity: 'Mumbai Atelier',
+    currentLocation: 'Colaba Dispatch Vault, Mumbai',
+    etaText: 'Scheduled Handover · Tomorrow 11:00 AM',
+    progressPercent: 35,
+    trackingUpdates: [
+      {
+        id: 'cp-201',
+        title: 'Order Confirmed',
+        location: 'Mumbai Atelier',
+        note: 'Dinner jacket reserved from limited batch.',
+        timestamp: 'Nov 21, 11:10 AM'
+      },
+      {
+        id: 'cp-202',
+        title: 'Packed & Ready for Courier Pickup',
+        location: 'Colaba Dispatch Vault, Mumbai',
+        note: 'Pressed, steamed, and sealed in protective suit carrier.',
+        timestamp: 'Nov 21, 04:20 PM'
+      }
+    ]
   },
   {
     id: 'OM-629401',
@@ -276,7 +388,34 @@ const INITIAL_ORDERS: AdminOrder[] = [
     status: 'DELIVERED',
     awbNumber: 'OM-729103845',
     carrier: 'Blue Dart Priority Express',
-    date: 'Nov 19, 2026'
+    date: 'Nov 19, 2026',
+    originCity: 'Mumbai Atelier',
+    currentLocation: 'Jubilee Hills, Hyderabad',
+    etaText: 'Delivered & Signed',
+    progressPercent: 100,
+    trackingUpdates: [
+      {
+        id: 'cp-301',
+        title: 'Order Confirmed',
+        location: 'Mumbai Atelier',
+        note: 'Items pulled from private vault.',
+        timestamp: 'Nov 19, 09:00 AM'
+      },
+      {
+        id: 'cp-302',
+        title: 'On the Way · Regional Air Express',
+        location: 'Hyderabad Air Cargo Hub',
+        note: 'Arrived in destination city.',
+        timestamp: 'Nov 20, 07:30 AM'
+      },
+      {
+        id: 'cp-303',
+        title: 'Delivered to Recipient',
+        location: 'Jubilee Hills, Hyderabad',
+        note: 'Signed at Bungalow 7 concierge desk.',
+        timestamp: 'Nov 20, 02:18 PM'
+      }
+    ]
   },
   {
     id: 'OM-512039',
@@ -297,10 +436,37 @@ const INITIAL_ORDERS: AdminOrder[] = [
     ],
     totalAmount: 12499,
     paymentMode: 'UPI Instant',
-    status: 'CONFIRMED',
+    status: 'REACHING_SOON',
     awbNumber: 'OM-581920482',
     carrier: 'Blue Dart Priority Express',
-    date: 'Nov 23, 2026'
+    date: 'Nov 23, 2026',
+    originCity: 'Mumbai Atelier',
+    currentLocation: 'Indiranagar Local Hub, Bengaluru',
+    etaText: 'Reaching Soon · Within 3 Hours',
+    progressPercent: 88,
+    trackingUpdates: [
+      {
+        id: 'cp-401',
+        title: 'Order Confirmed & Packed',
+        location: 'Mumbai Footwear Workshop',
+        note: 'Hand-burnished pair inspected with cedar shoe trees.',
+        timestamp: 'Nov 22, 01:15 PM'
+      },
+      {
+        id: 'cp-402',
+        title: 'On the Way · Express Air Transit',
+        location: 'Kempegowda Cargo Terminal, Bengaluru',
+        note: 'Dispatched via priority air freight.',
+        timestamp: 'Nov 23, 06:00 AM'
+      },
+      {
+        id: 'cp-403',
+        title: 'Reaching Soon · Out for White-Glove Delivery',
+        location: 'Indiranagar Local Hub, Bengaluru',
+        note: 'Courier en route to 100ft Road; OTP verification ready.',
+        timestamp: 'Nov 23, 11:05 AM'
+      }
+    ]
   },
   {
     id: 'OM-394812',
@@ -324,7 +490,27 @@ const INITIAL_ORDERS: AdminOrder[] = [
     status: 'DELIVERED',
     awbNumber: 'OM-392817459',
     carrier: 'Blue Dart Priority Express',
-    date: 'Nov 18, 2026'
+    date: 'Nov 18, 2026',
+    originCity: 'Mumbai Atelier',
+    currentLocation: 'Poes Garden, Chennai',
+    etaText: 'Delivered & Signed',
+    progressPercent: 100,
+    trackingUpdates: [
+      {
+        id: 'cp-501',
+        title: 'Order Confirmed & Dispatched',
+        location: 'Mumbai Atelier',
+        note: 'Chesterfield coat packed in archival box.',
+        timestamp: 'Nov 18, 12:00 PM'
+      },
+      {
+        id: 'cp-502',
+        title: 'Delivered to Residence',
+        location: 'Poes Garden, Chennai',
+        note: 'Handed over in person with concierge receipt.',
+        timestamp: 'Nov 19, 04:40 PM'
+      }
+    ]
   }
 ];
 
@@ -339,12 +525,24 @@ export const ECommerceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
 
   // Dynamic Products, Brands, Categories State
-  const [products, setProducts] = useState<Product[]>(PRODUCTS);
+  const [products, setProducts] = useState<Product[]>(() => {
+    try {
+      const saved = localStorage.getItem('om_products_v2');
+      if (saved) return JSON.parse(saved);
+    } catch {}
+    return PRODUCTS;
+  });
   const [brands, setBrands] = useState<Brand[]>(BRANDS);
   const [categories, setCategories] = useState<Category[]>(CATEGORIES);
 
   // Dynamic Banners & Ticker State
-  const [banners, setBanners] = useState<HeroBanner[]>(HERO_BANNERS);
+  const [banners, setBanners] = useState<HeroBanner[]>(() => {
+    try {
+      const saved = localStorage.getItem('om_banners_v2');
+      if (saved) return JSON.parse(saved);
+    } catch {}
+    return HERO_BANNERS;
+  });
   const [tickerText, setTickerText] = useState(
     '✦ OLD MONEY SARTORIAL MENSWEAR: SAVILE ROW SUITS, VELVET TUXEDOS & PURE CASHMERE • COMPLIMENTARY EXPRESS DELIVERY ✦'
   );
@@ -352,18 +550,31 @@ export const ECommerceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   // Dynamic Storefront Content (Public Site Texts & Images)
   const [storeContent, setStoreContent] = useState<StoreContent>(() => {
     try {
-      const saved = localStorage.getItem('om_store_content');
-      if (saved) return JSON.parse(saved);
+      const saved = localStorage.getItem('om_store_content_v2') || localStorage.getItem('om_store_content');
+      if (saved) return { ...DEFAULT_STORE_CONTENT, ...JSON.parse(saved) };
     } catch (e) {
       console.warn('Error reading stored storeContent:', e);
     }
     return DEFAULT_STORE_CONTENT;
   });
 
+  useEffect(() => {
+    try {
+      localStorage.setItem('om_products_v2', JSON.stringify(products));
+    } catch {}
+  }, [products]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('om_banners_v2', JSON.stringify(banners));
+    } catch {}
+  }, [banners]);
+
   const updateStoreContent = (updates: Partial<StoreContent>) => {
     setStoreContent((prev) => {
       const updated = { ...prev, ...updates };
       try {
+        localStorage.setItem('om_store_content_v2', JSON.stringify(updated));
         localStorage.setItem('om_store_content', JSON.stringify(updated));
       } catch (e) {
         console.warn('Error saving storeContent:', e);
@@ -371,7 +582,7 @@ export const ECommerceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       return updated;
     });
 
-    // Also sync hero banner if headline/image was updated
+    // Also sync hero banner slide 0 if hero headline/image was updated via top-level fields
     if (updates.heroHeadline || updates.heroImage || updates.heroSubheadline || updates.heroTag || updates.heroButtonText) {
       setBanners((prev) => {
         if (!prev.length) return prev;
@@ -389,16 +600,53 @@ export const ECommerceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       });
     }
 
-    if (updates.announcementTicker) {
+    if (updates.announcementTicker !== undefined) {
       setTickerText(updates.announcementTicker);
     }
+  };
+
+  const resetStorefrontContent = () => {
+    setStoreContent(DEFAULT_STORE_CONTENT);
+    setBanners(HERO_BANNERS);
+    setTickerText(DEFAULT_STORE_CONTENT.announcementTicker);
+    try {
+      localStorage.removeItem('om_store_content_v2');
+      localStorage.removeItem('om_store_content');
+      localStorage.removeItem('om_banners_v2');
+    } catch {}
   };
 
   // Dynamic Coupons State
   const [coupons, setCoupons] = useState<Coupon[]>(COUPONS);
 
   // Dynamic Orders State
-  const [adminOrders, setAdminOrders] = useState<AdminOrder[]>(INITIAL_ORDERS);
+  const [adminOrders, setAdminOrders] = useState<AdminOrder[]>(() => {
+    try {
+      const saved = localStorage.getItem('om_admin_orders_v2');
+      if (saved) {
+        const parsed: AdminOrder[] = JSON.parse(saved);
+        return parsed.map((order) => {
+          const seed = INITIAL_ORDERS.find((i) => i.id === order.id);
+          return {
+            ...seed,
+            ...order,
+            originCity: order.originCity || seed?.originCity || 'Mumbai Atelier',
+            currentLocation: order.currentLocation || seed?.currentLocation || `${order.city} Delivery Hub`,
+            etaText: order.etaText || seed?.etaText || '2–3 Business Days',
+            progressPercent: order.progressPercent ?? seed?.progressPercent ?? 25,
+            trackingUpdates: order.trackingUpdates || seed?.trackingUpdates || []
+          };
+        });
+      }
+    } catch {}
+    return INITIAL_ORDERS;
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('om_admin_orders_v2', JSON.stringify(adminOrders));
+    } catch {}
+  }, [adminOrders]);
 
   // Cart
   const [cart, setCart] = useState<CartItem[]>(() => {
@@ -531,7 +779,12 @@ export const ECommerceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           status: o.status,
           awbNumber: o.awb_number,
           carrier: o.carrier,
-          date: 'Nov 22'
+          date: 'Nov 22',
+          originCity: 'Mumbai Atelier',
+          currentLocation: o.status === 'DELIVERED' ? o.city : o.status === 'DISPATCHED' ? `In Transit to ${o.city}` : 'Mumbai Atelier',
+          etaText: o.status === 'DELIVERED' ? 'Delivered & Signed' : '2–3 Business Days',
+          progressPercent: o.status === 'DELIVERED' ? 100 : o.status === 'DISPATCHED' ? 60 : o.status === 'PACKED' ? 35 : 15,
+          trackingUpdates: []
         }));
         setAdminOrders((prev) => {
           const existingIds = new Set(prev.map(p => p.id));
@@ -707,8 +960,64 @@ export const ECommerceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   };
 
   const updateOrderStatus = (orderId: string, status: AdminOrder['status'], awb?: string) => {
+    const defaultProgress =
+      status === 'DELIVERED'
+        ? 100
+        : status === 'REACHING_SOON'
+        ? 88
+        : status === 'DISPATCHED'
+        ? 64
+        : status === 'PACKED'
+        ? 35
+        : 15;
     setAdminOrders((prev) =>
-      prev.map((o) => (o.id === orderId ? { ...o, status, awbNumber: awb || o.awbNumber } : o))
+      prev.map((o) =>
+        o.id === orderId
+          ? {
+              ...o,
+              status,
+              awbNumber: awb || o.awbNumber,
+              progressPercent: defaultProgress
+            }
+          : o
+      )
+    );
+  };
+
+  const updateOrderTracking = (orderId: string, updates: Partial<AdminOrder>) => {
+    setAdminOrders((prev) =>
+      prev.map((o) => (o.id === orderId ? { ...o, ...updates } : o))
+    );
+  };
+
+  const addTrackingCheckpoint = (orderId: string, checkpoint: Omit<TrackingCheckpoint, 'id'>) => {
+    const newCheckpoint: TrackingCheckpoint = {
+      ...checkpoint,
+      id: 'cp-' + Date.now()
+    };
+    setAdminOrders((prev) =>
+      prev.map((o) =>
+        o.id === orderId
+          ? {
+              ...o,
+              currentLocation: checkpoint.location || o.currentLocation,
+              trackingUpdates: [...(o.trackingUpdates || []), newCheckpoint]
+            }
+          : o
+      )
+    );
+  };
+
+  const deleteTrackingCheckpoint = (orderId: string, checkpointId: string) => {
+    setAdminOrders((prev) =>
+      prev.map((o) =>
+        o.id === orderId
+          ? {
+              ...o,
+              trackingUpdates: (o.trackingUpdates || []).filter((cp) => cp.id !== checkpointId)
+            }
+          : o
+      )
     );
   };
 
@@ -887,7 +1196,20 @@ export const ECommerceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       status: 'CONFIRMED',
       awbNumber: 'OM-' + Math.floor(100000000 + Math.random() * 900000000),
       carrier: 'Blue Dart Priority Air Express',
-      date: 'Just now'
+      date: 'Just now',
+      originCity: 'Mumbai Atelier',
+      currentLocation: 'Mumbai Bespoke Tailoring Desk',
+      etaText: 'Reaching in 3–4 Business Days',
+      progressPercent: 18,
+      trackingUpdates: [
+        {
+          id: 'cp-' + Date.now(),
+          title: 'Order Confirmed & Logged',
+          location: 'Mumbai Atelier',
+          note: 'Client order received and queued for bespoke steaming and cedarwood boxing.',
+          timestamp: new Date().toLocaleString('en-IN', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+        }
+      ]
     };
     setAdminOrders((prev) => [newAdminOrder, ...prev]);
 
@@ -962,8 +1284,12 @@ export const ECommerceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         setTickerText,
         storeContent,
         updateStoreContent,
+        resetStorefrontContent,
         adminOrders,
         updateOrderStatus,
+        updateOrderTracking,
+        addTrackingCheckpoint,
+        deleteTrackingCheckpoint,
         cart,
         isCartOpen,
         setIsCartOpen,

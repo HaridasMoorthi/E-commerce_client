@@ -1,4 +1,5 @@
 import React from 'react';
+import { useECommerce } from '../context/ECommerceContext';
 import { HeroSlider } from '../components/home/HeroSlider';
 import { CategoryShowcase } from '../components/home/CategoryShowcase';
 import { SpotlightSection } from '../components/home/SpotlightSection';
@@ -9,31 +10,33 @@ import { FlashDeals } from '../components/home/FlashDeals';
 import { BrandsCarousel } from '../components/home/BrandsCarousel';
 
 export const HomePage: React.FC = () => {
+  const { storeContent } = useECommerce();
+
   return (
     <div className="flex flex-col min-h-screen">
-      {/* 1. Hero Campaign Banner (Screenshot 1) */}
+      {/* 1. Hero Campaign Banner */}
       <HeroSlider />
 
-      {/* 2. Horizontal Category Strip (Screenshot 1) */}
-      <CategoryShowcase />
+      {/* 2. Horizontal Category Strip */}
+      {storeContent.showCategoryStrip && <CategoryShowcase />}
 
-      {/* 3. In the Spotlight Brand Cards (Screenshot 2) */}
-      <SpotlightSection />
+      {/* 3. In the Spotlight Brand Cards */}
+      {storeContent.showSpotlight && <SpotlightSection />}
 
-      {/* 4. Styles To Celebrate In - Polaroid Scrapbook Cards (Screenshot 3) */}
-      <StylesToCelebrate />
+      {/* 4. Styles To Celebrate In */}
+      {storeContent.showStyles && <StylesToCelebrate />}
 
-      {/* 5. Stylists' Picks Editorial Cards (Screenshot 4) */}
-      <StylistsPicks />
+      {/* 5. Stylists' Picks Editorial Cards */}
+      {storeContent.showStylists && <StylistsPicks />}
 
-      {/* 6. Luxe Edit - Deep Wine Luxury Section (Screenshot 5) */}
-      <LuxeEditSection />
+      {/* 6. Luxe Bespoke Feature Section */}
+      {storeContent.showLuxe && <LuxeEditSection />}
 
-      {/* 7. Live Shopping Vault & Flash Deals (Product Cards with Quick Add) */}
-      <FlashDeals />
+      {/* 7. Private Vault & Flash Deals */}
+      {storeContent.showVault && <FlashDeals />}
 
       {/* 8. Official Brand Partners */}
-      <BrandsCarousel />
+      {storeContent.showAteliers && <BrandsCarousel />}
     </div>
   );
 };

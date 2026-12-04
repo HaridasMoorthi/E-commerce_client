@@ -16,7 +16,8 @@ export const Header: React.FC = () => {
     openLogin,
     openAdmin,
     openTracking,
-    logout
+    logout,
+    storeContent
   } = useECommerce();
 
   const [activeMegaCategory, setActiveMegaCategory] = useState<string | null>(null);
@@ -47,6 +48,16 @@ export const Header: React.FC = () => {
       className="sticky top-0 z-50 bg-white/95 backdrop-blur-md shadow-xs border-b border-[#E5DFD3] w-full font-sans"
       onMouseLeave={() => setActiveMegaCategory(null)}
     >
+      {/* Optional Admin-Controlled Announcement Bar */}
+      {storeContent.showAnnouncementBar && storeContent.announcementTicker && (
+        <div
+          className="bg-[#121316] text-center py-1.5 px-4 text-[11px] font-medium tracking-wider truncate"
+          style={{ color: storeContent.themeAccentColor || '#D8BD82' }}
+        >
+          {storeContent.announcementTicker}
+        </div>
+      )}
+
       {/* Main Navigation Bar */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
         <div className="flex items-center justify-between h-16 gap-3 lg:gap-4 min-w-0">

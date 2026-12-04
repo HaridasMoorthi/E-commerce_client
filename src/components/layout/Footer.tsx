@@ -66,7 +66,8 @@ export const Footer: React.FC = () => {
               />
             </div>
             <p className="text-xs text-gray-600 leading-relaxed max-w-sm">
-              OLD MONEY represents quintessential sartorial elegance, timeless heritage couture, and quietly luxurious craftsmanship for discerning connoisseurs.
+              {storeContent?.footerDescription ||
+                'OLD MONEY represents quintessential sartorial elegance, timeless heritage couture, and quietly luxurious craftsmanship for discerning connoisseurs.'}
             </p>
             <div className="pt-2">
               <span className="text-xs font-bold uppercase tracking-wider text-gray-900 block mb-2">
@@ -131,6 +132,11 @@ export const Footer: React.FC = () => {
                 <Mail className="w-3.5 h-3.5 text-gray-900" />
                 <span>{storeContent?.contactEmail || 'concierge@oldmoney.luxury'}</span>
               </div>
+              {storeContent?.contactAddress && (
+                <p className="text-[11px] text-gray-500 pt-1 leading-relaxed">
+                  {storeContent.contactAddress}
+                </p>
+              )}
             </div>
             <div className="pt-2">
               <span className="text-xs font-bold uppercase tracking-wider text-gray-900 block mb-2">Connect</span>
@@ -147,7 +153,7 @@ export const Footer: React.FC = () => {
 
         {/* Bottom Copyright */}
         <div className="mt-12 pt-6 border-t border-gray-100 flex flex-col sm:flex-row items-center justify-between text-xs text-gray-500 gap-4">
-          <p>© 2026 OLD MONEY. Wear Your Legacy. All Rights Reserved.</p>
+          <p>{storeContent?.copyrightText || '© 2026 OLD MONEY. Wear Your Legacy. All Rights Reserved.'}</p>
           <div className="flex items-center gap-4 text-[11px] font-semibold text-gray-600">
             <span>Visa</span>
             <span>MasterCard</span>

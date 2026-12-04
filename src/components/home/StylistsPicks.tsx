@@ -49,7 +49,7 @@ const STYLISTS_PICKS: StylistPick[] = [
 ];
 
 export const StylistsPicks: React.FC = () => {
-  const { openCategory } = useECommerce();
+  const { openCategory, storeContent } = useECommerce();
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const scroll = (direction: 'left' | 'right') => {
@@ -63,11 +63,14 @@ export const StylistsPicks: React.FC = () => {
     <section className="py-12 bg-white border-b border-[#E5DFD3] relative group/stylists">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative">
         <div className="mb-7">
-          <span className="text-[10px] font-medium uppercase tracking-[0.22em] text-[#9A7738] block mb-1">
-            SARTORIAL CURATION
+          <span
+            className="text-[10px] font-medium uppercase tracking-[0.22em] text-[#9A7738] block mb-1"
+            style={{ color: storeContent.themeAccentColor || '#9A7738' }}
+          >
+            {storeContent.stylistsEyebrow || 'SARTORIAL CURATION'}
           </span>
           <h2 className="text-2xl sm:text-3xl font-serif font-semibold text-[#121316] tracking-tight">
-            Stylists&apos; Picks
+            {storeContent.stylistsTitle || "Stylists' Picks"}
           </h2>
         </div>
 

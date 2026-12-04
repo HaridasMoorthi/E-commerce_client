@@ -19,7 +19,9 @@ import {
   ExternalLink,
   CreditCard,
   Sparkles,
-  LogOut
+  LogOut,
+  Navigation,
+  Radio
 } from 'lucide-react';
 import { useECommerce, AdminOrder } from '../context/ECommerceContext';
 import { apiTrackOrder } from '../services/backendApi';
@@ -206,26 +208,38 @@ export const TrackingPage: React.FC = () => {
       case 'DELIVERED':
         return {
           label: 'Delivered',
-          badgeText: 'DELIVERED',
+          badgeText: 'DELIVERED & HANDED OVER',
           color: 'bg-emerald-50 text-emerald-800 border-emerald-200',
           dot: 'bg-emerald-500',
-          step: 5
+          step: 5,
+          defaultProgress: 100
+        };
+      case 'REACHING_SOON':
+        return {
+          label: 'Reaching Soon',
+          badgeText: 'REACHING SOON · OUT FOR DELIVERY',
+          color: 'bg-teal-50 text-teal-900 border-teal-200',
+          dot: 'bg-teal-500 animate-pulse',
+          step: 4,
+          defaultProgress: 88
         };
       case 'DISPATCHED':
         return {
-          label: 'In Transit',
-          badgeText: 'IN TRANSIT (AIR EXPRESS)',
+          label: 'On the Way',
+          badgeText: 'ON THE WAY · IN TRANSIT',
           color: 'bg-amber-50 text-amber-900 border-amber-200',
           dot: 'bg-amber-500 animate-pulse',
-          step: 3
+          step: 3,
+          defaultProgress: 64
         };
       case 'PACKED':
         return {
-          label: 'Atelier Packaging',
-          badgeText: 'QUALITY CHECKED & PACKED',
+          label: 'Packed',
+          badgeText: 'PACKED AT ATELIER',
           color: 'bg-purple-50 text-purple-900 border-purple-200',
           dot: 'bg-purple-500',
-          step: 2
+          step: 2,
+          defaultProgress: 35
         };
       case 'CONFIRMED':
       case 'PLACED':
@@ -235,42 +249,103 @@ export const TrackingPage: React.FC = () => {
           badgeText: 'ORDER CONFIRMED',
           color: 'bg-blue-50 text-blue-900 border-blue-200',
           dot: 'bg-blue-500',
-          step: 1
+          step: 1,
+          defaultProgress: 15
         };
     }
   };
 
   const statusInfo = getStatusInfo(activeOrder?.status);
 
+  // Resolve corridor coordinates on SVG map (viewBox 0 0 460 240)
+  const resolveHubCoords = (place: string = ''): { x: number; y: number; code: string } => {
+    const p = place.toLowerCase();
+    if (p.includes('delhi') || p.includes('gurgaon') || p.includes('noida')) return { x: 228, y: 58, code: 'DEL' };
+    if (p.includes('jaipur') || p.includes('udaipur')) return { x: 185, y: 88, code: 'JAI' };
+    if (p.includes('ahmedabad') || p.includes('surat')) return { x: 140, y: 122, code: 'AMD' };
+    if (p.includes('kolkata')) return { x: 355, y: 122, code: 'CCU' };
+    if (p.includes('mumbai') || p.includes('colaba') || p.includes('altamount')) return { x: 148, y: 158, code: 'BOM' };
+    if (p.includes('pune')) return { x: 175, y: 170, code: 'PNQ' };
+    if (p.includes('hyderabad')) return { x: 252, y: 172, code: 'HYD' };
+    if (p.includes('bengaluru') || p.includes('bangalore')) return { x: 222, y: 204, code: 'BLR' };
+    if (p.includes('chennai')) return { x: 288, y: 202, code: 'MAA' };
+    return { x: 270, y: 126, code: 'HUB' };
+  };
+
+  const routeGeometry = useMemo(() => {
+    const originName = activeOrder?.originCity || 'Mumbai Atelier';
+    const destName = activeOrder?.city || 'New Delhi';
+    const startRaw = resolveHubCoords(originName);
+    let endRaw = resolveHubCoords(destName);
+
+    // Ensure intracity delivery shows an unmistakable visual express route segment
+    if (startRaw.x === endRaw.x && startRaw.y === endRaw.y) {
+      endRaw = { x: Math.min(395, startRaw.x + 155), y: Math.max(55, startRaw.y - 55), code: `${endRaw.code}-LOC` };
+    }
+
+    const cx = (startRaw.x + endRaw.x) / 2;
+    const cy = Math.min(startRaw.y, endRaw.y) - 36;
+    const progress = Math.max(0, Math.min(100, activeOrder?.progressPercent ?? statusInfo.defaultProgress));
+    const t = progress / 100;
+
+    // Quadratic Bezier point at parameter t
+    const curX = (1 - t) * (1 - t) * startRaw.x + 2 * (1 - t) * t * cx + t * t * endRaw.x;
+    const curY = (1 - t) * (1 - t) * startRaw.y + 2 * (1 - t) * t * cy + t * t * endRaw.y;
+
+    return {
+      originName,
+      destName,
+      start: startRaw,
+      end: endRaw,
+      cx,
+      cy,
+      curX,
+      curY,
+      progress
+    };
+  }, [activeOrder, statusInfo.defaultProgress]);
+
+  const stageSteps = [
+    { step: 1, title: 'Confirmed', desc: 'Order verified' },
+    { step: 2, title: 'Packed', desc: 'Atelier sealed' },
+    { step: 3, title: 'On the Way', desc: 'Air/Express transit' },
+    { step: 4, title: 'Reaching Soon', desc: 'At local city hub' },
+    { step: 5, title: 'Delivered', desc: 'Signed handover' }
+  ];
+
+  const manualCheckpoints = activeOrder?.trackingUpdates && activeOrder.trackingUpdates.length > 0
+    ? [...activeOrder.trackingUpdates].reverse()
+    : [];
+
   const milestones = [
     {
       title: 'Order Placed & Verified',
-      date: 'Nov 22, 10:24 AM',
+      date: activeOrder?.date || 'Nov 22, 10:24 AM',
       description: `Payment authorized securely via ${activeOrder?.paymentMode || 'UPI Instant'}. Order logged in atelier queue.`,
       step: 1
     },
     {
-      title: 'Atelier Quality Inspection & Dust Bag Packing',
-      date: 'Nov 22, 01:15 PM',
-      description: 'Hand-inspected by master tailors and enclosed in breathable Old Money signature garment bags.',
+      title: 'Atelier Packed & Quality Sealed',
+      date: statusInfo.step >= 2 ? 'Completed' : 'Pending Packing',
+      description: 'Hand-inspected by master tailors and enclosed in Old Money breathable garment carriers.',
       step: 2
     },
     {
-      title: 'Dispatched from Heritage Logistics Hub',
-      date: 'Nov 22, 04:30 PM',
-      description: `Entrusted to ${activeOrder?.carrier || 'Blue Dart Priority Air Express'}. Waybill: ${activeOrder?.awbNumber || 'OM-948210384'}.`,
+      title: 'On the Way · Express Hub Transit',
+      date: statusInfo.step >= 3 ? activeOrder?.currentLocation || 'In Express Corridor' : 'Awaiting Dispatch',
+      description: `Entrusted to ${activeOrder?.carrier || 'Blue Dart Priority Express'}. Waybill: ${activeOrder?.awbNumber || 'OM-948210384'}.`,
       step: 3
     },
     {
-      title: 'Out for Priority Delivery',
-      date: statusInfo.step >= 5 ? 'Nov 23, 11:20 AM' : 'Estimated Tomorrow, 02:00 PM',
-      description: 'Dispatched with authorized courier representative to your delivery residence.',
+      title: 'Reaching Soon · Final-Mile Courier',
+      date: statusInfo.step >= 4 ? activeOrder?.etaText || 'Reaching Soon' : 'Scheduled Next',
+      description: `Arriving in ${activeOrder?.city || 'Destination City'} for white-glove signature handover.`,
       step: 4
     },
     {
-      title: 'Signature Delivery & Garment Handover',
-      date: statusInfo.step >= 5 ? 'Nov 23, 01:45 PM' : 'Pending Handover',
-      description: 'Contactless signature verification required upon garment handover.',
+      title: 'Delivered to Client Residence',
+      date: statusInfo.step >= 5 ? 'Delivered & Signed' : 'Pending Handover',
+      description: 'Contactless signature verification completed upon garment handover.',
       step: 5
     }
   ];
@@ -727,27 +802,275 @@ export const TrackingPage: React.FC = () => {
 
                 </div>
 
-                {/* 2. SHIPMENT PROGRESS MILESTONES (ELEGANT TIMELINE) */}
+                {/* 1.5 LIVE LOGISTICS ROUTE MAP & HUB TELEMETRY */}
+                <div className="bg-white border border-stone-200/90 rounded-2xl overflow-hidden shadow-xs">
+                  <div className="px-6 py-4 border-b border-stone-100 flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-2.5">
+                      <span className="w-8 h-8 rounded-lg bg-slate-900 text-amber-300 flex items-center justify-center">
+                        <Navigation className="w-4 h-4" />
+                      </span>
+                      <div>
+                        <h3 className="font-serif text-base text-stone-900 leading-tight">
+                          Live Route &amp; Hub Telemetry
+                        </h3>
+                        <p className="text-[11px] text-stone-500">
+                          {routeGeometry.originName} &rarr; {activeOrder.address ? `${activeOrder.city}` : routeGeometry.destName}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 px-2.5 py-1 rounded-full">
+                        <Radio className="w-3 h-3 text-emerald-600 animate-pulse" />
+                        <span>{activeOrder.etaText || 'Express Scheduled'}</span>
+                      </span>
+                      <span className="font-mono text-xs font-bold text-stone-800 bg-stone-100 px-2.5 py-1 rounded-md border border-stone-200">
+                        {routeGeometry.progress}%
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Interactive Vector Corridor Map */}
+                  <div className="relative bg-[#0B1220] px-4 py-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2 mb-3 text-[11px]">
+                      <div className="inline-flex items-center gap-1.5 bg-slate-900/90 border border-slate-700/80 text-slate-200 px-2.5 py-1 rounded-md">
+                        <MapPin className="w-3.5 h-3.5 text-amber-400" />
+                        <span className="text-slate-400">Current Hub:</span>
+                        <span className="font-semibold text-white">
+                          {activeOrder.currentLocation || `${activeOrder.city} Priority Hub`}
+                        </span>
+                      </div>
+                      <span className="text-slate-400 font-mono text-[10px]">
+                        AWB: {activeOrder.awbNumber} &bull; {statusInfo.label.toUpperCase()}
+                      </span>
+                    </div>
+
+                    <div className="w-full rounded-xl overflow-hidden border border-slate-800 bg-[#0F172A]">
+                      <svg viewBox="0 0 460 230" className="w-full h-56 sm:h-64 block">
+                        <defs>
+                          <linearGradient id="omRouteGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                            <stop offset="0%" stopColor="#10B981" />
+                            <stop offset="100%" stopColor="#F59E0B" />
+                          </linearGradient>
+                          <pattern id="omMapGrid" width="24" height="24" patternUnits="userSpaceOnUse">
+                            <path d="M 24 0 L 0 0 0 24" fill="none" stroke="rgba(148,163,184,0.08)" strokeWidth="1" />
+                          </pattern>
+                        </defs>
+
+                        <rect width="460" height="230" fill="url(#omMapGrid)" />
+
+                        {/* Subtle Regional Hub Context Dots */}
+                        {[
+                          { x: 228, y: 58, code: 'DEL' },
+                          { x: 185, y: 88, code: 'JAI' },
+                          { x: 140, y: 122, code: 'AMD' },
+                          { x: 355, y: 122, code: 'CCU' },
+                          { x: 148, y: 158, code: 'BOM' },
+                          { x: 252, y: 172, code: 'HYD' },
+                          { x: 222, y: 204, code: 'BLR' },
+                          { x: 288, y: 202, code: 'MAA' }
+                        ].map((hub) => (
+                          <g key={hub.code} opacity="0.45">
+                            <circle cx={hub.x} cy={hub.y} r="2.2" fill="#64748B" />
+                            <text x={hub.x + 5} y={hub.y + 3} fontSize="8" fill="#64748B" fontFamily="monospace">
+                              {hub.code}
+                            </text>
+                          </g>
+                        ))}
+
+                        {/* Dashed Planned Route Arc */}
+                        <path
+                          d={`M ${routeGeometry.start.x} ${routeGeometry.start.y} Q ${routeGeometry.cx} ${routeGeometry.cy} ${routeGeometry.end.x} ${routeGeometry.end.y}`}
+                          fill="none"
+                          stroke="#334155"
+                          strokeWidth="2.5"
+                          strokeDasharray="6 5"
+                        />
+
+                        {/* Active Travelled Progress Arc (approximated smoothly from origin through live point) */}
+                        <path
+                          d={`M ${routeGeometry.start.x} ${routeGeometry.start.y} Q ${
+                            routeGeometry.start.x + (routeGeometry.cx - routeGeometry.start.x) * (routeGeometry.progress / 100)
+                          } ${
+                            routeGeometry.start.y + (routeGeometry.cy - routeGeometry.start.y) * (routeGeometry.progress / 100)
+                          } ${routeGeometry.curX} ${routeGeometry.curY}`}
+                          fill="none"
+                          stroke="url(#omRouteGrad)"
+                          strokeWidth="3.5"
+                          strokeLinecap="round"
+                        />
+
+                        {/* Origin Hub Node */}
+                        <g>
+                          <circle cx={routeGeometry.start.x} cy={routeGeometry.start.y} r="6" fill="#10B981" stroke="#0B1220" strokeWidth="2" />
+                          <rect
+                            x={Math.max(8, routeGeometry.start.x - 42)}
+                            y={routeGeometry.start.y + 10}
+                            width="84"
+                            height="18"
+                            rx="4"
+                            fill="#0F172A"
+                            stroke="#1E293B"
+                          />
+                          <text
+                            x={Math.max(50, routeGeometry.start.x)}
+                            y={routeGeometry.start.y + 22}
+                            textAnchor="middle"
+                            fontSize="8.5"
+                            fontWeight="600"
+                            fill="#E2E8F0"
+                            fontFamily="sans-serif"
+                          >
+                            {routeGeometry.originName.slice(0, 14)}
+                          </text>
+                        </g>
+
+                        {/* Destination Hub Node */}
+                        <g>
+                          <circle
+                            cx={routeGeometry.end.x}
+                            cy={routeGeometry.end.y}
+                            r="6.5"
+                            fill={routeGeometry.progress >= 100 ? '#10B981' : '#FFFFFF'}
+                            stroke="#0B1220"
+                            strokeWidth="2"
+                          />
+                          <rect
+                            x={Math.min(365, Math.max(8, routeGeometry.end.x - 42))}
+                            y={routeGeometry.end.y + 10}
+                            width="86"
+                            height="18"
+                            rx="4"
+                            fill="#0F172A"
+                            stroke="#334155"
+                          />
+                          <text
+                            x={Math.min(408, Math.max(51, routeGeometry.end.x))}
+                            y={routeGeometry.end.y + 22}
+                            textAnchor="middle"
+                            fontSize="8.5"
+                            fontWeight="700"
+                            fill="#F8FAFC"
+                            fontFamily="sans-serif"
+                          >
+                            {routeGeometry.destName.slice(0, 15)}
+                          </text>
+                        </g>
+
+                        {/* Pulsing Live Parcel Marker */}
+                        <g>
+                          <circle cx={routeGeometry.curX} cy={routeGeometry.curY} r="14" fill="rgba(245, 158, 11, 0.22)">
+                            <animate attributeName="r" values="9;16;9" dur="2s" repeatCount="indefinite" />
+                            <animate attributeName="opacity" values="0.7;0.15;0.7" dur="2s" repeatCount="indefinite" />
+                          </circle>
+                          <circle cx={routeGeometry.curX} cy={routeGeometry.curY} r="7.5" fill="#F59E0B" stroke="#FFFFFF" strokeWidth="2" />
+                          <rect
+                            x={Math.min(315, Math.max(10, routeGeometry.curX - 58))}
+                            y={Math.max(8, routeGeometry.curY - 30)}
+                            width="116"
+                            height="19"
+                            rx="9"
+                            fill="#F59E0B"
+                          />
+                          <text
+                            x={Math.min(373, Math.max(68, routeGeometry.curX))}
+                            y={Math.max(20.5, routeGeometry.curY - 17.5)}
+                            textAnchor="middle"
+                            fontSize="8.5"
+                            fontWeight="700"
+                            fill="#0F172A"
+                            fontFamily="sans-serif"
+                          >
+                            {statusInfo.label.toUpperCase()} ({routeGeometry.progress}%)
+                          </text>
+                        </g>
+                      </svg>
+                    </div>
+
+                    {/* 5-Stage Visual Corridor Stepper */}
+                    <div className="grid grid-cols-5 gap-1.5 mt-3">
+                      {stageSteps.map((s) => {
+                        const completed = s.step < statusInfo.step || (statusInfo.step === 5 && s.step === 5);
+                        const active = s.step === statusInfo.step && statusInfo.step < 5;
+                        return (
+                          <div
+                            key={s.step}
+                            className={`rounded-lg px-2 py-2 border text-center transition-all ${
+                              completed
+                                ? 'bg-emerald-950/60 border-emerald-700/70 text-emerald-200'
+                                : active
+                                ? 'bg-amber-500/20 border-amber-400 text-amber-200'
+                                : 'bg-slate-900/60 border-slate-800 text-slate-500'
+                            }`}
+                          >
+                            <div className="text-[10px] font-bold truncate">{s.title}</div>
+                            <div className="text-[9px] opacity-80 truncate hidden sm:block">{s.desc}</div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+
+                {/* 2. SHIPMENT PROGRESS MILESTONES & MANUAL LOGS */}
                 <div className="bg-white border border-stone-200/90 rounded-2xl p-6 shadow-xs space-y-6">
                   <div className="flex items-center justify-between border-b border-stone-100 pb-3">
                     <h3 className="font-serif text-base text-stone-900 font-normal">
-                      Shipment Milestones
+                      Shipment Milestones &amp; Route Scan Log
                     </h3>
                     <span className="text-[11px] font-semibold text-stone-500">
-                      Step {statusInfo.step} of 5 Completed
+                      Step {statusInfo.step} of 5 · {statusInfo.label}
                     </span>
                   </div>
 
-                  {/* Stepper Steps */}
-                  <div className="relative pl-6 space-y-7 border-l-2 border-stone-200 ml-3">
+                  {/* Admin-Entered Manual Scan Checkpoints */}
+                  {manualCheckpoints.length > 0 && (
+                    <div className="bg-stone-50/80 border border-stone-200/80 rounded-xl p-4 space-y-3">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[10px] font-bold uppercase tracking-widest text-stone-500">
+                          Live Courier &amp; Dispatch Scan Feed ({manualCheckpoints.length})
+                        </span>
+                        <span className="text-[10px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
+                          Updated by Concierge Desk
+                        </span>
+                      </div>
+                      <div className="space-y-3">
+                        {manualCheckpoints.map((cp, idx) => (
+                          <div
+                            key={cp.id}
+                            className={`flex items-start justify-between gap-3 p-3 rounded-lg border text-xs ${
+                              idx === 0
+                                ? 'bg-white border-amber-300 shadow-2xs'
+                                : 'bg-white/80 border-stone-200'
+                            }`}
+                          >
+                            <div className="space-y-0.5">
+                              <div className="flex items-center gap-2">
+                                <span className={`w-2 h-2 rounded-full ${idx === 0 ? 'bg-amber-500 animate-pulse' : 'bg-emerald-500'}`}></span>
+                                <span className="font-bold text-stone-900">{cp.title}</span>
+                                <span className="text-[10px] font-semibold text-stone-600 bg-stone-100 px-2 py-0.5 rounded">
+                                  {cp.location}
+                                </span>
+                              </div>
+                              <p className="text-[11px] text-stone-600 pl-4 leading-relaxed">{cp.note}</p>
+                            </div>
+                            <span className="text-[10px] font-mono text-stone-500 whitespace-nowrap">
+                              {cp.timestamp}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* 5-Stage Master Pipeline */}
+                  <div className="relative pl-6 space-y-6 border-l-2 border-stone-200 ml-3">
                     {milestones.map((m) => {
-                      const isPast = m.step < statusInfo.step;
-                      const isCurrent = m.step === statusInfo.step;
-                      const isFuture = m.step > statusInfo.step;
+                      const isPast = m.step < statusInfo.step || (statusInfo.step === 5 && m.step === 5);
+                      const isCurrent = m.step === statusInfo.step && statusInfo.step < 5;
 
                       return (
                         <div key={m.step} className="relative group">
-                          {/* Dot / Icon Indicator */}
                           <div
                             className={`absolute -left-[31px] top-0.5 w-6 h-6 rounded-full flex items-center justify-center border-2 transition-all ${
                               isPast
@@ -766,7 +1089,6 @@ export const TrackingPage: React.FC = () => {
                             )}
                           </div>
 
-                          {/* Content */}
                           <div className="space-y-1">
                             <div className="flex flex-wrap items-center justify-between gap-2">
                               <span
