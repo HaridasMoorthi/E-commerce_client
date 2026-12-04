@@ -1,5 +1,17 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { Search, Heart, ShoppingBag, User, ChevronDown, Truck, ShieldCheck, LogOut } from 'lucide-react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
+import {
+  Search,
+  Heart,
+  ShoppingBag,
+  User,
+  ChevronDown,
+  Truck,
+  ShieldCheck,
+  LogOut,
+  X,
+  ArrowUpRight,
+  Star
+} from 'lucide-react';
 import { useECommerce } from '../../context/ECommerceContext';
 import { MegaMenu } from './MegaMenu';
 
@@ -7,7 +19,9 @@ export const Header: React.FC = () => {
   const {
     goHome,
     openCategory,
-    setIsSearchOpen,
+    products,
+    openProduct,
+    performSearch,
     wishlist,
     setIsWishlistOpen,
     cart,
@@ -22,16 +36,39 @@ export const Header: React.FC = () => {
 
   const [activeMegaCategory, setActiveMegaCategory] = useState<string | null>(null);
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
+
+  // Amazon-Style Inline Live Search State
+  const [searchInput, setSearchInput] = useState('');
+  const [searchDept, setSearchDept] = useState('All');
+  const [isSearchFocused, setIsSearchFocused] = useState(false);
+
   const profileRef = useRef<HTMLDivElement>(null);
+  const desktopSearchRef = useRef<HTMLDivElement>(null);
+  const mobileSearchRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (profileRef.current && !profileRef.current.contains(e.target as Node)) {
         setIsProfileMenuOpen(false);
       }
+      const inDesktop = desktopSearchRef.current?.contains(e.target as Node);
+      const inMobile = mobileSearchRef.current?.contains(e.target as Node);
+      if (!inDesktop && !inMobile) {
+        setIsSearchFocused(false);
+      }
+    };
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIsSearchFocused(false);
+        setIsProfileMenuOpen(false);
+      }
     };
     document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleEsc);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleEsc);
+    };
   }, []);
 
   const totalCartItems = cart.reduce((sum, item) => sum + item.quantity, 0);
@@ -42,6 +79,190 @@ export const Header: React.FC = () => {
     { id: 'c-trousers', name: 'Trousers & Chinos', label: 'Trousers', gender: 'men' },
     { id: 'c-knitwear', name: 'Knitwear & Sweaters', label: 'Knitwear', gender: 'men' }
   ];
+
+  const departments = [
+    'All',
+    'Suits & Tuxedos',
+    'Shirts & Polos',
+    'Trousers & Chinos',
+    'Knitwear & Sweaters',
+    'Shoes & Accessories'
+  ];
+
+  const popularKeywords = [
+    { query: 'Shirt', hint: 'Shirts & Polos' },
+    { query: 'Gurkha Trousers', hint: 'Trousers & Chinos' },
+    { query: 'Tuxedo Suit', hint: 'Suits & Tuxedos' },
+    { query: 'Cashmere Sweater', hint: 'Knitwear & Sweaters' },
+    { query: 'Penny Loafers', hint: 'Shoes & Accessories' },
+    { query: 'Brioni Milano', hint: 'All' }
+  ];
+
+  // Live Autocomplete Products + Keyword Suggestions
+  const liveMatches = useMemo(() => {
+    const clean = searchInput.trim().toLowerCase();
+    if (!clean) return [];
+    const tokens = clean.split(/\s+/);
+    return products.filter((p) => {
+      if (searchDept !== 'All' && p.category !== searchDept) return false;
+      const hay = [p.title, p.brand, p.category, p.subCategory, ...p.tags].join(' ').toLowerCase();
+      return tokens.every((t) => hay.includes(t));
+    });
+  }, [products, searchInput, searchDept]);
+
+  const keywordSuggestions = useMemo(() => {
+    const clean = searchInput.trim();
+    if (!clean) return [];
+    const seen = new Set<string>();
+    const list: Array<{ text: string; category?: string }> = [];
+
+    liveMatches.forEach((p) => {
+      const shortName = p.title.split(' ').slice(0, 4).join(' ');
+      if (!seen.has(shortName.toLowerCase())) {
+        seen.add(shortName.toLowerCase());
+        list.push({ text: shortName, category: p.category });
+      }
+    });
+
+    if (list.length === 0) {
+      list.push({ text: clean, category: searchDept !== 'All' ? searchDept : undefined });
+    }
+    return list.slice(0, 4);
+  }, [liveMatches, searchInput, searchDept]);
+
+  const handleAmazonSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSearchFocused(false);
+    performSearch(searchInput.trim(), searchDept);
+  };
+
+  const renderSearchDropdown = () => {
+    if (!isSearchFocused) return null;
+    const trimmed = searchInput.trim();
+
+    return (
+      <div className="absolute left-0 right-0 top-full mt-1 bg-white border border-[#D6D3D1] rounded-md shadow-2xl z-50 overflow-hidden text-left">
+        {!trimmed ? (
+          /* Default Trending Suggestions (Amazon Style Rows) */
+          <div className="py-1.5">
+            <div className="px-3.5 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-[#78716C] border-b border-[#F3EFE6]">
+              Trending Menswear Searches
+            </div>
+            {popularKeywords.map((item) => (
+              <button
+                key={item.query}
+                type="button"
+                onClick={() => {
+                  setSearchInput(item.query);
+                  setSearchDept(item.hint === 'All' ? 'All' : item.hint);
+                  setIsSearchFocused(false);
+                  performSearch(item.query, item.hint === 'All' ? undefined : item.hint);
+                }}
+                className="w-full px-3.5 py-2 flex items-center justify-between gap-3 hover:bg-[#FAF8F4] transition-colors text-xs cursor-pointer"
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <Search className="w-3.5 h-3.5 text-[#78716C] shrink-0" />
+                  <span className="font-medium text-[#121316] truncate">{item.query}</span>
+                  <span className="text-[11px] text-[#9A7738] truncate">in {item.hint}</span>
+                </div>
+                <ArrowUpRight className="w-3.5 h-3.5 text-[#A8A29E] shrink-0" />
+              </button>
+            ))}
+          </div>
+        ) : (
+          /* Live Typing Autocomplete + Instant Product Previews */
+          <div className="max-h-[420px] overflow-y-auto divide-y divide-[#F3EFE6]">
+            {/* Keyword Suggestion Rows */}
+            <div className="py-1">
+              {keywordSuggestions.map((sug, idx) => (
+                <button
+                  key={`${sug.text}-${idx}`}
+                  type="button"
+                  onClick={() => {
+                    setSearchInput(sug.text);
+                    setIsSearchFocused(false);
+                    performSearch(sug.text, searchDept !== 'All' ? searchDept : undefined);
+                  }}
+                  className="w-full px-3.5 py-2 flex items-center justify-between gap-2 hover:bg-[#FAF8F4] text-xs cursor-pointer transition-colors"
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <Search className="w-3.5 h-3.5 text-[#78716C] shrink-0" />
+                    <span className="text-[#121316] font-medium truncate">{sug.text}</span>
+                    {sug.category && (
+                      <span className="text-[11px] text-[#9A7738] whitespace-nowrap">in {sug.category}</span>
+                    )}
+                  </div>
+                  <ArrowUpRight className="w-3.5 h-3.5 text-[#A8A29E] shrink-0" />
+                </button>
+              ))}
+            </div>
+
+            {/* Instant Matching Garment Results */}
+            {liveMatches.length > 0 ? (
+              <div className="py-1.5">
+                <div className="px-3.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-[#78716C]">
+                  Top Matching Garments ({liveMatches.length})
+                </div>
+                {liveMatches.slice(0, 5).map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => {
+                      setIsSearchFocused(false);
+                      openProduct(p);
+                    }}
+                    className="w-full px-3.5 py-2 flex items-center gap-3 hover:bg-[#FAF8F4] transition-colors text-left cursor-pointer"
+                  >
+                    <img
+                      src={p.images[0]}
+                      alt={p.title}
+                      className="w-10 h-12 rounded object-cover border border-[#E5DFD3] shrink-0 bg-[#F3EFE6]"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <span className="text-[10px] font-semibold uppercase tracking-wider text-[#9A7738] block truncate">
+                        {p.brand}
+                      </span>
+                      <div className="text-xs font-medium text-[#121316] truncate">{p.title}</div>
+                      <div className="flex items-center gap-2 mt-0.5 text-xs">
+                        <span className="font-semibold text-[#121316] tabular-nums">
+                          ₹{p.price.toLocaleString('en-IN')}
+                        </span>
+                        {p.mrp > p.price && (
+                          <span className="text-[11px] text-[#78716C] line-through tabular-nums">
+                            ₹{p.mrp.toLocaleString('en-IN')}
+                          </span>
+                        )}
+                        <span className="inline-flex items-center gap-0.5 text-[10px] text-[#645E56]">
+                          <Star className="w-3 h-3 fill-amber-500 text-amber-500" />
+                          {p.rating}
+                        </span>
+                      </div>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <div className="px-4 py-4 text-xs text-[#645E56] text-center">
+                No direct items matching &quot;{trimmed}&quot;. Press Enter to search full catalog.
+              </div>
+            )}
+
+            {/* See All Action Footer */}
+            <button
+              type="button"
+              onClick={() => {
+                setIsSearchFocused(false);
+                performSearch(trimmed, searchDept);
+              }}
+              className="w-full px-3.5 py-2.5 bg-[#FAF8F4] hover:bg-[#F3EFE6] text-xs font-semibold text-[#121316] text-center cursor-pointer transition-colors"
+            >
+              See all results for &quot;{trimmed}&quot; &rarr;
+            </button>
+          </div>
+        )}
+      </div>
+    );
+  };
 
   return (
     <header 
@@ -60,7 +281,7 @@ export const Header: React.FC = () => {
 
       {/* Main Navigation Bar */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
-        <div className="flex items-center justify-between h-16 gap-3 lg:gap-4 min-w-0">
+        <div className="flex items-center justify-between h-16 gap-3 lg:gap-5 min-w-0">
           
           {/* Brand Logo - OLD MONEY */}
           <div className="flex items-center flex-shrink-0">
@@ -78,7 +299,7 @@ export const Header: React.FC = () => {
           </div>
 
           {/* Desktop Navigation Tabs (Concise 4 Core Menswear Collections) */}
-          <nav className="hidden md:flex items-center gap-5 lg:gap-7 flex-shrink-0">
+          <nav className="hidden lg:flex items-center gap-5 flex-shrink-0">
             {navCategories.map((cat) => (
               <div
                 key={cat.id}
@@ -99,29 +320,66 @@ export const Header: React.FC = () => {
             ))}
           </nav>
 
-          {/* Compact Search Input + Action Icons Right Group */}
-          <div className="flex items-center gap-3 sm:gap-4 flex-shrink-0 min-w-0">
-            {/* Compact Desktop Search Trigger */}
-            <div className="hidden lg:block w-36 xl:w-44">
-              <button
-                onClick={() => setIsSearchOpen(true)}
-                className="w-full flex items-center gap-2 bg-[#FAF8F4] hover:bg-[#F3EFE6] text-[#645E56] rounded-sm px-3 py-1.5 text-xs transition-colors border border-[#E5DFD3] focus:border-[#121316] text-left cursor-pointer"
-              >
-                <Search className="w-3.5 h-3.5 text-[#9A7738] flex-shrink-0" />
-                <span className="text-[#645E56] text-xs truncate">
-                  Search...
-                </span>
-              </button>
-            </div>
-
-            {/* Search Trigger for Tablet / Mobile */}
-            <button
-              onClick={() => setIsSearchOpen(true)}
-              className="lg:hidden p-1.5 text-[#26211D] hover:text-[#9A7738] transition-colors cursor-pointer"
-              aria-label="Search"
+          {/* AMAZON-STYLE DIRECT LIVE SEARCH BAR (Desktop) */}
+          <div ref={desktopSearchRef} className="hidden md:block flex-1 max-w-md xl:max-w-lg relative">
+            <form
+              onSubmit={handleAmazonSearchSubmit}
+              className="flex items-stretch h-10 w-full rounded-md border border-[#D6D3D1] focus-within:border-[#121316] focus-within:ring-2 focus-within:ring-[#9A7738]/25 bg-white transition-all shadow-2xs"
             >
-              <Search className="w-[18px] h-[18px]" />
-            </button>
+              {/* Department Selector */}
+              <select
+                value={searchDept}
+                onChange={(e) => setSearchDept(e.target.value)}
+                aria-label="Search department"
+                className="bg-[#FAF8F4] hover:bg-[#F3EFE6] text-[#26211D] text-[11px] font-medium pl-2.5 pr-1.5 border-r border-[#E5DFD3] rounded-l-md focus:outline-none cursor-pointer max-w-[110px] truncate"
+              >
+                {departments.map((dept) => (
+                  <option key={dept} value={dept}>
+                    {dept === 'All' ? 'All' : dept.split(' & ')[0]}
+                  </option>
+                ))}
+              </select>
+
+              {/* Direct Search Input */}
+              <div className="relative flex-1 flex items-center min-w-0">
+                <input
+                  type="text"
+                  value={searchInput}
+                  onFocus={() => setIsSearchFocused(true)}
+                  onChange={(e) => {
+                    setSearchInput(e.target.value);
+                    setIsSearchFocused(true);
+                  }}
+                  placeholder="Search shirts, trousers, suits, loafers..."
+                  className="w-full h-full px-3 pr-7 text-xs text-[#121316] placeholder-[#78716C] focus:outline-none bg-transparent"
+                />
+                {searchInput && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchInput('')}
+                    aria-label="Clear search"
+                    className="absolute right-1.5 p-1 text-[#78716C] hover:text-[#121316] cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+
+              {/* Search Submit Button */}
+              <button
+                type="submit"
+                aria-label="Search"
+                className="bg-[#121316] hover:bg-black text-[#D8BD82] px-3.5 rounded-r-md flex items-center justify-center transition-colors cursor-pointer shrink-0"
+              >
+                <Search className="w-4 h-4" />
+              </button>
+            </form>
+
+            {renderSearchDropdown()}
+          </div>
+
+          {/* Action Icons Right Group */}
+          <div className="flex items-center gap-3 sm:gap-4 flex-shrink-0 min-w-0">
 
             {/* LIVE ORDER TRACKING TRIGGER - ONLY VISIBLE AFTER LOGIN (CLIENT OR ADMIN) */}
             {currentUser && (
@@ -264,6 +522,44 @@ export const Header: React.FC = () => {
             </button>
           </div>
 
+        </div>
+
+        {/* MOBILE (< md): Full-Width Amazon-Style Direct Search Bar */}
+        <div ref={mobileSearchRef} className="md:hidden pb-2.5 relative">
+          <form
+            onSubmit={handleAmazonSearchSubmit}
+            className="flex items-stretch h-9 w-full rounded-md border border-[#D6D3D1] focus-within:border-[#121316] bg-white shadow-2xs"
+          >
+            <input
+              type="text"
+              value={searchInput}
+              onFocus={() => setIsSearchFocused(true)}
+              onChange={(e) => {
+                setSearchInput(e.target.value);
+                setIsSearchFocused(true);
+              }}
+              placeholder="Search shirts, trousers, suits, loafers..."
+              className="flex-1 px-3 text-xs text-[#121316] placeholder-[#78716C] focus:outline-none bg-transparent rounded-l-md"
+            />
+            {searchInput && (
+              <button
+                type="button"
+                onClick={() => setSearchInput('')}
+                className="px-2 text-[#78716C] hover:text-[#121316]"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+            <button
+              type="submit"
+              aria-label="Search"
+              className="bg-[#121316] text-[#D8BD82] px-3.5 rounded-r-md flex items-center justify-center"
+            >
+              <Search className="w-4 h-4" />
+            </button>
+          </form>
+
+          {renderSearchDropdown()}
         </div>
       </div>
 

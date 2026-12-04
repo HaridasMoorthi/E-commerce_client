@@ -226,7 +226,7 @@ interface ECommerceContextType {
   setSearchQuery: (query: string) => void;
   isSearchOpen: boolean;
   setIsSearchOpen: (open: boolean) => void;
-  performSearch: (query: string) => void;
+  performSearch: (query: string, category?: string) => void;
 
   // Filters & PLP
   filters: FilterState;
@@ -892,11 +892,14 @@ export const ECommerceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     }
   };
 
-  const performSearch = (query: string) => {
+  const performSearch = (query: string, category?: string) => {
     setSearchQuery(query);
-    setFilters({ ...initialFilters });
+    setFilters({
+      ...initialFilters,
+      category: category && category !== 'All' ? category : undefined
+    });
     setIsSearchOpen(false);
-    navigateWithHistory('plp', { searchQuery: query });
+    navigateWithHistory('plp', { searchQuery: query, category });
   };
 
   const openTracking = (orderId?: string) => {
@@ -1169,14 +1172,19 @@ export const ECommerceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   // Filtered Products using stateful products
   const filteredProducts = products.filter((product) => {
-    if (searchQuery) {
-      const q = searchQuery.toLowerCase();
-      const matchTitle = product.title.toLowerCase().includes(q);
-      const matchBrand = product.brand.toLowerCase().includes(q);
-      const matchCategory = product.category.toLowerCase().includes(q);
-      const matchSub = product.subCategory.toLowerCase().includes(q);
-      const matchTags = product.tags.some(t => t.toLowerCase().includes(q));
-      if (!matchTitle && !matchBrand && !matchCategory && !matchSub && !matchTags) return false;
+    if (searchQuery.trim()) {
+      const tokens = searchQuery.toLowerCase().trim().split(/\s+/);
+      const searchableText = [
+        product.title,
+        product.brand,
+        product.category,
+        product.subCategory,
+        product.description,
+        ...product.tags
+      ]
+        .join(' ')
+        .toLowerCase();
+      if (!tokens.every((token) => searchableText.includes(token))) return false;
     }
 
     if (filters.gender && filters.gender !== 'all') {

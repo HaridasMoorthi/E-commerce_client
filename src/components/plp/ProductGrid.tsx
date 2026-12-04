@@ -5,7 +5,7 @@ import { Filter, Sparkles } from 'lucide-react';
 import { SortDropdown } from './SortDropdown';
 
 export const ProductGrid: React.FC = () => {
-  const { filteredProducts, filters, setFilters, resetFilters } = useECommerce();
+  const { filteredProducts, filters, setFilters, resetFilters, searchQuery, setSearchQuery } = useECommerce();
 
   const quickCategories = [
     'All',
@@ -21,9 +21,23 @@ export const ProductGrid: React.FC = () => {
       {/* Top Bar: Title, Count, Sort */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 mb-4 border-b border-[#E5DFD3]">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-serif font-semibold text-[#121316]">
-            {filters.category ? filters.category : 'All Menswear Collections'}
-          </h1>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="text-2xl sm:text-3xl font-serif font-semibold text-[#121316]">
+              {searchQuery
+                ? `Results for "${searchQuery}"`
+                : filters.category
+                ? filters.category
+                : 'All Menswear Collections'}
+            </h1>
+            {searchQuery && (
+              <button
+                onClick={() => setSearchQuery('')}
+                className="text-[11px] font-semibold px-2.5 py-1 rounded-sm bg-[#F3EFE6] hover:bg-[#121316] text-[#26211D] hover:text-white border border-[#E5DFD3] transition-colors cursor-pointer"
+              >
+                Clear Search &times;
+              </button>
+            )}
+          </div>
           <p className="text-xs text-[#645E56] mt-1">
             Showing <span className="font-semibold text-[#121316]">{filteredProducts.length}</span> curated garments &bull; Click any card to view full details or select a size on hover
           </p>
