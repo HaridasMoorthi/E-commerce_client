@@ -62,6 +62,7 @@ export interface AuthResult {
     email: string;
     photoURL?: string;
     uid?: string;
+    idToken?: string;
   };
   error?: string;
   isLocalFallback?: boolean;
@@ -97,13 +98,16 @@ export const signInWithGoogle = async (): Promise<AuthResult> => {
       return { success: false, error: 'Google account did not return an email address.' };
     }
 
+    const idToken = await cred.user.getIdToken();
+
     return {
       success: true,
       user: {
         name: cred.user.displayName || email.split('@')[0],
         email,
         photoURL: cred.user.photoURL || undefined,
-        uid: cred.user.uid
+        uid: cred.user.uid,
+        idToken
       },
       isLocalFallback: false
     };

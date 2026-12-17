@@ -3,7 +3,7 @@ import { ShieldCheck, RefreshCw, Truck, CreditCard, Mail, Phone, Instagram, Face
 import { useECommerce } from '../../context/ECommerceContext';
 
 export const Footer: React.FC = () => {
-  const { categories, openCategory, openTracking, currentUser, openLogin, storeContent } = useECommerce();
+  const { categories, openCategory, openTracking, openLegal, storeContent } = useECommerce();
 
   return (
     <footer className="bg-white border-t border-gray-200 mt-20">
@@ -124,11 +124,42 @@ export const Footer: React.FC = () => {
                   <span>Live Order Tracking</span>
                 </button>
               </li>
-              <li className="hover:text-black cursor-pointer">Shipping & Dispatch Timelines</li>
-              <li className="hover:text-black cursor-pointer">Return & Exchange Guidelines</li>
-              <li className="hover:text-black cursor-pointer">Authenticity Guarantee</li>
-              <li className="hover:text-black cursor-pointer">Privacy & Terms of Service</li>
-              <li className="hover:text-black cursor-pointer">Contact Private Client Advisor</li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => openLegal('shipping')}
+                  className="hover:text-black cursor-pointer text-left"
+                >
+                  Shipping &amp; Dispatch Timelines
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => openLegal('returns')}
+                  className="hover:text-black cursor-pointer text-left"
+                >
+                  Return &amp; Exchange Guidelines
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => openLegal('terms')}
+                  className="hover:text-black cursor-pointer text-left"
+                >
+                  Terms of Service
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => openLegal('privacy')}
+                  className="hover:text-black cursor-pointer text-left"
+                >
+                  Privacy Policy
+                </button>
+              </li>
             </ul>
           </div>
 

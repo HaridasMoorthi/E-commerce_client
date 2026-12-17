@@ -20,7 +20,6 @@ export interface RegisteredCustomerRecord {
   phone: string;
   role: 'customer' | 'admin';
   provider: 'email' | 'google';
-  password?: string;
   createdAt: string;
   ordersCount?: number;
   totalSpend?: number;
@@ -119,6 +118,10 @@ export interface StoreContent {
   contactEmail: string;
   contactAddress: string;
   copyrightText: string;
+  termsTitle: string;
+  termsContent: string;
+  privacyTitle: string;
+  privacyContent: string;
 }
 
 export const DEFAULT_NAV_ITEMS: NavMenuItem[] = [
@@ -211,7 +214,13 @@ export const DEFAULT_STORE_CONTENT: StoreContent = {
   contactPhone: '+91 1800-267-4444 (Toll Free)',
   contactEmail: 'concierge@oldmoney.luxury',
   contactAddress: 'A-42 Connaught Place, Block B, New Delhi - 110001',
-  copyrightText: '© 2026 OLD MONEY. Wear Your Legacy. All Rights Reserved.'
+  copyrightText: '© 2026 OLD MONEY. Wear Your Legacy. All Rights Reserved.',
+  termsTitle: 'Terms of Service',
+  termsContent:
+    '1. Atelier Client Accounts: By creating an account or signing in with Google on OLD MONEY, you agree to provide accurate contact and delivery information and maintain the confidentiality of your password.\n\n2. Orders, Pricing & Offers: All menswear suits, shirts, trousers, knitwear, and footwear prices are listed in Indian Rupees (INR). Applicable markdowns and promo codes (such as LEGACY1000) are calculated transparently before checkout confirmation.\n\n3. Delivery & Private Order Access: Each client can only inspect, track, and manage orders placed under their own account email. Administrative staff access is strictly restricted to authorized personnel.\n\n4. Returns & Exchanges: Unworn garments with original atelier seals and tags qualify for 15-day complimentary returns or size exchanges.\n\n5. Intellectual Property: All garment photography, tailoring specifications, and brand marks belong exclusively to OLD MONEY Atelier.',
+  privacyTitle: 'Privacy Policy',
+  privacyContent:
+    '1. Data Collection: We collect only the information required to fulfill and deliver your menswear orders—including your full name, email address, delivery street address, pincode, and phone number for courier dispatch.\n\n2. Strictly Scoped Order Privacy: Customer accounts only display orders associated with that signed-in email address. Other clients cannot view your order history, garments, phone number, or shipping destination.\n\n3. Authentication Security: Passwords are encrypted and hashed on our Django/PostgreSQL backend with JSON Web Token (JWT) session verification and server-side rate limiting. Google OAuth credentials do not expose your password.\n\n4. Payment Protection: Checkout payments via UPI, Cards, or Cash on Delivery are processed cleanly without storing sensitive card numbers in client browser storage.\n\n5. Account & Deletion Requests: To update or erase your personal profile details, contact concierge@oldmoney.luxury.'
 };
 
 export interface AdminUser {
@@ -279,8 +288,10 @@ interface ECommerceContextType {
   customerOrders: AdminOrder[];
   registeredUsers: RegisteredCustomerRecord[];
   recordRegisteredUser: (user: Omit<RegisteredCustomerRecord, 'id' | 'createdAt'>) => void;
-  authenticateLocalUser: (email: string, password: string) => RegisteredCustomerRecord | null;
   refreshAdminUsers: () => Promise<void>;
+  legalModal: 'terms' | 'privacy' | 'shipping' | 'returns' | null;
+  openLegal: (tab: 'terms' | 'privacy' | 'shipping' | 'returns') => void;
+  closeLegal: () => void;
 
   // Products (Dynamic & Admin Managed)
   products: Product[];
@@ -701,8 +712,11 @@ export const ECommerceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     try {
       const saved = localStorage.getItem('om_registered_users_v1');
       if (saved) {
-        const parsed: RegisteredCustomerRecord[] = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        const parsed: any[] = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          // Strip any legacy plaintext password field from localStorage on load
+          return parsed.map(({ password: _stripped, ...rest }) => rest as RegisteredCustomerRecord);
+        }
       }
     } catch {}
     return [
@@ -736,6 +750,10 @@ export const ECommerceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     } catch {}
     return CATEGORIES;
   });
+
+  const [legalModal, setLegalModal] = useState<'terms' | 'privacy' | 'shipping' | 'returns' | null>(null);
+  const openLegal = (tab: 'terms' | 'privacy' | 'shipping' | 'returns') => setLegalModal(tab);
+  const closeLegal = () => setLegalModal(null);
 
   // Dynamic Banners & Ticker State
   const [banners, setBanners] = useState<HeroBanner[]>(() => {
@@ -955,8 +973,7 @@ export const ECommerceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
                 ...u,
                 name: user.name || u.name,
                 phone: user.phone || u.phone,
-                provider: user.provider || u.provider,
-                password: user.password || u.password
+                provider: user.provider || u.provider
               }
             : u
         );
@@ -969,20 +986,11 @@ export const ECommerceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           phone: user.phone || '',
           role: 'customer',
           provider: user.provider || 'email',
-          password: user.password,
           createdAt: new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
         },
         ...prev
       ];
     });
-  };
-
-  const authenticateLocalUser = (email: string, password: string): RegisteredCustomerRecord | null => {
-    const cleanEmail = email.trim().toLowerCase();
-    const matched = registeredUsers.find((u) => u.email.trim().toLowerCase() === cleanEmail);
-    if (!matched) return null;
-    if (matched.password && matched.password === password) return matched;
-    return null;
   };
 
   const refreshAdminUsers = async () => {
@@ -1003,7 +1011,6 @@ export const ECommerceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
               phone: bu.phone || existing?.phone || '',
               role: bu.role,
               provider: existing?.provider || 'email',
-              password: existing?.password,
               createdAt: bu.created_at
                 ? new Date(bu.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
                 : existing?.createdAt || 'Active',
@@ -1708,8 +1715,10 @@ export const ECommerceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         customerOrders,
         registeredUsers,
         recordRegisteredUser,
-        authenticateLocalUser,
         refreshAdminUsers,
+        legalModal,
+        openLegal,
+        closeLegal,
         products,
         addProduct,
         updateProduct,

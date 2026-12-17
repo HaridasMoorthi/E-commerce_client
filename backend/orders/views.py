@@ -32,7 +32,18 @@ class OrderListCreateView(APIView):
 
     def post(self, request):
         data = request.data.copy()
-        
+
+        # Security: never allow client payloads to forge order status, AWB, or ownership
+        data['status'] = 'CONFIRMED'
+        data.pop('user', None)
+
+        try:
+            amount_val = float(data.get('total_amount', 0))
+            if amount_val <= 0:
+                return Response({'error': 'Order total_amount must be greater than zero.'}, status=status.HTTP_400_BAD_REQUEST)
+        except (TypeError, ValueError):
+            return Response({'error': 'Invalid total_amount.'}, status=status.HTTP_400_BAD_REQUEST)
+
         # Auto-generate Order ID if not provided
         if not data.get('order_id'):
             data['order_id'] = f"OM-{random.randint(100000, 999999)}"

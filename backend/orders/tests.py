@@ -52,9 +52,37 @@ class OrderPerUserIsolationTests(APITestCase):
         }, format='json')
         self.assertEqual(create_res.status_code, status.HTTP_201_CREATED)
 
+        # Client attempting to forge status='DELIVERED' on checkout gets coerced to 'CONFIRMED'
+        self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {token_a}')
+        forged_res = self.client.post(reverse('orders-list-create'), {
+            'order_id': 'OM-222222',
+            'customer_name': 'User A',
+            'customer_phone': '9876543210',
+            'street_address': '10 Savile Row',
+            'city': 'Mumbai',
+            'pincode': '400001',
+            'total_amount': '5999.00',
+            'status': 'DELIVERED',
+            'payment_mode': 'UPI',
+            'items': [{'title': 'White Western Shirt', 'quantity': 1}],
+        }, format='json')
+        self.assertEqual(forged_res.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(forged_res.data['order']['status'], 'CONFIRMED')
+
+        # Negative total_amount rejected
+        bad_total = self.client.post(reverse('orders-list-create'), {
+            'customer_name': 'User A',
+            'customer_phone': '9876543210',
+            'street_address': '10 Savile Row',
+            'city': 'Mumbai',
+            'pincode': '400001',
+            'total_amount': '-500.00',
+        }, format='json')
+        self.assertEqual(bad_total.status_code, status.HTTP_400_BAD_REQUEST)
+
         # User A sees own order
         res_a = self.client.get(reverse('orders-list-create'))
-        self.assertEqual([o['order_id'] for o in res_a.data], ['OM-111111'])
+        self.assertEqual({o['order_id'] for o in res_a.data}, {'OM-111111', 'OM-222222'})
 
         # User B sees 0 orders (even with matching phone!) & cannot track User A's order
         self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {token_b}')
@@ -74,7 +102,7 @@ class OrderPerUserIsolationTests(APITestCase):
         # Admin sees all orders and can update status to REACHING_SOON
         self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {token_admin}')
         res_admin = self.client.get(reverse('orders-list-create'))
-        self.assertEqual([o['order_id'] for o in res_admin.data], ['OM-111111'])
+        self.assertEqual({o['order_id'] for o in res_admin.data}, {'OM-111111', 'OM-222222'})
 
         patch_admin = self.client.patch(
             reverse('order-detail-update', kwargs={'identifier': 'OM-111111'}),

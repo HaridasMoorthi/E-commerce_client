@@ -25,7 +25,7 @@ export const LoginPage: React.FC = () => {
     loginAsAdmin,
     registeredUsers,
     recordRegisteredUser,
-    authenticateLocalUser,
+    openLegal,
     openAdmin,
     goHome
   } = useECommerce();
@@ -55,7 +55,7 @@ export const LoginPage: React.FC = () => {
 
   const savedGoogleProfiles = registeredUsers.filter((u) => u.role === 'customer' && u.provider === 'google');
 
-  const completeGoogleLogin = async (rawEmail: string, rawName?: string) => {
+  const completeGoogleLogin = async (rawEmail: string, rawName?: string, idToken?: string) => {
     const cleanEmail = rawEmail.trim().toLowerCase();
     if (!cleanEmail || !cleanEmail.includes('@')) {
       setErrorMsg('Please enter a valid Google email address.');
@@ -76,7 +76,7 @@ export const LoginPage: React.FC = () => {
     setErrorMsg(null);
     setIsGoogleLoading(true);
     try {
-      const backendRes = await apiGoogleAuth(cleanEmail, derivedName, '');
+      const backendRes = await apiGoogleAuth(cleanEmail, derivedName, '', idToken);
       if (backendRes.success && backendRes.data) {
         const u = backendRes.data.user;
         if (u.is_staff || u.role === 'admin') {
@@ -94,24 +94,17 @@ export const LoginPage: React.FC = () => {
         return;
       }
 
-      // Offline / fallback creation scoped strictly to that email as customer
-      recordRegisteredUser({
-        name: derivedName,
-        email: cleanEmail,
-        phone: '',
-        role: 'customer',
-        provider: 'google'
-      });
-      loginAsCustomer(derivedName, '', cleanEmail);
+      const isNetworkIssue =
+        backendRes.error?.toLowerCase().includes('network') ||
+        backendRes.error?.toLowerCase().includes('failed to fetch');
+      if (!isNetworkIssue && backendRes.error) {
+        setErrorMsg(backendRes.error);
+        return;
+      }
+
+      setErrorMsg('Unable to connect to authentication server. Please verify backend API is running.');
     } catch {
-      recordRegisteredUser({
-        name: derivedName,
-        email: cleanEmail,
-        phone: '',
-        role: 'customer',
-        provider: 'google'
-      });
-      loginAsCustomer(derivedName, '', cleanEmail);
+      setErrorMsg('Unable to connect to authentication server. Please verify backend API is running.');
     } finally {
       setIsGoogleLoading(false);
     }
@@ -130,7 +123,7 @@ export const LoginPage: React.FC = () => {
         return;
       }
       if (res?.success && res.user) {
-        await completeGoogleLogin(res.user.email, res.user.name);
+        await completeGoogleLogin(res.user.email, res.user.name, res.user.idToken);
         return;
       }
       if (res?.error) {
@@ -143,7 +136,7 @@ export const LoginPage: React.FC = () => {
     }
   };
 
-  // Standard Email Authentication (Client & Admin with PostgreSQL + JWT + Strict Password Check)
+  // Standard Email Authentication (Client & Admin with PostgreSQL + JWT)
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
@@ -192,30 +185,14 @@ export const LoginPage: React.FC = () => {
             email: regRes.data.user.email,
             phone: regRes.data.user.phone || phone.trim(),
             role: 'customer',
-            provider: 'email',
-            password
+            provider: 'email'
           });
           loginAsCustomer(regRes.data.user.name, regRes.data.user.phone || '', regRes.data.user.email);
           setSuccessMsg('Account registered successfully.');
           return;
         }
 
-        // Only allow offline registration fallback if the backend server was unreachable (network error)
-        const isNetworkIssue = regRes.error?.toLowerCase().includes('network') || regRes.error?.toLowerCase().includes('failed to fetch');
-        if (!isNetworkIssue && regRes.error) {
-          setErrorMsg(regRes.error);
-          return;
-        }
-
-        recordRegisteredUser({
-          name: name.trim(),
-          email: cleanEmail,
-          phone: phone.trim(),
-          role: 'customer',
-          provider: 'email',
-          password
-        });
-        loginAsCustomer(name.trim(), phone.trim(), cleanEmail);
+        setErrorMsg(regRes.error || 'Registration failed. Ensure backend API is reachable.');
       } catch (err: any) {
         setErrorMsg(err?.message || 'Registration failed. Please try again.');
       } finally {
@@ -243,20 +220,6 @@ export const LoginPage: React.FC = () => {
           loginAsCustomer(user.name, user.phone || '', user.email);
         }
         return;
-      }
-
-      // If network error only, validate against exact offline credentials
-      const isNetworkIssue = loginRes.error?.toLowerCase().includes('network') || loginRes.error?.toLowerCase().includes('failed to fetch');
-      if (isNetworkIssue) {
-        if (cleanEmail === 'admin@oldmoney.luxury' && password === 'admin123') {
-          loginAsAdmin();
-          return;
-        }
-        const localMatch = authenticateLocalUser(cleanEmail, password);
-        if (localMatch) {
-          loginAsCustomer(localMatch.name, localMatch.phone || '', localMatch.email);
-          return;
-        }
       }
 
       setErrorMsg(loginRes.error || 'Invalid email address or password.');
@@ -617,9 +580,21 @@ export const LoginPage: React.FC = () => {
       {/* Compact Bottom Line */}
       <div className="w-full max-w-[430px] flex items-center justify-between text-[10px] text-[#8C8479] flex-shrink-0">
         <div className="flex items-center gap-3">
-          <a href="#terms" className="hover:text-[#121316] hover:underline">Terms of Service</a>
+          <button
+            type="button"
+            onClick={() => openLegal('terms')}
+            className="hover:text-[#121316] hover:underline cursor-pointer"
+          >
+            Terms of Service
+          </button>
           <span>&middot;</span>
-          <a href="#privacy" className="hover:text-[#121316] hover:underline">Privacy Policy</a>
+          <button
+            type="button"
+            onClick={() => openLegal('privacy')}
+            className="hover:text-[#121316] hover:underline cursor-pointer"
+          >
+            Privacy Policy
+          </button>
         </div>
         <span>&copy; 2026 Old Money Atelier</span>
       </div>

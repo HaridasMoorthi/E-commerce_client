@@ -2,6 +2,7 @@ import React from 'react';
 import { ECommerceProvider, useECommerce } from './context/ECommerceContext';
 import { Header } from './components/layout/Header';
 import { Footer } from './components/layout/Footer';
+import { LegalModal } from './components/layout/LegalModal';
 import { HomePage } from './pages/HomePage';
 import { CatalogPage } from './pages/CatalogPage';
 import { LoginPage } from './pages/LoginPage';
@@ -69,6 +70,7 @@ const AppShell: React.FC = () => {
       <SearchModal />
       <CheckoutModal />
       <OrderSuccessModal />
+      <LegalModal />
     </div>
   );
 };

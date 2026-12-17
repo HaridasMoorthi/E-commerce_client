@@ -1,3 +1,4 @@
+from django.test import override_settings
 from django.urls import reverse
 from rest_framework import status
 from rest_framework.test import APITestCase
@@ -12,6 +13,7 @@ class AuthAndAdminUsersIsolationTests(APITestCase):
             name='Store Admin',
         )
 
+    @override_settings(DEBUG=True)
     def test_public_register_and_google_auth_create_customers_only(self):
         reg_res = self.client.post(reverse('register'), {
             'name': 'Priya Sharma',
@@ -60,3 +62,33 @@ class AuthAndAdminUsersIsolationTests(APITestCase):
         emails = [u['email'] for u in admin_list.data['users']]
         self.assertIn('cust@example.com', emails)
         self.assertIn('admin@oldmoney.luxury', emails)
+
+    def test_google_auth_blocks_unverified_prod_and_takeover(self):
+        # Production (DEBUG=False): unverified Google call without verified ID token returns 401
+        prod_block = self.client.post(reverse('google_auth'), {
+            'email': 'arjun@gmail.com',
+            'name': 'Arjun Mehta',
+        }, format='json')
+        self.assertEqual(prod_block.status_code, status.HTTP_401_UNAUTHORIZED)
+
+        with override_settings(DEBUG=True):
+            # Attempt Google sign-in with Admin email must be rejected
+            admin_takeover = self.client.post(reverse('google_auth'), {
+                'email': 'admin@oldmoney.luxury',
+                'name': 'Fake Admin',
+            }, format='json')
+            self.assertEqual(admin_takeover.status_code, status.HTTP_403_FORBIDDEN)
+
+            # Register a password-protected customer
+            self.client.post(reverse('register'), {
+                'name': 'Password Protected Client',
+                'email': 'protected@example.com',
+                'password': 'StrongPassword123',
+            }, format='json')
+
+            # Attempt Google sign-in against password-protected account without verified ID token must be rejected
+            cust_takeover = self.client.post(reverse('google_auth'), {
+                'email': 'protected@example.com',
+                'name': 'Attacker',
+            }, format='json')
+            self.assertEqual(cust_takeover.status_code, status.HTTP_403_FORBIDDEN)

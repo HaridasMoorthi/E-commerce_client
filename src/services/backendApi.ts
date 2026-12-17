@@ -178,12 +178,12 @@ export async function apiRegister(name: string, email: string, phone: string, pa
 }
 
 // 3. Google One-Tap / Social Auth Exchange
-export async function apiGoogleAuth(email: string, name: string, phone?: string) {
+export async function apiGoogleAuth(email: string, name: string, phone?: string, idToken?: string) {
   const res = await apiRequest<{ message: string; user: BackendUser; tokens: AuthTokens }>(
     '/auth/google/',
     {
       method: 'POST',
-      body: JSON.stringify({ email, name, phone: phone || '' })
+      body: JSON.stringify({ email, name, phone: phone || '', id_token: idToken || '' })
     }
   );
 

@@ -4135,12 +4135,53 @@ export const AdminDashboard: React.FC = () => {
                   />
                 </div>
 
+                <div className="pt-3 border-t border-slate-200 space-y-3">
+                  <h4 className="font-semibold text-slate-900">Terms of Service &amp; Privacy Policy Content</h4>
+                  <div className="space-y-1">
+                    <label className="font-medium text-slate-700 block">Terms of Service Heading</label>
+                    <input
+                      type="text"
+                      value={cmsDraft.termsTitle}
+                      onChange={(e) => setCmsDraft({ ...cmsDraft, termsTitle: e.target.value })}
+                      className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="font-medium text-slate-700 block">Terms of Service Body (separate paragraphs with blank line)</label>
+                    <textarea
+                      rows={5}
+                      value={cmsDraft.termsContent}
+                      onChange={(e) => setCmsDraft({ ...cmsDraft, termsContent: e.target.value })}
+                      className="w-full bg-slate-50 border border-slate-300 rounded-lg p-3 text-xs leading-relaxed"
+                    />
+                  </div>
+
+                  <div className="space-y-1 pt-2">
+                    <label className="font-medium text-slate-700 block">Privacy Policy Heading</label>
+                    <input
+                      type="text"
+                      value={cmsDraft.privacyTitle}
+                      onChange={(e) => setCmsDraft({ ...cmsDraft, privacyTitle: e.target.value })}
+                      className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="font-medium text-slate-700 block">Privacy Policy Body (separate paragraphs with blank line)</label>
+                    <textarea
+                      rows={5}
+                      value={cmsDraft.privacyContent}
+                      onChange={(e) => setCmsDraft({ ...cmsDraft, privacyContent: e.target.value })}
+                      className="w-full bg-slate-50 border border-slate-300 rounded-lg p-3 text-xs leading-relaxed"
+                    />
+                  </div>
+                </div>
+
                 <div className="pt-2 flex justify-end">
                   <button
                     onClick={handleSaveStorefront}
                     className="bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium px-5 py-2 rounded-lg transition-colors cursor-pointer"
                   >
-                    Save Contact &amp; Footer Info
+                    Save Footer, Terms &amp; Privacy
                   </button>
                 </div>
               </div>

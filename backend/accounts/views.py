@@ -1,7 +1,12 @@
+import json
+import urllib.parse
+import urllib.request
+from django.conf import settings
 from rest_framework import status
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework.throttling import ScopedRateThrottle
 from django.contrib.auth import authenticate
 from django.db.models import Q, Sum
 from .models import User
@@ -10,6 +15,8 @@ from orders.models import Order
 
 class RegisterView(APIView):
     permission_classes = [AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'auth'
 
     def post(self, request):
         serializer = RegisterSerializer(data=request.data)
@@ -27,6 +34,8 @@ class RegisterView(APIView):
 
 class LoginView(APIView):
     permission_classes = [AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'auth'
 
     def post(self, request):
         email = request.data.get('email', '').strip().lower()
@@ -64,16 +73,65 @@ class ProfileView(APIView):
             'user': UserSerializer(request.user).data
         }, status=status.HTTP_200_OK)
 
+def _verify_google_id_token(id_token: str) -> dict | None:
+    """Verify Google/Firebase OAuth ID token against Google's tokeninfo endpoint."""
+    if not id_token or len(id_token) < 20:
+        return None
+    try:
+        req = urllib.request.Request(
+            f"https://oauth2.googleapis.com/tokeninfo?id_token={urllib.parse.quote(id_token)}"
+        )
+        with urllib.request.urlopen(req, timeout=4) as resp:
+            if resp.status == 200:
+                payload = json.loads(resp.read().decode('utf-8'))
+                if payload.get('email_verified') in (True, 'true', 'True') and payload.get('email'):
+                    return payload
+    except Exception:
+        return None
+    return None
+
+
 class GoogleAuthView(APIView):
     permission_classes = [AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'auth'
 
     def post(self, request):
+        import urllib.parse
         email = request.data.get('email', '').strip().lower()
         name = request.data.get('name', 'Valued Client').strip()
         phone = request.data.get('phone', '').strip()
+        id_token = request.data.get('id_token', '').strip()
 
-        if not email:
-            return Response({'error': 'Google email is required.'}, status=status.HTTP_400_BAD_REQUEST)
+        verified_claims = _verify_google_id_token(id_token) if id_token else None
+        if verified_claims:
+            email = verified_claims['email'].strip().lower()
+            name = verified_claims.get('name', name or 'Valued Client').strip()
+
+        if not email or '@' not in email:
+            return Response({'error': 'Valid Google email is required.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        # In production (DEBUG=False), strictly require a verified Google/Firebase ID token
+        if not settings.DEBUG and not verified_claims:
+            return Response(
+                {'error': 'Verified Google ID token is required.'},
+                status=status.HTTP_401_UNAUTHORIZED
+            )
+
+        existing_user = User.objects.filter(email=email).first()
+        if existing_user:
+            # Block privilege escalation: staff/admin accounts can NEVER log in via Google auth
+            if existing_user.is_staff or existing_user.role == 'admin':
+                return Response(
+                    {'error': 'Administrator accounts must authenticate with verified password credentials.'},
+                    status=status.HTTP_403_FORBIDDEN
+                )
+            # Block takeover of existing password-protected customer accounts without a verified OAuth token
+            if existing_user.has_usable_password() and not verified_claims:
+                return Response(
+                    {'error': 'This account is password-protected. Please sign in with your password.'},
+                    status=status.HTTP_403_FORBIDDEN
+                )
 
         user, created = User.objects.get_or_create(
             email=email,
@@ -83,6 +141,11 @@ class GoogleAuthView(APIView):
                 'role': 'customer'
             }
         )
+
+        # Ensure freshly created Google accounts have unusable password (only via verified OAuth / dev chooser)
+        if created and user.has_usable_password():
+            user.set_unusable_password()
+            user.save(update_fields=['password'])
 
         # Update display name on existing customer accounts if previously blank
         if not created and name and (not user.name or user.name == 'Valued Client'):
