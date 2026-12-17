@@ -5,16 +5,9 @@ import { Filter, Sparkles } from 'lucide-react';
 import { SortDropdown } from './SortDropdown';
 
 export const ProductGrid: React.FC = () => {
-  const { filteredProducts, filters, setFilters, resetFilters, searchQuery, setSearchQuery } = useECommerce();
+  const { filteredProducts, filters, setFilters, resetFilters, searchQuery, setSearchQuery, categories, storeContent } = useECommerce();
 
-  const quickCategories = [
-    'All',
-    'Suits & Tuxedos',
-    'Shirts & Polos',
-    'Trousers & Chinos',
-    'Knitwear & Sweaters',
-    'Shoes & Accessories'
-  ];
+  const quickCategories = ['All', ...categories.map((c) => c.name)];
 
   return (
     <div className="flex-1">
@@ -27,7 +20,7 @@ export const ProductGrid: React.FC = () => {
                 ? `Results for "${searchQuery}"`
                 : filters.category
                 ? filters.category
-                : 'All Menswear Collections'}
+                : storeContent.plpAllTitle || 'All Menswear Collections'}
             </h1>
             {searchQuery && (
               <button
@@ -48,30 +41,32 @@ export const ProductGrid: React.FC = () => {
         </div>
       </div>
 
-      {/* Quick Category Switcher Pills for Easy Client Browsing */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-4 mb-4 no-scrollbar">
-        {quickCategories.map((cat) => {
-          const isActive = cat === 'All' ? !filters.category : filters.category === cat;
-          return (
-            <button
-              key={cat}
-              onClick={() =>
-                setFilters((prev) => ({
-                  ...prev,
-                  category: cat === 'All' ? undefined : cat
-                }))
-              }
-              className={`text-xs font-medium px-3.5 py-1.5 rounded-sm border transition-all whitespace-nowrap cursor-pointer ${
-                isActive
-                  ? 'bg-[#121316] text-white border-[#121316]'
-                  : 'bg-white text-[#26211D] border-[#E5DFD3] hover:border-[#9A7738]'
-              }`}
-            >
-              {cat}
-            </button>
-          );
-        })}
-      </div>
+      {/* Quick Category Switcher Pills (synced live with Admin Categories) */}
+      {storeContent.showPlpQuickTabs && (
+        <div className="flex items-center gap-2 overflow-x-auto pb-4 mb-4 no-scrollbar">
+          {quickCategories.map((cat) => {
+            const isActive = cat === 'All' ? !filters.category : filters.category === cat;
+            return (
+              <button
+                key={cat}
+                onClick={() =>
+                  setFilters((prev) => ({
+                    ...prev,
+                    category: cat === 'All' ? undefined : cat
+                  }))
+                }
+                className={`text-xs font-medium px-3.5 py-1.5 rounded-sm border transition-all whitespace-nowrap cursor-pointer ${
+                  isActive
+                    ? 'bg-[#121316] text-white border-[#121316]'
+                    : 'bg-white text-[#26211D] border-[#E5DFD3] hover:border-[#9A7738]'
+                }`}
+              >
+                {cat}
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {/* Empty State */}
       {filteredProducts.length === 0 ? (
@@ -98,23 +93,23 @@ export const ProductGrid: React.FC = () => {
               <ProductCard product={product} />
 
               {/* Interstitial Promo Tile after every 6th card */}
-              {idx === 5 && (
+              {storeContent.showPlpPromoTile && idx === 5 && (
                 <div className="col-span-2 bg-gradient-to-r from-[#111827] to-[#1e293b] rounded-md p-6 text-white flex flex-col justify-between shadow-md relative overflow-hidden border border-gray-800">
                   <div className="relative z-10 space-y-2">
                     <span className="inline-flex items-center gap-1 bg-amber-500/20 text-amber-300 border border-amber-500/30 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider">
                       <Sparkles className="w-3 h-3 text-amber-300" />
-                      PRIVILEGE REWARD
+                      {storeContent.plpPromoBadge || 'PRIVILEGE REWARD'}
                     </span>
                     <h4 className="text-xl font-serif font-bold leading-tight">
-                      Enjoy Extra ₹1,000 OFF with Privilege Code LEGACY1000
+                      {storeContent.plpPromoHeadline || 'Enjoy Extra ₹1,000 OFF with Privilege Code LEGACY1000'}
                     </h4>
                     <p className="text-xs text-gray-300">
-                      Valid on bespoke tailoring & luxury orders above ₹3,999. Apply coupon in bag.
+                      {storeContent.plpPromoSubtext || 'Valid on bespoke tailoring & luxury orders above ₹3,999. Apply coupon in bag.'}
                     </p>
                   </div>
                   <div className="relative z-10 pt-4">
                     <span className="bg-amber-100 text-amber-950 text-xs font-bold px-4 py-1.5 rounded inline-block shadow">
-                      CODE: LEGACY1000
+                      {storeContent.plpPromoCode || 'CODE: LEGACY1000'}
                     </span>
                   </div>
                 </div>

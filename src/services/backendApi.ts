@@ -218,9 +218,32 @@ export async function apiCreateOrder(orderData: Partial<BackendOrder>) {
   });
 }
 
-// 7. Track Order Live by Order ID, Phone, or AWB
+// 7. Lookup Single Order / AWB (Strictly Owner or Admin)
 export async function apiTrackOrder(identifier: string) {
   return await apiRequest<BackendOrder>(`/orders/track/${encodeURIComponent(identifier)}/`, {
+    method: 'GET'
+  });
+}
+
+// 8. Admin-Only: Update Order Status / AWB / Carrier in PostgreSQL
+export async function apiUpdateOrderStatus(
+  orderId: string,
+  updates: { status?: string; awb_number?: string; carrier?: string }
+) {
+  return await apiRequest<BackendOrder>(`/orders/${encodeURIComponent(orderId)}/`, {
+    method: 'PATCH',
+    body: JSON.stringify(updates)
+  });
+}
+
+// 9. Admin-Only: Fetch All Registered Client & Admin Users from PostgreSQL
+export interface BackendAdminUserRow extends BackendUser {
+  orders_count: number;
+  total_spend: number;
+}
+
+export async function apiGetUsers() {
+  return await apiRequest<{ users: BackendAdminUserRow[] }>('/auth/users/', {
     method: 'GET'
   });
 }

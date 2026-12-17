@@ -131,6 +131,7 @@ export type AdminModule =
   | 'categories'
   | 'cms-hero'
   | 'cms-nav'
+  | 'cms-plp'
   | 'cms-ticker'
   | 'cms-sections'
   | 'cms-contact'
@@ -140,11 +141,17 @@ export type AdminModule =
 
 export const AdminDashboard: React.FC = () => {
   const {
+    currentUser,
+    openLogin,
     products,
     addProduct,
     updateProduct,
     deleteProduct,
     bulkApplySale,
+    brands,
+    addBrand,
+    updateBrand,
+    deleteBrand,
     adminOrders,
     updateOrderStatus,
     updateOrderTracking,
@@ -165,6 +172,8 @@ export const AdminDashboard: React.FC = () => {
     coupons,
     addCoupon,
     deleteCoupon,
+    registeredUsers,
+    refreshAdminUsers,
     goHome,
     openTracking,
     logout
@@ -223,6 +232,8 @@ export const AdminDashboard: React.FC = () => {
   const [newNavCatId, setNewNavCatId] = useState('c-shirts');
   const [newSubInputs, setNewSubInputs] = useState<Record<string, string>>({});
   const [newCatName, setNewCatName] = useState('');
+  const [newBrandNameInput, setNewBrandNameInput] = useState('');
+  const [userSearchQuery, setUserSearchQuery] = useState('');
 
   // Module 5: Bulk Markdown Engine State
   const [markdownCategory, setMarkdownCategory] = useState<string>('all');
@@ -236,6 +247,12 @@ export const AdminDashboard: React.FC = () => {
   useEffect(() => {
     setCmsDraft(storeContent);
   }, [storeContent]);
+
+  useEffect(() => {
+    if (currentUser?.role === 'admin' && activeModule === 'customers') {
+      refreshAdminUsers();
+    }
+  }, [currentUser?.role, activeModule]);
 
   // Module 8: Coupons Creator
   const [newCouponCode, setNewCouponCode] = useState('');
@@ -564,6 +581,7 @@ export const AdminDashboard: React.FC = () => {
     'categories': { category: 'Products & Pricing', title: 'Store Categories' },
     'cms-hero': { category: 'Website Editor', title: 'Hero Curved Rail Showcase' },
     'cms-nav': { category: 'Website Editor', title: 'Top Navigation & MegaMenu' },
+    'cms-plp': { category: 'Website Editor', title: 'Catalog & Filter Sidebar' },
     'cms-ticker': { category: 'Website Editor', title: 'Theme Colors & Top Bar' },
     'cms-sections': { category: 'Website Editor', title: 'Home Page Sections' },
     'cms-contact': { category: 'Website Editor', title: 'Footer & Contact Details' },
@@ -574,7 +592,43 @@ export const AdminDashboard: React.FC = () => {
 
   const isOrdersSection = activeModule === 'orders' || activeModule === 'pipeline' || activeModule === 'tracking-hub';
   const isProductsSection = activeModule === 'products' || activeModule === 'add-product' || activeModule === 'markdown' || activeModule === 'categories';
-  const isWebsiteSection = activeModule === 'cms-hero' || activeModule === 'cms-nav' || activeModule === 'cms-ticker' || activeModule === 'cms-sections' || activeModule === 'cms-contact';
+  const isWebsiteSection = activeModule === 'cms-hero' || activeModule === 'cms-nav' || activeModule === 'cms-plp' || activeModule === 'cms-ticker' || activeModule === 'cms-sections' || activeModule === 'cms-contact';
+
+  // Strict Role Authorization Guard: only authenticated Administrators may view Admin controls & PII
+  if (currentUser?.role !== 'admin') {
+    return (
+      <div className="min-h-screen bg-[#F4F5F7] flex items-center justify-center p-4 font-sans">
+        <div className="max-w-md w-full bg-white border border-slate-200 rounded-2xl shadow-lg p-8 text-center space-y-5">
+          <div className="w-14 h-14 rounded-2xl bg-slate-900 text-amber-300 flex items-center justify-center mx-auto">
+            <ShieldCheck className="w-7 h-7" />
+          </div>
+          <div className="space-y-1.5">
+            <span className="text-[10px] font-bold uppercase tracking-widest text-rose-700 bg-rose-50 px-2.5 py-1 rounded-full border border-rose-200">
+              Restricted Area · Admin Only
+            </span>
+            <h2 className="text-xl font-bold text-slate-900 pt-1">Administrator Authorization Required</h2>
+            <p className="text-xs text-slate-500 leading-relaxed">
+              Only authorized store administrators can access all customer accounts, full order history, analytics, and website editor controls.
+            </p>
+          </div>
+          <div className="flex flex-col sm:flex-row gap-2.5 pt-2">
+            <button
+              onClick={openLogin}
+              className="flex-1 bg-slate-900 hover:bg-black text-white text-xs font-semibold py-2.5 px-4 rounded-xl cursor-pointer"
+            >
+              Sign In as Admin
+            </button>
+            <button
+              onClick={goHome}
+              className="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold py-2.5 px-4 rounded-xl cursor-pointer"
+            >
+              Return to Storefront
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   const navBtnClass = (isActive: boolean) =>
     `w-full flex items-center justify-between px-3 py-2 rounded-lg text-[13px] transition-all cursor-pointer ${
@@ -875,6 +929,7 @@ export const AdminDashboard: React.FC = () => {
               {[
                 { id: 'cms-hero', label: 'Hero Curved Rail' },
                 { id: 'cms-nav', label: 'Top Nav & MegaMenu' },
+                { id: 'cms-plp', label: 'Catalog & Filter Sidebar' },
                 { id: 'cms-sections', label: 'Home Page Sections' },
                 { id: 'cms-ticker', label: 'Theme Colors & Ticker' },
                 { id: 'cms-contact', label: 'Footer & Contact' }
@@ -2136,10 +2191,16 @@ export const AdminDashboard: React.FC = () => {
                           <label className="font-medium text-slate-700 block">Brand / House</label>
                           <input
                             type="text"
+                            list="admin-brands-list"
                             value={editProdBrand}
                             onChange={(e) => setEditProdBrand(e.target.value)}
                             className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs"
                           />
+                          <datalist id="admin-brands-list">
+                            {brands.map((b) => (
+                              <option key={b.id} value={b.name} />
+                            ))}
+                          </datalist>
                         </div>
                         <div className="space-y-1">
                           <label className="font-medium text-slate-700 block">Department / Category</label>
@@ -2552,6 +2613,7 @@ export const AdminDashboard: React.FC = () => {
                           <label className="font-medium text-slate-700 block">Brand / Tailoring House</label>
                           <input
                             type="text"
+                            list="admin-brands-list"
                             value={newBrand}
                             onChange={(e) => setNewBrand(e.target.value)}
                             className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3.5 py-2.5 text-xs"
@@ -3571,6 +3633,428 @@ export const AdminDashboard: React.FC = () => {
           )}
 
           {/* ═══════════════════════════════════════════════════════════
+              6C. CMS: CATALOG (#PLP) FILTER SIDEBAR, BRANDS & BADGES EDITOR
+              ═══════════════════════════════════════════════════════════ */}
+          {activeModule === 'cms-plp' && (
+            <div className="space-y-6 animate-fadeIn max-w-4xl">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                  <h2 className="text-xl font-semibold text-slate-900 tracking-[-0.02em]">
+                    Catalog Page &amp; Left Filter Sidebar Editor
+                  </h2>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Customize everything on the Shop All / Category page (#plp): left Filters sidebar headings, Price slider min/max, Discount % tiers, Brands list, Quick pills &amp; Badges.
+                  </p>
+                </div>
+                <button
+                  onClick={handleSaveStorefront}
+                  className="bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium px-4 py-2 rounded-lg transition-all cursor-pointer inline-flex items-center gap-1.5 self-start sm:self-auto"
+                >
+                  <Save className="w-3.5 h-3.5 text-sky-400" />
+                  <span>Save Catalog Settings</span>
+                </button>
+              </div>
+
+              {cmsSaveSuccess && (
+                <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg text-xs text-emerald-800 font-medium flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                  <span>Catalog page, filter sidebar &amp; brands updated live across #plp!</span>
+                </div>
+              )}
+
+              {/* 1. Catalog Page Top Bar & Grid Copy */}
+              <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4 text-xs">
+                <h3 className="text-sm font-semibold text-slate-900 border-b border-slate-100 pb-2">
+                  1. Catalog Header, Navigation Labels &amp; Quick Pills
+                </h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="font-medium text-slate-700 block mb-1">All Products Heading</label>
+                    <input
+                      type="text"
+                      value={cmsDraft.plpAllTitle}
+                      onChange={(e) => setCmsDraft({ ...cmsDraft, plpAllTitle: e.target.value })}
+                      className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="font-medium text-slate-700 block mb-1">Sort Label</label>
+                    <input
+                      type="text"
+                      value={cmsDraft.plpSortLabel}
+                      onChange={(e) => setCmsDraft({ ...cmsDraft, plpSortLabel: e.target.value })}
+                      className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="font-medium text-slate-700 block mb-1">Back Button Text</label>
+                    <input
+                      type="text"
+                      value={cmsDraft.plpBackLabel}
+                      onChange={(e) => setCmsDraft({ ...cmsDraft, plpBackLabel: e.target.value })}
+                      className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="font-medium text-slate-700 block mb-1">Return Home Link Text</label>
+                    <input
+                      type="text"
+                      value={cmsDraft.plpReturnHomeLabel}
+                      onChange={(e) => setCmsDraft({ ...cmsDraft, plpReturnHomeLabel: e.target.value })}
+                      className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs"
+                    />
+                  </div>
+                </div>
+                <label className="inline-flex items-center gap-2 font-medium text-slate-700 cursor-pointer pt-1">
+                  <input
+                    type="checkbox"
+                    checked={cmsDraft.showPlpQuickTabs}
+                    onChange={(e) => setCmsDraft({ ...cmsDraft, showPlpQuickTabs: e.target.checked })}
+                    className="rounded border-slate-300"
+                  />
+                  Show Quick Category Filter Tabs above Product Grid
+                </label>
+              </div>
+
+              {/* 2. Left Filter Sidebar Controls */}
+              <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4 text-xs">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+                  <div>
+                    <h3 className="text-sm font-semibold text-slate-900">2. Left Filter Sidebar Sections &amp; Price Slider</h3>
+                    <p className="text-[11px] text-slate-500">
+                      Turn sidebar filter groups ON/OFF, rename titles, or customize Price Range limits &amp; Discount brackets.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setActiveModule('cms-nav')}
+                    className="text-xs font-medium text-slate-700 hover:text-slate-900 underline cursor-pointer"
+                  >
+                    Edit Categories List &rarr;
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="font-medium text-slate-700 block mb-1">Sidebar Heading</label>
+                    <input
+                      type="text"
+                      value={cmsDraft.plpFilterTitle}
+                      onChange={(e) => setCmsDraft({ ...cmsDraft, plpFilterTitle: e.target.value })}
+                      className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="font-medium text-slate-700 block mb-1">Reset Button Label</label>
+                    <input
+                      type="text"
+                      value={cmsDraft.plpFilterResetLabel}
+                      onChange={(e) => setCmsDraft({ ...cmsDraft, plpFilterResetLabel: e.target.value })}
+                      className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs"
+                    />
+                  </div>
+                </div>
+
+                {/* Visibility & Titles Grid */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
+                  <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg space-y-2">
+                    <label className="flex items-center justify-between font-semibold text-slate-800 cursor-pointer">
+                      <span>Category Radio Filter</span>
+                      <input
+                        type="checkbox"
+                        checked={cmsDraft.showFilterCategory}
+                        onChange={(e) => setCmsDraft({ ...cmsDraft, showFilterCategory: e.target.checked })}
+                        className="rounded border-slate-300"
+                      />
+                    </label>
+                    <input
+                      type="text"
+                      value={cmsDraft.plpCategoryFilterTitle}
+                      onChange={(e) => setCmsDraft({ ...cmsDraft, plpCategoryFilterTitle: e.target.value })}
+                      className="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 text-xs"
+                      placeholder="Category section heading"
+                    />
+                  </div>
+
+                  <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg space-y-2">
+                    <label className="flex items-center justify-between font-semibold text-slate-800 cursor-pointer">
+                      <span>Brand Checkbox Filter</span>
+                      <input
+                        type="checkbox"
+                        checked={cmsDraft.showFilterBrand}
+                        onChange={(e) => setCmsDraft({ ...cmsDraft, showFilterBrand: e.target.checked })}
+                        className="rounded border-slate-300"
+                      />
+                    </label>
+                    <input
+                      type="text"
+                      value={cmsDraft.plpBrandFilterTitle}
+                      onChange={(e) => setCmsDraft({ ...cmsDraft, plpBrandFilterTitle: e.target.value })}
+                      className="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 text-xs"
+                      placeholder="Brand section heading"
+                    />
+                  </div>
+
+                  <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg space-y-2">
+                    <label className="flex items-center justify-between font-semibold text-slate-800 cursor-pointer">
+                      <span>Max Price Slider</span>
+                      <input
+                        type="checkbox"
+                        checked={cmsDraft.showFilterPrice}
+                        onChange={(e) => setCmsDraft({ ...cmsDraft, showFilterPrice: e.target.checked })}
+                        className="rounded border-slate-300"
+                      />
+                    </label>
+                    <input
+                      type="text"
+                      value={cmsDraft.plpPriceFilterTitle}
+                      onChange={(e) => setCmsDraft({ ...cmsDraft, plpPriceFilterTitle: e.target.value })}
+                      className="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 text-xs"
+                      placeholder="Max Price label"
+                    />
+                    <div className="grid grid-cols-3 gap-1.5">
+                      <div>
+                        <label className="text-[10px] text-slate-500 block">Min ₹</label>
+                        <input
+                          type="number"
+                          value={cmsDraft.plpMinPrice}
+                          onChange={(e) => setCmsDraft({ ...cmsDraft, plpMinPrice: Number(e.target.value) || 0 })}
+                          className="w-full bg-white border border-slate-300 rounded px-2 py-1 text-xs"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[10px] text-slate-500 block">Max ₹</label>
+                        <input
+                          type="number"
+                          value={cmsDraft.plpMaxPrice}
+                          onChange={(e) => setCmsDraft({ ...cmsDraft, plpMaxPrice: Number(e.target.value) || 50000 })}
+                          className="w-full bg-white border border-slate-300 rounded px-2 py-1 text-xs"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[10px] text-slate-500 block">Step ₹</label>
+                        <input
+                          type="number"
+                          value={cmsDraft.plpPriceStep}
+                          onChange={(e) => setCmsDraft({ ...cmsDraft, plpPriceStep: Number(e.target.value) || 500 })}
+                          className="w-full bg-white border border-slate-300 rounded px-2 py-1 text-xs"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg space-y-2">
+                    <label className="flex items-center justify-between font-semibold text-slate-800 cursor-pointer">
+                      <span>Discount % Tiers</span>
+                      <input
+                        type="checkbox"
+                        checked={cmsDraft.showFilterDiscount}
+                        onChange={(e) => setCmsDraft({ ...cmsDraft, showFilterDiscount: e.target.checked })}
+                        className="rounded border-slate-300"
+                      />
+                    </label>
+                    <input
+                      type="text"
+                      value={cmsDraft.plpDiscountFilterTitle}
+                      onChange={(e) => setCmsDraft({ ...cmsDraft, plpDiscountFilterTitle: e.target.value })}
+                      className="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 text-xs"
+                      placeholder="Discount section heading"
+                    />
+                    <input
+                      type="text"
+                      value={(cmsDraft.plpDiscountTiers || []).join(', ')}
+                      onChange={(e) => {
+                        const nums = e.target.value
+                          .split(',')
+                          .map((v) => parseInt(v.trim(), 10))
+                          .filter((n) => !isNaN(n) && n > 0 && n <= 95);
+                        setCmsDraft({ ...cmsDraft, plpDiscountTiers: nums });
+                      }}
+                      className="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 text-xs font-mono"
+                      placeholder="30, 40, 50, 60"
+                    />
+                  </div>
+                </div>
+
+                {/* Luxe Only Sidebar Toggle */}
+                <div className="p-3 bg-amber-50/60 border border-amber-200 rounded-lg grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
+                  <label className="flex items-center gap-2 font-semibold text-amber-950 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={cmsDraft.showFilterLuxeOnly}
+                      onChange={(e) => setCmsDraft({ ...cmsDraft, showFilterLuxeOnly: e.target.checked })}
+                      className="rounded border-amber-300"
+                    />
+                    Show &quot;Luxe Only&quot; Filter Box in Sidebar
+                  </label>
+                  <input
+                    type="text"
+                    value={cmsDraft.plpLuxeToggleLabel}
+                    onChange={(e) => setCmsDraft({ ...cmsDraft, plpLuxeToggleLabel: e.target.value })}
+                    className="w-full bg-white border border-amber-300 rounded px-2.5 py-1.5 text-xs font-semibold text-amber-950"
+                  />
+                </div>
+              </div>
+
+              {/* 3. Live Menswear Brands Manager (Feeds Filter Sidebar directly) */}
+              <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4 text-xs">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
+                  <div>
+                    <h3 className="text-sm font-semibold text-slate-900">
+                      3. Menswear Brands Shown in Sidebar Filter ({brands.length})
+                    </h3>
+                    <p className="text-[11px] text-slate-500">
+                      Rename, add, or remove tailoring houses listed inside the left BRAND filter on #plp.
+                    </p>
+                  </div>
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={newBrandNameInput}
+                      onChange={(e) => setNewBrandNameInput(e.target.value)}
+                      placeholder="New tailoring brand..."
+                      className="bg-slate-50 border border-slate-300 rounded-lg px-3 py-1.5 text-xs"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const clean = newBrandNameInput.trim();
+                        if (!clean) return;
+                        addBrand({
+                          name: clean,
+                          logo: '/images/menswear/black-tie-tuxedo-portrait.jpg',
+                          isLuxe: true
+                        });
+                        setNewBrandNameInput('');
+                      }}
+                      className="bg-slate-900 hover:bg-slate-800 text-white px-3 py-1.5 rounded-lg font-medium whitespace-nowrap cursor-pointer"
+                    >
+                      + Add Brand
+                    </button>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                  {brands.map((b) => (
+                    <div key={b.id} className="flex items-center gap-2 p-2.5 bg-slate-50 border border-slate-200 rounded-lg">
+                      <input
+                        type="text"
+                        value={b.name}
+                        onChange={(e) => updateBrand(b.id, { name: e.target.value })}
+                        className="flex-1 bg-white border border-slate-300 rounded px-2.5 py-1.5 text-xs font-medium text-slate-900"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => deleteBrand(b.id)}
+                        className="p-1.5 text-rose-500 hover:bg-rose-50 rounded cursor-pointer"
+                        title="Delete Brand"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* 4. Product Card Badges & Interstitial Promo Card */}
+              <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4 text-xs">
+                <h3 className="text-sm font-semibold text-slate-900 border-b border-slate-100 pb-2">
+                  4. Card Badges &amp; Mid-Grid Privilege Promo Banner
+                </h3>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  <div>
+                    <label className="font-medium text-slate-700 block mb-1">Luxe Badge</label>
+                    <input
+                      type="text"
+                      value={cmsDraft.plpLuxeBadgeLabel}
+                      onChange={(e) => setCmsDraft({ ...cmsDraft, plpLuxeBadgeLabel: e.target.value })}
+                      className="w-full bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="font-medium text-slate-700 block mb-1">Deal / Vault Badge</label>
+                    <input
+                      type="text"
+                      value={cmsDraft.plpVaultBadgeLabel}
+                      onChange={(e) => setCmsDraft({ ...cmsDraft, plpVaultBadgeLabel: e.target.value })}
+                      className="w-full bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="font-medium text-slate-700 block mb-1">Bestseller Badge</label>
+                    <input
+                      type="text"
+                      value={cmsDraft.plpBestsellerBadgeLabel}
+                      onChange={(e) => setCmsDraft({ ...cmsDraft, plpBestsellerBadgeLabel: e.target.value })}
+                      className="w-full bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="font-medium text-slate-700 block mb-1">Card Button Text</label>
+                    <input
+                      type="text"
+                      value={cmsDraft.plpCardViewLabel}
+                      onChange={(e) => setCmsDraft({ ...cmsDraft, plpCardViewLabel: e.target.value })}
+                      className="w-full bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs"
+                    />
+                  </div>
+                </div>
+
+                <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-lg space-y-3">
+                  <label className="flex items-center justify-between font-semibold text-slate-800 cursor-pointer">
+                    <span>Show Mid-Grid Coupon Promo Banner</span>
+                    <input
+                      type="checkbox"
+                      checked={cmsDraft.showPlpPromoTile}
+                      onChange={(e) => setCmsDraft({ ...cmsDraft, showPlpPromoTile: e.target.checked })}
+                      className="rounded border-slate-300"
+                    />
+                  </label>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <input
+                      type="text"
+                      value={cmsDraft.plpPromoBadge}
+                      onChange={(e) => setCmsDraft({ ...cmsDraft, plpPromoBadge: e.target.value })}
+                      className="bg-white border border-slate-300 rounded px-2.5 py-1.5 text-xs"
+                      placeholder="Promo badge"
+                    />
+                    <input
+                      type="text"
+                      value={cmsDraft.plpPromoCode}
+                      onChange={(e) => setCmsDraft({ ...cmsDraft, plpPromoCode: e.target.value })}
+                      className="bg-white border border-slate-300 rounded px-2.5 py-1.5 text-xs font-mono"
+                      placeholder="CODE: LEGACY1000"
+                    />
+                  </div>
+                  <input
+                    type="text"
+                    value={cmsDraft.plpPromoHeadline}
+                    onChange={(e) => setCmsDraft({ ...cmsDraft, plpPromoHeadline: e.target.value })}
+                    className="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 text-xs"
+                    placeholder="Promo headline"
+                  />
+                  <input
+                    type="text"
+                    value={cmsDraft.plpPromoSubtext}
+                    onChange={(e) => setCmsDraft({ ...cmsDraft, plpPromoSubtext: e.target.value })}
+                    className="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 text-xs"
+                    placeholder="Promo description"
+                  />
+                </div>
+
+                <div className="flex justify-end">
+                  <button
+                    onClick={handleSaveStorefront}
+                    className="bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium px-6 py-2.5 rounded-lg transition-colors cursor-pointer"
+                  >
+                    Save All Catalog &amp; Sidebar Settings Live
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* ═══════════════════════════════════════════════════════════
               9. CMS: FOOTER STORY, CONTACT & LEGAL NOTICE
               ═══════════════════════════════════════════════════════════ */}
           {activeModule === 'cms-contact' && (
@@ -3668,9 +4152,33 @@ export const AdminDashboard: React.FC = () => {
               ═══════════════════════════════════════════════════════════ */}
           {activeModule === 'customers' && (
             <div className="space-y-6 animate-fadeIn">
-              <div>
-                <h2 className="text-xl font-bold text-slate-900">Registered Clients & Customers Directory</h2>
-                <p className="text-xs text-slate-500 mt-0.5">All customer accounts authenticated via Google Auth or Email and stored in PostgreSQL.</p>
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                  <h2 className="text-xl font-bold text-slate-900">Registered Clients &amp; Users Directory</h2>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Admin-only view of all accounts signed in via Google or Email &amp; Password ({registeredUsers.length} accounts). Public customers cannot see this list or other users&apos; orders.
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <div className="relative">
+                    <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="text"
+                      value={userSearchQuery}
+                      onChange={(e) => setUserSearchQuery(e.target.value)}
+                      placeholder="Search user name or email..."
+                      className="bg-white border border-slate-300 rounded-lg pl-8 pr-3 py-1.5 text-xs"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => refreshAdminUsers()}
+                    className="bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium px-3.5 py-1.5 rounded-lg cursor-pointer inline-flex items-center gap-1.5"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    <span>Sync DB</span>
+                  </button>
+                </div>
               </div>
 
               <div className="bg-white border border-slate-200/90 rounded-2xl shadow-xs overflow-hidden">
@@ -3681,61 +4189,77 @@ export const AdminDashboard: React.FC = () => {
                         <th className="py-3 px-4">Client Name</th>
                         <th className="py-3 px-4">Email Address</th>
                         <th className="py-3 px-4">Phone Number</th>
+                        <th className="py-3 px-4">Auth Method</th>
                         <th className="py-3 px-4">Role</th>
-                        <th className="py-3 px-4">PostgreSQL Status</th>
                         <th className="py-3 px-4 text-right">Orders Placed</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
-                      <tr className="hover:bg-slate-50/60 transition-colors">
-                        <td className="py-3.5 px-4">
-                          <div className="flex items-center gap-2.5">
-                            <div className="w-8 h-8 rounded-full bg-slate-900 text-amber-300 font-bold flex items-center justify-center text-xs">H</div>
-                            <strong className="text-slate-900 font-bold">Harid (Verified Client)</strong>
-                          </div>
-                        </td>
-                        <td className="py-3.5 px-4 font-mono text-slate-600">harid3837@gmail.com</td>
-                        <td className="py-3.5 px-4 font-mono text-slate-600">+91 93441 94214</td>
-                        <td className="py-3.5 px-4">
-                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 uppercase">
-                            VIP Client
-                          </span>
-                        </td>
-                        <td className="py-3.5 px-4 text-emerald-700 font-semibold text-xs">✓ Active User</td>
-                        <td className="py-3.5 px-4 text-right font-bold text-slate-900">1 Active Shipment</td>
-                      </tr>
+                      {registeredUsers
+                        .filter((u) => {
+                          const q = userSearchQuery.trim().toLowerCase();
+                          if (!q) return true;
+                          return u.name.toLowerCase().includes(q) || u.email.toLowerCase().includes(q);
+                        })
+                        .map((u) => {
+                          const matchingOrders = adminOrders.filter(
+                            (o) =>
+                              o.accountEmail?.toLowerCase() === u.email.toLowerCase() ||
+                              o.email?.toLowerCase() === u.email.toLowerCase()
+                          );
+                          const orderCount = Math.max(u.ordersCount || 0, matchingOrders.length);
+                          const totalSpent = Math.max(
+                            u.totalSpend || 0,
+                            matchingOrders.reduce((s, o) => s + Number(o.totalAmount || 0), 0)
+                          );
 
-                      <tr className="hover:bg-slate-50/60 transition-colors">
-                        <td className="py-3.5 px-4">
-                          <div className="flex items-center gap-2.5">
-                            <div className="w-8 h-8 rounded-full bg-amber-100 text-amber-900 font-bold flex items-center justify-center text-xs">V</div>
-                            <strong className="text-slate-900 font-bold">Vikramaditya Oberoi</strong>
-                          </div>
-                        </td>
-                        <td className="py-3.5 px-4 font-mono text-slate-600">royal.client@luxury.com</td>
-                        <td className="py-3.5 px-4 font-mono text-slate-600">+91 98765 43210</td>
-                        <td className="py-3.5 px-4">
-                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-800 border border-blue-200 uppercase">Client</span>
-                        </td>
-                        <td className="py-3.5 px-4 text-emerald-700 font-semibold text-xs">✓ Active User</td>
-                        <td className="py-3.5 px-4 text-right font-bold text-slate-900">₹10,998 (1 Order)</td>
-                      </tr>
-
-                      <tr className="hover:bg-slate-50/60 transition-colors">
-                        <td className="py-3.5 px-4">
-                          <div className="flex items-center gap-2.5">
-                            <div className="w-8 h-8 rounded-full bg-slate-900 text-white font-bold flex items-center justify-center text-xs">A</div>
-                            <strong className="text-slate-900 font-bold">Old Money Administrator</strong>
-                          </div>
-                        </td>
-                        <td className="py-3.5 px-4 font-mono text-slate-600">admin@oldmoney.luxury</td>
-                        <td className="py-3.5 px-4 font-mono text-slate-400">Staff Portal</td>
-                        <td className="py-3.5 px-4">
-                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-900 border border-amber-200 uppercase">Store Owner</span>
-                        </td>
-                        <td className="py-3.5 px-4 text-emerald-700 font-semibold text-xs">✓ Superuser</td>
-                        <td className="py-3.5 px-4 text-right font-bold text-slate-900">Admin Studio</td>
-                      </tr>
+                          return (
+                            <tr key={u.email} className="hover:bg-slate-50/60 transition-colors">
+                              <td className="py-3.5 px-4">
+                                <div className="flex items-center gap-2.5">
+                                  <div className="w-8 h-8 rounded-full bg-slate-900 text-amber-300 font-bold flex items-center justify-center text-xs shrink-0">
+                                    {u.name.charAt(0).toUpperCase()}
+                                  </div>
+                                  <div>
+                                    <strong className="text-slate-900 font-bold block">{u.name}</strong>
+                                    <span className="text-[10px] text-slate-400">Joined {u.createdAt}</span>
+                                  </div>
+                                </div>
+                              </td>
+                              <td className="py-3.5 px-4 font-mono text-slate-600">{u.email}</td>
+                              <td className="py-3.5 px-4 font-mono text-slate-600">{u.phone || '—'}</td>
+                              <td className="py-3.5 px-4">
+                                <span
+                                  className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border uppercase ${
+                                    u.provider === 'google'
+                                      ? 'bg-sky-50 text-sky-800 border-sky-200'
+                                      : 'bg-slate-100 text-slate-700 border-slate-200'
+                                  }`}
+                                >
+                                  {u.provider === 'google' ? 'Google OAuth' : 'Email / Password'}
+                                </span>
+                              </td>
+                              <td className="py-3.5 px-4">
+                                <span
+                                  className={`text-[10px] font-bold px-2 py-0.5 rounded-full border uppercase ${
+                                    u.role === 'admin'
+                                      ? 'bg-amber-50 text-amber-900 border-amber-200'
+                                      : 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                                  }`}
+                                >
+                                  {u.role === 'admin' ? 'Store Admin' : 'Customer'}
+                                </span>
+                              </td>
+                              <td className="py-3.5 px-4 text-right font-bold text-slate-900 tabular-nums">
+                                {u.role === 'admin'
+                                  ? 'Full Control'
+                                  : orderCount > 0
+                                  ? `₹${totalSpent.toLocaleString('en-IN')} (${orderCount} ${orderCount === 1 ? 'Order' : 'Orders'})`
+                                  : '0 Orders'}
+                              </td>
+                            </tr>
+                          );
+                        })}
                     </tbody>
                   </table>
                 </div>

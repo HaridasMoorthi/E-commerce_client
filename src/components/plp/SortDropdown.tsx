@@ -3,13 +3,13 @@ import { useECommerce } from '../../context/ECommerceContext';
 import { ArrowUpDown } from 'lucide-react';
 
 export const SortDropdown: React.FC = () => {
-  const { filters, setFilters } = useECommerce();
+  const { filters, setFilters, storeContent } = useECommerce();
 
   return (
     <div className="flex items-center gap-2 text-xs">
       <span className="text-gray-500 font-medium hidden sm:inline flex items-center gap-1">
         <ArrowUpDown className="w-3.5 h-3.5" />
-        Sort By:
+        {storeContent.plpSortLabel || 'Sort By:'}
       </span>
       <select
         value={filters.sortBy}

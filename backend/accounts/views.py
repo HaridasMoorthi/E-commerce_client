@@ -3,8 +3,10 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from django.contrib.auth import authenticate
+from django.db.models import Q, Sum
 from .models import User
 from .serializers import UserSerializer, RegisterSerializer, get_tokens_for_user
+from orders.models import Order
 
 class RegisterView(APIView):
     permission_classes = [AllowAny]
@@ -82,6 +84,11 @@ class GoogleAuthView(APIView):
             }
         )
 
+        # Update display name on existing customer accounts if previously blank
+        if not created and name and (not user.name or user.name == 'Valued Client'):
+            user.name = name
+            user.save(update_fields=['name', 'updated_at'])
+
         tokens = get_tokens_for_user(user)
         return Response({
             'message': 'Google authentication successful',
@@ -89,3 +96,36 @@ class GoogleAuthView(APIView):
             'tokens': tokens,
             'is_new_user': created
         }, status=status.HTTP_200_OK)
+
+
+class UsersListView(APIView):
+    """Strictly Admin-Only endpoint returning all registered accounts & order stats."""
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        if not (request.user.is_staff or getattr(request.user, 'role', '') == 'admin'):
+            return Response(
+                {'error': 'Admin authorization required to view client directory.'},
+                status=status.HTTP_403_FORBIDDEN
+            )
+
+        users = User.objects.all().order_by('-created_at')
+        results = []
+        for u in users:
+            user_orders = Order.objects.filter(
+                Q(user=u) | Q(customer_email__iexact=u.email)
+            ).distinct()
+            total_spend = user_orders.aggregate(total=Sum('total_amount'))['total'] or 0
+            results.append({
+                'id': str(u.id),
+                'email': u.email,
+                'name': u.name,
+                'phone': u.phone,
+                'role': u.role,
+                'is_staff': u.is_staff,
+                'created_at': u.created_at.isoformat() if u.created_at else None,
+                'orders_count': user_orders.count(),
+                'total_spend': float(total_spend),
+            })
+
+        return Response({'users': results}, status=status.HTTP_200_OK)

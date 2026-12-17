@@ -5,7 +5,7 @@ import { FilterSidebar } from '../components/plp/FilterSidebar';
 import { ProductGrid } from '../components/plp/ProductGrid';
 
 export const CatalogPage: React.FC = () => {
-  const { goBack, goHome, filters, searchQuery } = useECommerce();
+  const { goBack, goHome, filters, searchQuery, storeContent } = useECommerce();
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
@@ -17,7 +17,7 @@ export const CatalogPage: React.FC = () => {
             className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-sm bg-white hover:bg-[#121316] text-[#121316] hover:text-white border border-[#E5DFD3] hover:border-[#121316] text-xs font-semibold transition-colors cursor-pointer"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Back</span>
+            <span>{storeContent.plpBackLabel || 'Back'}</span>
           </button>
 
           <nav className="flex items-center gap-1.5 text-xs text-[#645E56]">
@@ -33,7 +33,7 @@ export const CatalogPage: React.FC = () => {
                 ? `Search: "${searchQuery}"`
                 : filters.category
                 ? filters.category
-                : 'All Menswear'}
+                : storeContent.plpAllTitle || 'All Menswear'}
             </span>
           </nav>
         </div>
@@ -42,7 +42,7 @@ export const CatalogPage: React.FC = () => {
           onClick={goHome}
           className="text-xs font-semibold text-[#9A7738] hover:text-[#121316] transition-colors cursor-pointer"
         >
-          Back to Home Page
+          {storeContent.plpReturnHomeLabel || 'Back to Home Page'}
         </button>
       </div>
 

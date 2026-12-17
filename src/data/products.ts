@@ -381,9 +381,9 @@ export const PRODUCTS: Product[] = [
     ratingCount: 204,
     isBestseller: true,
     isLuxe: true,
-    railCutout: '/images/menswear/cutouts/tuxedo-black.png',
+    railCutout: '/images/menswear/cutouts/blazer-navy.png',
     images: [
-      '/images/menswear/black-tie-tuxedo-portrait.jpg',
+      '/images/menswear/lake-como-riviera-blazer.jpg',
       '/images/menswear/camel-chesterfield-overcoat.jpg'
     ],
     colors: [

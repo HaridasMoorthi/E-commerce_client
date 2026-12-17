@@ -378,17 +378,17 @@ export const Header: React.FC = () => {
           {/* Action Icons Right Group */}
           <div className="flex items-center gap-3 sm:gap-4 flex-shrink-0 min-w-0">
 
-            {/* LIVE ORDER TRACKING TRIGGER - ONLY VISIBLE AFTER LOGIN (CLIENT OR ADMIN) */}
-            {currentUser && (
-              <button
-                onClick={() => openTracking()}
-                className="flex flex-col items-center text-[#26211D] hover:text-[#9A7738] transition-colors group cursor-pointer focus:outline-none flex-shrink-0"
-                title="Live Order Tracking"
-              >
-                <Truck className="w-[18px] h-[18px]" />
-                <span className="text-[10px] font-medium mt-0.5 whitespace-nowrap">Track</span>
-              </button>
-            )}
+            {/* ORDERS & TRACKING TRIGGER */}
+            <button
+              onClick={() => (currentUser ? openTracking() : openLogin())}
+              className="flex flex-col items-center text-[#26211D] hover:text-[#9A7738] transition-colors group cursor-pointer focus:outline-none flex-shrink-0"
+              title={currentUser ? 'Your Orders & Live Tracking' : 'Sign In to View Your Orders'}
+            >
+              <Truck className="w-[18px] h-[18px]" />
+              <span className="text-[10px] font-medium mt-0.5 whitespace-nowrap">
+                {currentUser?.role === 'admin' ? 'All Orders' : 'Orders'}
+              </span>
+            </button>
 
             {/* Account Sign In / Profile Menu */}
             <div ref={profileRef} className="relative flex-shrink-0">
@@ -451,21 +451,8 @@ export const Header: React.FC = () => {
                       className="w-full flex items-center gap-2.5 px-3 py-2 rounded-sm text-[#26211D] font-medium hover:bg-[#FAF8F4] hover:text-[#9A7738] transition-colors text-left cursor-pointer"
                     >
                       <Truck className="w-4 h-4 text-[#9A7738]" />
-                      <span>Live Order Tracking</span>
+                      <span>{currentUser.role === 'admin' ? 'All Customer Shipments' : 'Your Orders & Tracking'}</span>
                     </button>
-
-                    {currentUser.role !== 'admin' && (
-                      <button
-                        onClick={() => {
-                          setIsProfileMenuOpen(false);
-                          logout('login');
-                        }}
-                        className="w-full flex items-center gap-2.5 px-3 py-2 rounded-sm text-[#121316] font-medium hover:bg-[#FAF8F4] hover:text-[#9A7738] transition-colors text-left cursor-pointer"
-                      >
-                        <ShieldCheck className="w-4 h-4 text-[#9A7738]" />
-                        <span>Login as Admin</span>
-                      </button>
-                    )}
 
                     <div className="my-1 border-t border-[#E5DFD3]" />
 

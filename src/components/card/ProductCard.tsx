@@ -8,7 +8,7 @@ interface ProductCardProps {
 }
 
 export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
-  const { openProduct, toggleWishlist, isInWishlist, addToCart } = useECommerce();
+  const { openProduct, toggleWishlist, isInWishlist, addToCart, storeContent } = useECommerce();
   const [isHovered, setIsHovered] = useState(false);
   const isSaved = isInWishlist(product.id);
 
@@ -37,17 +37,17 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
           {product.isLuxe && (
             <span className="inline-flex items-center gap-1 bg-[#121316]/90 backdrop-blur-md text-[#D8BD82] font-cinzel font-semibold text-[9px] uppercase tracking-widest px-2.5 py-1 rounded-sm border border-[#D8BD82]/40 shadow-sm">
               <Crown className="w-2.5 h-2.5 text-[#D8BD82]" />
-              <span>ATELIER LUXE</span>
+              <span>{storeContent.plpLuxeBadgeLabel || 'ATELIER LUXE'}</span>
             </span>
           )}
           {product.isBestseller && !product.isLuxe && (
             <span className="bg-[#121316]/85 backdrop-blur-md text-white font-semibold text-[9px] uppercase tracking-wider px-2 py-0.5 rounded-sm shadow-sm">
-              BESTSELLER
+              {storeContent.plpBestsellerBadgeLabel || 'BESTSELLER'}
             </span>
           )}
           {product.isDealOfTheDay && (
             <span className="bg-[#4A121F]/90 backdrop-blur-md text-[#FAF8F4] border border-white/20 font-semibold text-[9px] uppercase tracking-wider px-2 py-0.5 rounded-sm shadow-sm">
-              PRIVATE VAULT
+              {storeContent.plpVaultBadgeLabel || 'PRIVATE VAULT'}
             </span>
           )}
         </div>
@@ -140,7 +140,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
             onClick={() => openProduct(product)}
             className="text-[10px] font-semibold uppercase tracking-wider text-[#121316] hover:text-[#9A7738] border border-[#E5DFD3] hover:border-[#9A7738] px-2 py-1 rounded-sm transition-colors cursor-pointer"
           >
-            View
+            {storeContent.plpCardViewLabel || 'View'}
           </button>
         </div>
       </div>

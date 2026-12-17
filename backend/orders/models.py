@@ -3,9 +3,11 @@ from accounts.models import User
 
 class Order(models.Model):
     STATUS_CHOICES = (
+        ('PLACED', 'Order Placed'),
         ('CONFIRMED', 'Order Placed & Verified'),
         ('PACKED', 'Quality Checked & Packed'),
         ('DISPATCHED', 'In Transit / Dispatched'),
+        ('REACHING_SOON', 'Out for Delivery / Reaching Soon'),
         ('DELIVERED', 'Delivered & Handed Over'),
     )
 

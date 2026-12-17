@@ -4,7 +4,27 @@ import { PRODUCTS } from '../data/products';
 import { COUPONS } from '../data/coupons';
 import { HERO_BANNERS, HeroBanner } from '../data/banners';
 import { BRANDS, CATEGORIES } from '../data/categories';
-import { apiGetOrders, apiCreateOrder, apiGetProfile, clearAuthTokens } from '../services/backendApi';
+import {
+  apiGetOrders,
+  apiCreateOrder,
+  apiGetProfile,
+  apiGetUsers,
+  apiUpdateOrderStatus,
+  clearAuthTokens
+} from '../services/backendApi';
+
+export interface RegisteredCustomerRecord {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
+  role: 'customer' | 'admin';
+  provider: 'email' | 'google';
+  password?: string;
+  createdAt: string;
+  ordersCount?: number;
+  totalSpend?: number;
+}
 
 export interface NavMenuItem {
   id: string;
@@ -64,6 +84,36 @@ export interface StoreContent {
   ateliersEyebrow: string;
   ateliersTitle: string;
   ateliersSubtitle: string;
+  plpBackLabel: string;
+  plpReturnHomeLabel: string;
+  plpAllTitle: string;
+  plpFilterTitle: string;
+  plpFilterResetLabel: string;
+  showFilterCategory: boolean;
+  plpCategoryFilterTitle: string;
+  showFilterBrand: boolean;
+  plpBrandFilterTitle: string;
+  showFilterPrice: boolean;
+  plpPriceFilterTitle: string;
+  plpMinPrice: number;
+  plpMaxPrice: number;
+  plpPriceStep: number;
+  showFilterDiscount: boolean;
+  plpDiscountFilterTitle: string;
+  plpDiscountTiers: number[];
+  showFilterLuxeOnly: boolean;
+  plpLuxeToggleLabel: string;
+  showPlpQuickTabs: boolean;
+  plpSortLabel: string;
+  plpLuxeBadgeLabel: string;
+  plpBestsellerBadgeLabel: string;
+  plpVaultBadgeLabel: string;
+  plpCardViewLabel: string;
+  showPlpPromoTile: boolean;
+  plpPromoBadge: string;
+  plpPromoHeadline: string;
+  plpPromoSubtext: string;
+  plpPromoCode: string;
   footerDescription: string;
   contactPhone: string;
   contactEmail: string;
@@ -127,6 +177,36 @@ export const DEFAULT_STORE_CONTENT: StoreContent = {
   ateliersEyebrow: 'HERITAGE HOUSES & SAVILE ROW',
   ateliersTitle: 'The Designer Atelier Showcase',
   ateliersSubtitle: "Direct from the legendary tailoring houses of London's Savile Row, Milan, and Biella.",
+  plpBackLabel: 'Back',
+  plpReturnHomeLabel: 'Back to Home Page',
+  plpAllTitle: 'All Menswear Collections',
+  plpFilterTitle: 'Filters',
+  plpFilterResetLabel: 'Reset',
+  showFilterCategory: true,
+  plpCategoryFilterTitle: 'Category',
+  showFilterBrand: true,
+  plpBrandFilterTitle: 'Brand',
+  showFilterPrice: true,
+  plpPriceFilterTitle: 'Max Price',
+  plpMinPrice: 1000,
+  plpMaxPrice: 50000,
+  plpPriceStep: 500,
+  showFilterDiscount: true,
+  plpDiscountFilterTitle: 'Discount',
+  plpDiscountTiers: [30, 40, 50, 60],
+  showFilterLuxeOnly: true,
+  plpLuxeToggleLabel: 'Old Money Luxe Only',
+  showPlpQuickTabs: true,
+  plpSortLabel: 'Sort By:',
+  plpLuxeBadgeLabel: 'ATELIER LUXE',
+  plpBestsellerBadgeLabel: 'BESTSELLER',
+  plpVaultBadgeLabel: 'PRIVATE VAULT',
+  plpCardViewLabel: 'View',
+  showPlpPromoTile: true,
+  plpPromoBadge: 'PRIVILEGE REWARD',
+  plpPromoHeadline: 'Enjoy Extra ₹1,000 OFF with Privilege Code LEGACY1000',
+  plpPromoSubtext: 'Valid on bespoke tailoring & luxury orders above ₹3,999. Apply coupon in bag.',
+  plpPromoCode: 'CODE: LEGACY1000',
   footerDescription: 'OLD MONEY represents quintessential sartorial elegance, timeless heritage couture, and quietly luxurious craftsmanship for discerning connoisseurs.',
   contactPhone: '+91 1800-267-4444 (Toll Free)',
   contactEmail: 'concierge@oldmoney.luxury',
@@ -194,9 +274,13 @@ interface ECommerceContextType {
   isAuthModalOpen: boolean;
   setIsAuthModalOpen: (open: boolean) => void;
   loginAsAdmin: () => void;
-  loginAsCustomer: (name: string, phone: string, email?: string) => void;
+  loginAsCustomer: (name: string, phone: string, email?: string, redirectHome?: boolean) => void;
   logout: (redirectTo?: 'home' | 'login') => void;
   customerOrders: AdminOrder[];
+  registeredUsers: RegisteredCustomerRecord[];
+  recordRegisteredUser: (user: Omit<RegisteredCustomerRecord, 'id' | 'createdAt'>) => void;
+  authenticateLocalUser: (email: string, password: string) => RegisteredCustomerRecord | null;
+  refreshAdminUsers: () => Promise<void>;
 
   // Products (Dynamic & Admin Managed)
   products: Product[];
@@ -208,6 +292,7 @@ interface ECommerceContextType {
   // Brands Management (Admin Managed)
   brands: Brand[];
   addBrand: (brand: Omit<Brand, 'id' | 'slug'>) => void;
+  updateBrand: (id: string, updates: Partial<Brand>) => void;
   deleteBrand: (id: string) => void;
 
   // Categories & Sections Management (Admin Managed)
@@ -287,7 +372,7 @@ interface ECommerceContextType {
   isOrderSuccessOpen: boolean;
   setIsOrderSuccessOpen: (open: boolean) => void;
   lastOrderDetails: any | null;
-  placeOrder: (shippingAddress: ShippingAddress, paymentMethod: string) => void;
+  placeOrder: (shippingAddress: ShippingAddress, paymentMethod: string, contactEmail?: string) => void;
 
   // Order Tracking
   isTrackingOpen: boolean;
@@ -579,7 +664,17 @@ export const ECommerceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       const savedV3 = localStorage.getItem('om_products_v3');
       if (savedV3) {
         const parsed: Product[] = JSON.parse(savedV3);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          return parsed.map((p) =>
+            p.id === 'prod-11' && p.images?.[0] === '/images/menswear/black-tie-tuxedo-portrait.jpg'
+              ? {
+                  ...p,
+                  railCutout: '/images/menswear/cutouts/blazer-navy.png',
+                  images: ['/images/menswear/lake-como-riviera-blazer.jpg', ...(p.images.slice(1))]
+                }
+              : p
+          );
+        }
       }
       const savedV2 = localStorage.getItem('om_products_v2');
       if (savedV2) {
@@ -592,7 +687,45 @@ export const ECommerceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     } catch {}
     return PRODUCTS;
   });
-  const [brands, setBrands] = useState<Brand[]>(BRANDS);
+  const [brands, setBrands] = useState<Brand[]>(() => {
+    try {
+      const saved = localStorage.getItem('om_brands_v3');
+      if (saved) {
+        const parsed: Brand[] = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch {}
+    return BRANDS;
+  });
+  const [registeredUsers, setRegisteredUsers] = useState<RegisteredCustomerRecord[]>(() => {
+    try {
+      const saved = localStorage.getItem('om_registered_users_v1');
+      if (saved) {
+        const parsed: RegisteredCustomerRecord[] = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch {}
+    return [
+      {
+        id: 'seed-admin-1',
+        name: 'Old Money Administrator',
+        email: 'admin@oldmoney.luxury',
+        phone: '+91 1800-267-4444',
+        role: 'admin',
+        provider: 'email',
+        createdAt: 'Nov 2026'
+      },
+      {
+        id: 'seed-cust-1',
+        name: 'Vikramaditya Oberoi',
+        email: 'v.oberoi@mayfair.co.in',
+        phone: '+91 98765 43210',
+        role: 'customer',
+        provider: 'email',
+        createdAt: 'Nov 22, 2026'
+      }
+    ];
+  });
   const [categories, setCategories] = useState<Category[]>(() => {
     try {
       const saved = localStorage.getItem('om_categories_v3');
@@ -632,6 +765,18 @@ export const ECommerceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       localStorage.setItem('om_categories_v3', JSON.stringify(categories));
     } catch {}
   }, [categories]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('om_brands_v3', JSON.stringify(brands));
+    } catch {}
+  }, [brands]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('om_registered_users_v1', JSON.stringify(registeredUsers));
+    } catch {}
+  }, [registeredUsers]);
 
   useEffect(() => {
     try {
@@ -684,6 +829,7 @@ export const ECommerceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const resetStorefrontContent = () => {
     setStoreContent(DEFAULT_STORE_CONTENT);
     setCategories(CATEGORIES);
+    setBrands(BRANDS);
     setBanners(HERO_BANNERS);
     setTickerText(DEFAULT_STORE_CONTENT.announcementTicker);
     try {
@@ -691,6 +837,7 @@ export const ECommerceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       localStorage.removeItem('om_store_content_v2');
       localStorage.removeItem('om_store_content');
       localStorage.removeItem('om_categories_v3');
+      localStorage.removeItem('om_brands_v3');
       localStorage.removeItem('om_banners_v3');
     } catch {}
   };
@@ -775,7 +922,7 @@ export const ECommerceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const loginAsCustomer = (name: string, phone: string = '', email?: string) => {
+  const loginAsCustomer = (name: string, phone: string = '', email?: string, redirectHome = true) => {
     const cleanPhone = phone ? phone.replace(/\D/g, '') : '';
     const cleanEmail = email ? email.trim().toLowerCase() : '';
     const resolvedName = name.trim() || 'Valued Client';
@@ -790,34 +937,94 @@ export const ECommerceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       role: 'customer'
     });
     setIsAuthModalOpen(false);
-    setCurrentView('home');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (redirectHome) {
+      setCurrentView('home');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
   };
 
+  const recordRegisteredUser = (user: Omit<RegisteredCustomerRecord, 'id' | 'createdAt'>) => {
+    const normalizedEmail = user.email.trim().toLowerCase();
+    if (!normalizedEmail) return;
+    setRegisteredUsers((prev) => {
+      const existing = prev.find((u) => u.email.trim().toLowerCase() === normalizedEmail);
+      if (existing) {
+        return prev.map((u) =>
+          u.email.trim().toLowerCase() === normalizedEmail
+            ? {
+                ...u,
+                name: user.name || u.name,
+                phone: user.phone || u.phone,
+                provider: user.provider || u.provider,
+                password: user.password || u.password
+              }
+            : u
+        );
+      }
+      return [
+        {
+          id: 'reg-' + Date.now(),
+          name: user.name,
+          email: normalizedEmail,
+          phone: user.phone || '',
+          role: 'customer',
+          provider: user.provider || 'email',
+          password: user.password,
+          createdAt: new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
+        },
+        ...prev
+      ];
+    });
+  };
+
+  const authenticateLocalUser = (email: string, password: string): RegisteredCustomerRecord | null => {
+    const cleanEmail = email.trim().toLowerCase();
+    const matched = registeredUsers.find((u) => u.email.trim().toLowerCase() === cleanEmail);
+    if (!matched) return null;
+    if (matched.password && matched.password === password) return matched;
+    return null;
+  };
+
+  const refreshAdminUsers = async () => {
+    if (currentUser?.role !== 'admin') return;
+    try {
+      const res = await apiGetUsers();
+      if (res.success && res.data?.users) {
+        setRegisteredUsers((prev) => {
+          const map = new Map<string, RegisteredCustomerRecord>();
+          prev.forEach((u) => map.set(u.email.trim().toLowerCase(), u));
+          res.data!.users.forEach((bu) => {
+            const key = bu.email.trim().toLowerCase();
+            const existing = map.get(key);
+            map.set(key, {
+              id: bu.id,
+              name: bu.name,
+              email: key,
+              phone: bu.phone || existing?.phone || '',
+              role: bu.role,
+              provider: existing?.provider || 'email',
+              password: existing?.password,
+              createdAt: bu.created_at
+                ? new Date(bu.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
+                : existing?.createdAt || 'Active',
+              ordersCount: bu.orders_count,
+              totalSpend: bu.total_spend
+            });
+          });
+          return Array.from(map.values());
+        });
+      }
+    } catch {}
+  };
+
+  // Strictly scoped like Amazon / Flipkart: each logged-in customer ONLY sees orders placed by their own account email
   const customerOrders = currentUser?.role === 'customer'
-    ? adminOrders.filter(o => {
+    ? adminOrders.filter((o) => {
         const userEmail = currentUser.email ? currentUser.email.trim().toLowerCase() : '';
+        if (!userEmail) return false;
         const orderAccountEmail = o.accountEmail ? o.accountEmail.trim().toLowerCase() : '';
         const orderEmail = o.email ? o.email.trim().toLowerCase() : '';
-
-        // Strict account email match first (just like Amazon / Flipkart account orders)
-        if (userEmail && (orderAccountEmail === userEmail || orderEmail === userEmail)) {
-          return true;
-        }
-
-        // Only match by full 10-digit verified phone if the order is not already owned by another customer account
-        const cleanUserPhone = currentUser.phone ? currentUser.phone.replace(/\D/g, '') : '';
-        const cleanOrderPhone = o.phone ? o.phone.replace(/\D/g, '') : '';
-        const hasDifferentOwner =
-          Boolean(userEmail) &&
-          ((Boolean(orderAccountEmail) && orderAccountEmail !== userEmail) ||
-            (Boolean(orderEmail) && orderEmail !== userEmail));
-
-        if (!hasDifferentOwner && cleanUserPhone.length >= 10 && cleanOrderPhone.length >= 10) {
-          return cleanOrderPhone.slice(-10) === cleanUserPhone.slice(-10);
-        }
-
-        return false;
+        return orderAccountEmail === userEmail || orderEmail === userEmail;
       })
     : [];
 
@@ -954,6 +1161,7 @@ export const ECommerceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const openCategory = (category: string, gender?: string) => {
     setFilters({
       ...initialFilters,
+      priceRange: [0, storeContent.plpMaxPrice || 50000],
       category: category,
       gender: (gender as any) || 'all'
     });
@@ -961,7 +1169,10 @@ export const ECommerceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   };
 
   const goHome = () => {
-    setFilters({ ...initialFilters });
+    setFilters({
+      ...initialFilters,
+      priceRange: [0, storeContent.plpMaxPrice || 50000]
+    });
     setSearchQuery('');
     navigateWithHistory('home');
   };
@@ -1079,6 +1290,20 @@ export const ECommerceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     setBrands((prev) => [...prev, { ...newBrand, id: 'b-' + Date.now(), slug }]);
   };
 
+  const updateBrand = (id: string, updates: Partial<Brand>) => {
+    setBrands((prev) =>
+      prev.map((b) =>
+        b.id === id
+          ? {
+              ...b,
+              ...updates,
+              slug: updates.name ? updates.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') : b.slug
+            }
+          : b
+      )
+    );
+  };
+
   const deleteBrand = (id: string) => {
     setBrands((prev) => prev.filter((b) => b.id !== id));
   };
@@ -1176,6 +1401,13 @@ export const ECommerceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           : o
       )
     );
+
+    if (currentUser?.role === 'admin') {
+      apiUpdateOrderStatus(orderId, {
+        status,
+        ...(awb ? { awb_number: awb } : {})
+      }).catch(() => {});
+    }
   };
 
   const updateOrderTracking = (orderId: string, updates: Partial<AdminOrder>) => {
@@ -1365,11 +1597,14 @@ export const ECommerceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   });
 
   const resetFilters = () => {
-    setFilters(initialFilters);
+    setFilters({
+      ...initialFilters,
+      priceRange: [0, storeContent.plpMaxPrice || 50000]
+    });
     setSearchQuery('');
   };
 
-  const placeOrder = (shippingAddress: ShippingAddress, paymentMethod: string) => {
+  const placeOrder = (shippingAddress: ShippingAddress, paymentMethod: string, contactEmail?: string) => {
     const newOrderId = 'OM-' + Math.floor(100000 + Math.random() * 900000);
     const orderData = {
       orderId: newOrderId,
@@ -1381,8 +1616,8 @@ export const ECommerceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       estimatedDelivery: '3-4 business days'
     };
 
-    // Add to admin order management list (tagged to signed-in account email)
-    const ownerEmail = currentUser?.email?.toLowerCase() || '';
+    // Add to admin order management list (tagged strictly to the signed-in account email or checkout email)
+    const ownerEmail = (currentUser?.email || contactEmail || '').trim().toLowerCase();
     const newAdminOrder: AdminOrder = {
       id: newOrderId,
       customerName: shippingAddress.fullName,
@@ -1421,7 +1656,7 @@ export const ECommerceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       order_id: newOrderId,
       customer_name: shippingAddress.fullName,
       customer_phone: shippingAddress.phone,
-      customer_email: currentUser?.email || 'client@customer.com',
+      customer_email: ownerEmail || 'client@customer.com',
       street_address: shippingAddress.addressLine,
       city: shippingAddress.city,
       pincode: shippingAddress.pincode,
@@ -1471,6 +1706,10 @@ export const ECommerceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         loginAsCustomer,
         logout,
         customerOrders,
+        registeredUsers,
+        recordRegisteredUser,
+        authenticateLocalUser,
+        refreshAdminUsers,
         products,
         addProduct,
         updateProduct,
@@ -1478,6 +1717,7 @@ export const ECommerceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         bulkApplySale,
         brands,
         addBrand,
+        updateBrand,
         deleteBrand,
         categories,
         addCategory,

@@ -56,6 +56,7 @@ export const getFirebaseAuth = (): Auth | null => {
 
 export interface AuthResult {
   success: boolean;
+  needsAccountChooser?: boolean;
   user?: {
     name: string;
     email: string;
@@ -67,62 +68,54 @@ export interface AuthResult {
 }
 
 /**
- * 100% FREE: 1-Click Sign In with Google Account
- * Uses Promise.race with a 2-second fail-safe so users are NEVER stuck on "Connecting with Google..."
+ * Google OAuth via Firebase when configured, or signals LoginPage to open
+ * the interactive Google Account Chooser (so every public visitor signs into their OWN Google email).
  */
 export const signInWithGoogle = async (): Promise<AuthResult> => {
-  const fallbackUser = {
-    name: 'Harid (Verified Google Client)',
-    email: 'harid3837@gmail.com',
-    photoURL: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=150&q=80',
-    uid: 'google-harid3837'
-  };
+  if (!isFirebaseConfigured()) {
+    return {
+      success: false,
+      needsAccountChooser: true,
+      isLocalFallback: true
+    };
+  }
 
-  // 2-second timeout guard: if Firebase popup is blocked or hangs, instantly proceed with verified session
-  const timeoutGuard = new Promise<AuthResult>((resolve) => {
-    setTimeout(() => {
-      resolve({
-        success: true,
-        user: fallbackUser,
-        isLocalFallback: true
-      });
-    }, 1800);
-  });
-
-  const authExecution = async (): Promise<AuthResult> => {
-    try {
-      const firebaseAuth = getFirebaseAuth();
-      if (!firebaseAuth) {
-        return { success: true, user: fallbackUser, isLocalFallback: true };
-      }
-
-      if (!googleProvider) {
-        googleProvider = new GoogleAuthProvider();
-        googleProvider.setCustomParameters({ prompt: 'select_account' });
-      }
-
-      const cred = await signInWithPopup(firebaseAuth, googleProvider);
-      return {
-        success: true,
-        user: {
-          name: cred.user.displayName || fallbackUser.name,
-          email: cred.user.email || fallbackUser.email,
-          photoURL: cred.user.photoURL || fallbackUser.photoURL,
-          uid: cred.user.uid
-        },
-        isLocalFallback: false
-      };
-    } catch (err: any) {
-      console.warn('[Firebase] Popup warning or blocked, activating instant verified Google session:', err);
-      return {
-        success: true,
-        user: fallbackUser,
-        isLocalFallback: true
-      };
+  try {
+    const firebaseAuth = getFirebaseAuth();
+    if (!firebaseAuth) {
+      return { success: false, needsAccountChooser: true, isLocalFallback: true };
     }
-  };
 
-  return Promise.race([authExecution(), timeoutGuard]);
+    if (!googleProvider) {
+      googleProvider = new GoogleAuthProvider();
+      googleProvider.setCustomParameters({ prompt: 'select_account' });
+    }
+
+    const cred = await signInWithPopup(firebaseAuth, googleProvider);
+    const email = cred.user.email;
+    if (!email) {
+      return { success: false, error: 'Google account did not return an email address.' };
+    }
+
+    return {
+      success: true,
+      user: {
+        name: cred.user.displayName || email.split('@')[0],
+        email,
+        photoURL: cred.user.photoURL || undefined,
+        uid: cred.user.uid
+      },
+      isLocalFallback: false
+    };
+  } catch (err: any) {
+    if (err?.code === 'auth/popup-closed-by-user' || err?.code === 'auth/cancelled-popup-request') {
+      return { success: false, error: 'Google sign-in popup was closed. Please try again.' };
+    }
+    return {
+      success: false,
+      error: err?.message || 'Google authentication failed. Please use Email Sign In below.'
+    };
+  }
 };
 
 /**

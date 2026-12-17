@@ -4,9 +4,10 @@ import { useECommerce } from '../../context/ECommerceContext';
 import { ShippingAddress } from '../../types';
 
 export const CheckoutModal: React.FC = () => {
-  const { isCheckoutOpen, setIsCheckoutOpen, cart, cartTotals, placeOrder, currentUser } = useECommerce();
+  const { isCheckoutOpen, setIsCheckoutOpen, cart, cartTotals, placeOrder, currentUser, openLogin } = useECommerce();
 
   const [step, setStep] = useState<'address' | 'payment'>('address');
+  const [customerEmail, setCustomerEmail] = useState('');
   const [address, setAddress] = useState<ShippingAddress>({
     fullName: '',
     phone: '',
@@ -32,6 +33,7 @@ export const CheckoutModal: React.FC = () => {
         phone: userDigits.length === 10 ? userDigits : prev.phone
       }));
       if (currentUser?.email) {
+        setCustomerEmail(currentUser.email);
         const handle = currentUser.email.split('@')[0];
         setUpiId((prev) => prev || `${handle}@okaxis`);
       }
@@ -59,6 +61,11 @@ export const CheckoutModal: React.FC = () => {
   };
 
   const validateAndProceedToPayment = () => {
+    if (!currentUser && (!customerEmail.trim() || !customerEmail.includes('@'))) {
+      setValidationError('Please enter your email address (or sign in) so your order stays accessible in Your Orders.');
+      return;
+    }
+
     if (!address.fullName.trim() || address.fullName.trim().length < 2) {
       setValidationError('Please enter a valid full name for the delivery order.');
       return;
@@ -90,7 +97,7 @@ export const CheckoutModal: React.FC = () => {
   };
 
   const handleCompleteOrder = () => {
-    placeOrder(address, paymentMethod.toUpperCase());
+    placeOrder(address, paymentMethod.toUpperCase(), currentUser?.email || customerEmail);
   };
 
   return (
@@ -190,6 +197,42 @@ export const CheckoutModal: React.FC = () => {
           {/* STEP 1: Address & Mandatory Phone Number */}
           {step === 'address' && (
             <div className="space-y-4">
+              {!currentUser && (
+                <div className="bg-amber-50 border border-amber-200 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="text-xs">
+                    <p className="font-bold text-slate-900">Sign in to keep this order under Your Orders</p>
+                    <p className="text-[11px] text-slate-600 mt-0.5">
+                      Log in with Google or create an account so only you can view and track this purchase.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsCheckoutOpen(false);
+                      openLogin();
+                    }}
+                    className="bg-slate-900 hover:bg-black text-white text-[11px] font-bold px-3.5 py-2 rounded-lg whitespace-nowrap cursor-pointer"
+                  >
+                    Sign In / Google
+                  </button>
+                </div>
+              )}
+
+              {!currentUser && (
+                <div>
+                  <label className="text-[11px] font-bold text-gray-700 uppercase block mb-1">
+                    Order Account Email <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    type="email"
+                    value={customerEmail}
+                    onChange={(e) => setCustomerEmail(e.target.value)}
+                    placeholder="your.email@gmail.com (for your private order history)"
+                    className="w-full bg-gray-50 hover:bg-white focus:bg-white border border-gray-300 rounded-lg px-3.5 py-2.5 text-xs font-semibold focus:outline-none focus:border-gray-900 transition-colors"
+                  />
+                </div>
+              )}
+
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="text-[11px] font-bold text-gray-700 uppercase block mb-1">

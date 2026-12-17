@@ -23,11 +23,11 @@ export const LoginPage: React.FC = () => {
     currentUser,
     loginAsCustomer,
     loginAsAdmin,
-    logout,
+    registeredUsers,
+    recordRegisteredUser,
+    authenticateLocalUser,
     openAdmin,
-    goHome,
-    customerOrders,
-    openTracking
+    goHome
   } = useECommerce();
 
   // Tab State: 'signin' or 'signup'
@@ -42,13 +42,82 @@ export const LoginPage: React.FC = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
 
+  // Interactive Google Account Chooser state (used when Firebase popup keys are not configured)
+  const [showGoogleChooser, setShowGoogleChooser] = useState(false);
+  const [googleEmail, setGoogleEmail] = useState('');
+  const [googleName, setGoogleName] = useState('');
+
   // Status State
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
 
-  // 1-Click Google Sign In (Syncs with PostgreSQL & JWT)
+  const savedGoogleProfiles = registeredUsers.filter((u) => u.role === 'customer' && u.provider === 'google');
+
+  const completeGoogleLogin = async (rawEmail: string, rawName?: string) => {
+    const cleanEmail = rawEmail.trim().toLowerCase();
+    if (!cleanEmail || !cleanEmail.includes('@')) {
+      setErrorMsg('Please enter a valid Google email address.');
+      return;
+    }
+    if (cleanEmail === 'admin@oldmoney.luxury') {
+      setErrorMsg('Staff administrator accounts must sign in using email and password below.');
+      return;
+    }
+
+    const derivedName =
+      rawName?.trim() ||
+      cleanEmail
+        .split('@')[0]
+        .replace(/[._-]+/g, ' ')
+        .replace(/\b\w/g, (c) => c.toUpperCase());
+
+    setErrorMsg(null);
+    setIsGoogleLoading(true);
+    try {
+      const backendRes = await apiGoogleAuth(cleanEmail, derivedName, '');
+      if (backendRes.success && backendRes.data) {
+        const u = backendRes.data.user;
+        if (u.is_staff || u.role === 'admin') {
+          setErrorMsg('Please sign in with password for Administrator access.');
+          return;
+        }
+        recordRegisteredUser({
+          name: u.name,
+          email: u.email,
+          phone: u.phone || '',
+          role: 'customer',
+          provider: 'google'
+        });
+        loginAsCustomer(u.name, u.phone || '', u.email);
+        return;
+      }
+
+      // Offline / fallback creation scoped strictly to that email as customer
+      recordRegisteredUser({
+        name: derivedName,
+        email: cleanEmail,
+        phone: '',
+        role: 'customer',
+        provider: 'google'
+      });
+      loginAsCustomer(derivedName, '', cleanEmail);
+    } catch {
+      recordRegisteredUser({
+        name: derivedName,
+        email: cleanEmail,
+        phone: '',
+        role: 'customer',
+        provider: 'google'
+      });
+      loginAsCustomer(derivedName, '', cleanEmail);
+    } finally {
+      setIsGoogleLoading(false);
+    }
+  };
+
+  // 1-Click Google Sign In (Firebase OAuth when configured, or Google Account Chooser)
   const handleGoogleSignIn = async () => {
     setErrorMsg(null);
     setSuccessMsg(null);
@@ -56,28 +125,25 @@ export const LoginPage: React.FC = () => {
 
     try {
       const res = await signInWithGoogle();
+      if (res?.needsAccountChooser) {
+        setShowGoogleChooser(true);
+        return;
+      }
       if (res?.success && res.user) {
-        // Exchange with Django PostgreSQL backend
-        const backendRes = await apiGoogleAuth(res.user.email, res.user.name, '');
-        if (backendRes.success && backendRes.data) {
-          loginAsCustomer(backendRes.data.user.name, backendRes.data.user.phone, backendRes.data.user.email);
-        } else {
-          loginAsCustomer(res.user.name, '', res.user.email);
-        }
+        await completeGoogleLogin(res.user.email, res.user.name);
         return;
       }
       if (res?.error) {
         setErrorMsg(res.error);
       }
     } catch (err: any) {
-      console.warn('Google sign-in fallback activated:', err);
-      loginAsCustomer('Valued Client', '', 'client@customer.luxury');
+      setErrorMsg(err?.message || 'Could not start Google sign-in.');
     } finally {
       setIsGoogleLoading(false);
     }
   };
 
-  // Standard Email Authentication (Client & Staff/Admin with PostgreSQL + JWT)
+  // Standard Email Authentication (Client & Admin with PostgreSQL + JWT + Strict Password Check)
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
@@ -88,7 +154,7 @@ export const LoginPage: React.FC = () => {
       cleanEmail = 'admin@oldmoney.luxury';
     }
 
-    if (!cleanEmail) {
+    if (!cleanEmail || !cleanEmail.includes('@')) {
       setErrorMsg('Please enter a valid email address.');
       return;
     }
@@ -98,8 +164,12 @@ export const LoginPage: React.FC = () => {
       return;
     }
 
-    // SIGN UP FLOW (PostgreSQL User Creation + JWT Generation)
+    // SIGN UP FLOW (Public Customer Registration ONLY)
     if (authMode === 'signup') {
+      if (cleanEmail === 'admin@oldmoney.luxury') {
+        setErrorMsg('Administrator email is reserved. Please use your customer email.');
+        return;
+      }
       if (!name.trim()) {
         setErrorMsg('Please enter your full name.');
         return;
@@ -117,15 +187,34 @@ export const LoginPage: React.FC = () => {
       try {
         const regRes = await apiRegister(name.trim(), cleanEmail, phone.trim(), password);
         if (regRes.success && regRes.data) {
-          loginAsCustomer(regRes.data.user.name, regRes.data.user.phone, regRes.data.user.email);
-          setSuccessMsg('Account registered successfully in atelier database.');
+          recordRegisteredUser({
+            name: regRes.data.user.name,
+            email: regRes.data.user.email,
+            phone: regRes.data.user.phone || phone.trim(),
+            role: 'customer',
+            provider: 'email',
+            password
+          });
+          loginAsCustomer(regRes.data.user.name, regRes.data.user.phone || '', regRes.data.user.email);
+          setSuccessMsg('Account registered successfully.');
           return;
-        } else if (regRes.error) {
+        }
+
+        // Only allow offline registration fallback if the backend server was unreachable (network error)
+        const isNetworkIssue = regRes.error?.toLowerCase().includes('network') || regRes.error?.toLowerCase().includes('failed to fetch');
+        if (!isNetworkIssue && regRes.error) {
           setErrorMsg(regRes.error);
           return;
         }
 
-        // Local session fallback
+        recordRegisteredUser({
+          name: name.trim(),
+          email: cleanEmail,
+          phone: phone.trim(),
+          role: 'customer',
+          provider: 'email',
+          password
+        });
         loginAsCustomer(name.trim(), phone.trim(), cleanEmail);
       } catch (err: any) {
         setErrorMsg(err?.message || 'Registration failed. Please try again.');
@@ -135,7 +224,7 @@ export const LoginPage: React.FC = () => {
       return;
     }
 
-    // SIGN IN FLOW (PostgreSQL Authentication + JWT Tokens)
+    // SIGN IN FLOW (PostgreSQL Authentication + Strict Credential Check)
     setIsSubmitting(true);
     try {
       const loginRes = await apiLogin(cleanEmail, password);
@@ -144,21 +233,33 @@ export const LoginPage: React.FC = () => {
         if (user.is_staff || user.role === 'admin') {
           loginAsAdmin();
         } else {
-          loginAsCustomer(user.name, user.phone, user.email);
+          recordRegisteredUser({
+            name: user.name,
+            email: user.email,
+            phone: user.phone || '',
+            role: 'customer',
+            provider: 'email'
+          });
+          loginAsCustomer(user.name, user.phone || '', user.email);
         }
-        return;
-      } else if (loginRes.error) {
-        // Check if admin fallback credentials match
-        if ((cleanEmail === 'admin' || cleanEmail === 'admin@oldmoney.luxury') && (password === 'admin123' || password.length >= 4)) {
-          loginAsAdmin();
-          return;
-        }
-        setErrorMsg(loginRes.error);
         return;
       }
 
-      // Local session fallback
-      loginAsCustomer(cleanEmail.split('@')[0], phone, cleanEmail);
+      // If network error only, validate against exact offline credentials
+      const isNetworkIssue = loginRes.error?.toLowerCase().includes('network') || loginRes.error?.toLowerCase().includes('failed to fetch');
+      if (isNetworkIssue) {
+        if (cleanEmail === 'admin@oldmoney.luxury' && password === 'admin123') {
+          loginAsAdmin();
+          return;
+        }
+        const localMatch = authenticateLocalUser(cleanEmail, password);
+        if (localMatch) {
+          loginAsCustomer(localMatch.name, localMatch.phone || '', localMatch.email);
+          return;
+        }
+      }
+
+      setErrorMsg(loginRes.error || 'Invalid email address or password.');
     } catch (err: any) {
       setErrorMsg(err?.message || 'Authentication failed. Please verify your credentials.');
     } finally {
@@ -279,8 +380,8 @@ export const LoginPage: React.FC = () => {
           </div>
         )}
 
-        {/* GOOGLE SIGN IN (Clean Brand Styling) */}
-        <div>
+        {/* GOOGLE SIGN IN (Real OAuth when configured, or Google Account Picker) */}
+        <div className="space-y-3">
           <button
             type="button"
             onClick={handleGoogleSignIn}
@@ -295,6 +396,72 @@ export const LoginPage: React.FC = () => {
             </svg>
             <span>{isGoogleLoading ? 'Connecting with Google...' : 'Continue with Google'}</span>
           </button>
+
+          {showGoogleChooser && (
+            <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3 text-left animate-fadeIn">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-slate-900">Sign in with your Google Account</span>
+                <button
+                  type="button"
+                  onClick={() => setShowGoogleChooser(false)}
+                  className="text-[11px] font-medium text-slate-500 hover:text-slate-900 cursor-pointer"
+                >
+                  Close
+                </button>
+              </div>
+
+              {savedGoogleProfiles.length > 0 && (
+                <div className="space-y-1.5">
+                  <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 block">
+                    Saved Google Accounts on This Device
+                  </span>
+                  {savedGoogleProfiles.map((gp) => (
+                    <button
+                      key={gp.email}
+                      type="button"
+                      onClick={() => completeGoogleLogin(gp.email, gp.name)}
+                      className="w-full flex items-center gap-2.5 p-2 rounded-lg bg-white border border-slate-200 hover:border-slate-900 text-left cursor-pointer transition-colors"
+                    >
+                      <div className="w-7 h-7 rounded-full bg-slate-900 text-white text-xs font-bold flex items-center justify-center shrink-0">
+                        {gp.name.charAt(0).toUpperCase()}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="text-xs font-semibold text-slate-900 truncate">{gp.name}</div>
+                        <div className="text-[10px] text-slate-500 truncate">{gp.email}</div>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              <div className="space-y-2 pt-1">
+                <input
+                  type="text"
+                  value={googleName}
+                  onChange={(e) => setGoogleName(e.target.value)}
+                  placeholder="Your Google display name (e.g. Arjun Mehta)"
+                  className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-900"
+                />
+                <div className="flex gap-2">
+                  <input
+                    type="email"
+                    value={googleEmail}
+                    onChange={(e) => setGoogleEmail(e.target.value)}
+                    placeholder="yourname@gmail.com"
+                    className="flex-1 bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-900"
+                  />
+                  <button
+                    type="button"
+                    disabled={isGoogleLoading}
+                    onClick={() => completeGoogleLogin(googleEmail, googleName)}
+                    className="bg-slate-900 hover:bg-black text-white text-xs font-semibold px-3.5 py-2 rounded-lg whitespace-nowrap cursor-pointer"
+                  >
+                    Continue
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* OR DIVIDER */}

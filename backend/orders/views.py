@@ -22,14 +22,12 @@ class OrderListCreateView(APIView):
             orders = Order.objects.all()
             return Response(OrderSerializer(orders, many=True).data)
 
-        # Authenticated customer: strictly return only this customer's own orders
+        # Authenticated customer: strictly return ONLY this customer's own orders (matched by user or exact account email)
         q = Q(user=user)
         if user.email:
             q |= Q(customer_email__iexact=user.email)
-        if user.phone and len(user.phone.strip()) >= 8:
-            q |= Q(customer_phone=user.phone.strip())
 
-        orders = Order.objects.filter(q)
+        orders = Order.objects.filter(q).distinct()
         return Response(OrderSerializer(orders, many=True).data)
 
     def post(self, request):
@@ -81,10 +79,34 @@ class OrderTrackingView(APIView):
         is_owner = (
             (order.user_id == user.id)
             or (bool(user.email) and order.customer_email.lower() == user.email.lower())
-            or (bool(user.phone) and len(user.phone.strip()) >= 8 and order.customer_phone == user.phone.strip())
         )
 
         if is_admin or is_owner:
             return Response(OrderSerializer(order).data, status=status.HTTP_200_OK)
 
         return Response({'error': f'No order found matching "{identifier}"'}, status=status.HTTP_404_NOT_FOUND)
+
+
+class OrderDetailUpdateView(APIView):
+    """Strictly Admin-Only endpoint to update shipment status / carrier / AWB."""
+    permission_classes = [IsAuthenticated]
+
+    def patch(self, request, identifier):
+        if not (request.user.is_staff or getattr(request.user, 'role', '') == 'admin'):
+            return Response({'error': 'Admin authorization required.'}, status=status.HTTP_403_FORBIDDEN)
+
+        order = Order.objects.filter(order_id__iexact=identifier.strip()).first()
+        if not order:
+            return Response({'error': 'Order not found.'}, status=status.HTTP_404_NOT_FOUND)
+
+        allowed_fields = ['status', 'awb_number', 'carrier']
+        updated = False
+        for field in allowed_fields:
+            if field in request.data:
+                setattr(order, field, request.data[field])
+                updated = True
+
+        if updated:
+            order.save()
+
+        return Response(OrderSerializer(order).data, status=status.HTTP_200_OK)

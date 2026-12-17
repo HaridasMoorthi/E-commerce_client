@@ -35,9 +35,7 @@ export const TrackingPage: React.FC = () => {
     openLogin,
     goHome,
     openAdmin,
-    logout,
-    loginAsCustomer,
-    loginAsAdmin
+    logout
   } = useECommerce();
 
   // Search input and currently selected order ID
@@ -360,40 +358,25 @@ export const TrackingPage: React.FC = () => {
               </p>
             </div>
 
-            {/* Direct Sign In Button */}
+            {/* Direct Sign In & Create Account CTA */}
             <div className="space-y-3 pt-2">
               <button
                 onClick={openLogin}
                 className="w-full bg-stone-900 hover:bg-black text-white text-xs font-semibold uppercase tracking-wider py-3.5 px-6 rounded-xl transition-all shadow-sm flex items-center justify-center gap-2 cursor-pointer"
               >
-                <span>Sign In with Google or Email</span>
+                <span>Sign In with Google or Create Account</span>
                 <ChevronRight className="w-4 h-4" />
               </button>
-
-              {/* 1-Click Fast Access Buttons for immediate testing */}
-              <div className="pt-4 border-t border-stone-100 space-y-2">
-                <span className="text-[11px] font-bold text-stone-400 uppercase tracking-wider block">
-                  1-Click Quick Demo Sign In
-                </span>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-                  <button
-                    onClick={() => loginAsCustomer('Harid (Verified Client)', '+91 98765 43210', 'harid3837@gmail.com')}
-                    className="p-2.5 rounded-lg border border-stone-200 hover:border-stone-900 bg-stone-50 hover:bg-stone-100 font-semibold text-stone-800 transition-all cursor-pointer flex items-center justify-center gap-1.5"
-                  >
-                    <span>Client: Harid</span>
-                  </button>
-                  <button
-                    onClick={loginAsAdmin}
-                    className="p-2.5 rounded-lg border border-stone-200 hover:border-stone-900 bg-stone-50 hover:bg-stone-100 font-semibold text-stone-800 transition-all cursor-pointer flex items-center justify-center gap-1.5"
-                  >
-                    <span>Store Admin</span>
-                  </button>
-                </div>
-              </div>
+              <button
+                onClick={goHome}
+                className="w-full bg-stone-100 hover:bg-stone-200 text-stone-800 text-xs font-semibold py-2.5 px-6 rounded-xl transition-all cursor-pointer"
+              >
+                Continue Shopping
+              </button>
             </div>
 
             <div className="pt-2 text-[11px] text-stone-400">
-              Orders and tracking waybills are isolated to verified authenticated sessions.
+              Just like Amazon &amp; Flipkart, each customer only sees orders placed on their own account. Only the Store Admin can view all atelier orders.
             </div>
           </div>
         </div>
@@ -485,19 +468,12 @@ export const TrackingPage: React.FC = () => {
                   </span>
                 </div>
                 <div className="flex items-center gap-2 pl-2 border-l border-stone-200">
-                  {currentUser.role === 'admin' ? (
+                  {currentUser.role === 'admin' && (
                     <button
                       onClick={openAdmin}
                       className="px-2.5 py-1.5 rounded-lg bg-stone-900 hover:bg-black text-white text-[11px] font-semibold transition-colors cursor-pointer"
                     >
                       Admin Studio
-                    </button>
-                  ) : (
-                    <button
-                      onClick={() => logout('login')}
-                      className="px-2.5 py-1.5 rounded-lg bg-white hover:bg-stone-100 border border-stone-300 text-stone-800 text-[11px] font-semibold transition-colors cursor-pointer"
-                    >
-                      Login as Admin
                     </button>
                   )}
                   <button

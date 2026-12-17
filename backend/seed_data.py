@@ -66,7 +66,7 @@ def seed():
                         'title': 'Egyptian Giza Cotton Spread Collar French-Cuff Dress Shirt',
                         'brand': 'Brioni Milano',
                         'price': 4499,
-                        'images': ['https://images.unsplash.com/photo-1621072156002-e2fccdc0b176?auto=format&fit=crop&w=400&q=80']
+                        'images': ['/images/menswear/white-western-dress-shirt.jpg']
                     },
                     'selectedSize': '40 (15.75)',
                     'selectedColor': 'Crisp Optic White',
@@ -77,7 +77,7 @@ def seed():
                         'title': 'High-Waisted Double-Pleated Wool Flannel Gurkha Trousers',
                         'brand': 'Ralph Lauren Purple Label',
                         'price': 6499,
-                        'images': ['https://images.unsplash.com/photo-1594938298603-c8148c4dae35?auto=format&fit=crop&w=400&q=80']
+                        'images': ['/images/menswear/ivory-gurkha-trousers.jpg']
                     },
                     'selectedSize': '32',
                     'selectedColor': 'Charcoal Melange Flannel',
