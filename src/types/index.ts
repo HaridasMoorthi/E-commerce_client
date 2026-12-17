@@ -51,6 +51,7 @@ export interface Product {
   isBestseller?: boolean;
   isNewArrival?: boolean;
   isDealOfTheDay?: boolean;
+  showInHeroRail?: boolean;
   railCutout?: string;
   images: string[];
   colors: {

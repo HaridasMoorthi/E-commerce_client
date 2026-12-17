@@ -70,19 +70,24 @@ export const MenswearRailHero: React.FC = () => {
   } = useECommerce();
 
   const mensRailProducts = useMemo(() => {
-    const hanging = products.filter(
-      (p) =>
+    const hanging = products.filter((p) => {
+      if (p.showInHeroRail === false) return false;
+      if (p.showInHeroRail === true) return true;
+      return (
         (p.gender === 'men' || p.gender === 'unisex') &&
         !p.category.toLowerCase().includes('shoe') &&
         !p.category.toLowerCase().includes('footwear')
+      );
+    });
+
+    // Newly uploaded / custom Admin garments appear right at the front of the Curved Rail
+    const customFront = hanging.filter(
+      (p) => !PRIORITY_ORDER.includes(p.id)
     );
-    const ordered: Product[] = [];
+    const ordered: Product[] = [...customFront];
     PRIORITY_ORDER.forEach((id) => {
       const found = hanging.find((p) => p.id === id);
       if (found) ordered.push(found);
-    });
-    hanging.forEach((p) => {
-      if (!ordered.some((o) => o.id === p.id)) ordered.push(p);
     });
     return ordered.length > 0 ? ordered : products;
   }, [products]);

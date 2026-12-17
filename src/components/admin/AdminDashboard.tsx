@@ -213,6 +213,7 @@ export const AdminDashboard: React.FC = () => {
   const [editProdImage, setEditProdImage] = useState('');
   const [editProdSizes, setEditProdSizes] = useState('');
   const [editProdDeal, setEditProdDeal] = useState(false);
+  const [editProdShowHeroRail, setEditProdShowHeroRail] = useState(true);
   const [productToast, setProductToast] = useState<string | null>(null);
 
   // Module 4: Add New Product Form State
@@ -228,6 +229,12 @@ export const AdminDashboard: React.FC = () => {
   );
   const [newImage, setNewImage] = useState('/images/menswear/white-western-dress-shirt.jpg');
   const [newFeaturedOffer, setNewFeaturedOffer] = useState(true);
+  const [newShowHeroRail, setNewShowHeroRail] = useState(true);
+  const [quickRailTitle, setQuickRailTitle] = useState('');
+  const [quickRailPrice, setQuickRailPrice] = useState('5499');
+  const [quickRailCategory, setQuickRailCategory] = useState('Shirts & Polos');
+  const [quickRailImage, setQuickRailImage] = useState('/images/menswear/white-western-dress-shirt.jpg');
+  const [railToast, setRailToast] = useState<string | null>(null);
   const [newNavLabel, setNewNavLabel] = useState('');
   const [newNavCatId, setNewNavCatId] = useState('c-shirts');
   const [newSubInputs, setNewSubInputs] = useState<Record<string, string>>({});
@@ -263,14 +270,35 @@ export const AdminDashboard: React.FC = () => {
     [adminOrders, selectedTrackOrderId]
   );
 
-  // Helper: Upload local device image file as Base64 data URL
+  // Helper: Upload local device image file as Base64 data URL (optimizes large >400KB files to avoid localStorage quota errors)
   const handleLocalImageUpload = (file: File | undefined, onLoaded: (dataUrl: string) => void) => {
     if (!file) return;
     const reader = new FileReader();
     reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        onLoaded(reader.result);
+      if (typeof reader.result !== 'string') return;
+      const rawUrl = reader.result;
+      if (file.size <= 400_000) {
+        onLoaded(rawUrl);
+        return;
       }
+      const img = new Image();
+      img.onload = () => {
+        const maxDim = 900;
+        const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(img.width * scale));
+        canvas.height = Math.max(1, Math.round(img.height * scale));
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          onLoaded(rawUrl);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        const mime = file.type === 'image/png' ? 'image/png' : 'image/jpeg';
+        onLoaded(canvas.toDataURL(mime, 0.85));
+      };
+      img.onerror = () => onLoaded(rawUrl);
+      img.src = rawUrl;
     };
     reader.readAsDataURL(file);
   };
@@ -338,7 +366,8 @@ export const AdminDashboard: React.FC = () => {
       mrp: mrpNum,
       discountPercentage: calcDiscount,
       isDealOfTheDay: newFeaturedOffer && calcDiscount > 0,
-      railCutout: resolveRailCutout(resolvedImg),
+      showInHeroRail: newShowHeroRail,
+      railCutout: resolveRailCutout(resolvedImg) || resolvedImg,
       images: [resolvedImg],
       sizes: newSizes.length > 0 ? newSizes : ['M', 'L', 'XL'],
       stockPerSize: stockMap,
@@ -370,6 +399,7 @@ export const AdminDashboard: React.FC = () => {
     setEditProdImage(p.images[0] || '');
     setEditProdSizes(p.sizes.join(', '));
     setEditProdDeal(Boolean(p.isDealOfTheDay));
+    setEditProdShowHeroRail(p.showInHeroRail !== false);
   };
 
   const handleSaveEditedProduct = (e: React.FormEvent) => {
@@ -383,6 +413,11 @@ export const AdminDashboard: React.FC = () => {
       .filter(Boolean);
 
     const trimmedImg = editProdImage.trim();
+    const imgChanged = Boolean(trimmedImg && trimmedImg !== editingProduct.images[0]);
+    const nextRailCutout = trimmedImg
+      ? resolveRailCutout(trimmedImg) || (imgChanged ? trimmedImg : editingProduct.railCutout || trimmedImg)
+      : editingProduct.railCutout;
+
     updateProduct(editingProduct.id, {
       title: editProdTitle.trim() || editingProduct.title,
       brand: editProdBrand.trim() || editingProduct.brand,
@@ -390,7 +425,8 @@ export const AdminDashboard: React.FC = () => {
       price: priceNum,
       mrp: mrpNum,
       isDealOfTheDay: editProdDeal,
-      railCutout: trimmedImg ? resolveRailCutout(trimmedImg) ?? editingProduct.railCutout : editingProduct.railCutout,
+      showInHeroRail: editProdShowHeroRail,
+      railCutout: nextRailCutout,
       images: trimmedImg ? [trimmedImg, ...editingProduct.images.slice(1)] : editingProduct.images,
       sizes: parsedSizes.length > 0 ? parsedSizes : editingProduct.sizes
     });
@@ -2240,16 +2276,27 @@ export const AdminDashboard: React.FC = () => {
                             />
                           </div>
                         </div>
-                        <div className="flex items-center justify-between text-[11px]">
-                          <label className="inline-flex items-center gap-2 cursor-pointer font-medium text-slate-700">
-                            <input
-                              type="checkbox"
-                              checked={editProdDeal}
-                              onChange={(e) => setEditProdDeal(e.target.checked)}
-                              className="rounded border-slate-300"
-                            />
-                            Feature in Private Vault Offer Section
-                          </label>
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                          <div className="flex flex-wrap items-center gap-4">
+                            <label className="inline-flex items-center gap-2 cursor-pointer font-medium text-slate-700">
+                              <input
+                                type="checkbox"
+                                checked={editProdDeal}
+                                onChange={(e) => setEditProdDeal(e.target.checked)}
+                                className="rounded border-slate-300"
+                              />
+                              Feature in Curated Grid
+                            </label>
+                            <label className="inline-flex items-center gap-2 cursor-pointer font-medium text-slate-700">
+                              <input
+                                type="checkbox"
+                                checked={editProdShowHeroRail}
+                                onChange={(e) => setEditProdShowHeroRail(e.target.checked)}
+                                className="rounded border-slate-300"
+                              />
+                              Show on Home Hero Curved Rail
+                            </label>
+                          </div>
                           <span className="font-semibold text-emerald-700 tabular-nums">
                             {Number(editProdMrp) > Number(editProdPrice)
                               ? `${Math.round(((Number(editProdMrp) - Number(editProdPrice)) / Number(editProdMrp)) * 100)}% OFF`
@@ -2665,15 +2712,26 @@ export const AdminDashboard: React.FC = () => {
                             />
                           </div>
                         </div>
-                        <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
-                          <input
-                            type="checkbox"
-                            checked={newFeaturedOffer}
-                            onChange={(e) => setNewFeaturedOffer(e.target.checked)}
-                            className="rounded border-slate-300"
-                          />
-                          Display inside homepage Private Vault Offers carousel
-                        </label>
+                        <div className="flex flex-wrap items-center gap-4">
+                          <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={newFeaturedOffer}
+                              onChange={(e) => setNewFeaturedOffer(e.target.checked)}
+                              className="rounded border-slate-300"
+                            />
+                            Display inside homepage Featured Menswear Grid
+                          </label>
+                          <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={newShowHeroRail}
+                              onChange={(e) => setNewShowHeroRail(e.target.checked)}
+                              className="rounded border-slate-300"
+                            />
+                            Hang immediately on Home Hero Curved Rail
+                          </label>
+                        </div>
                       </div>
 
                       {/* Sizes Selector */}
@@ -2923,6 +2981,206 @@ export const AdminDashboard: React.FC = () => {
                       className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-900"
                     />
                   </div>
+                </div>
+              </div>
+
+              {/* Section 2: Upload & Manage Every Garment Photo Hanging on the Hero Curved Rail */}
+              <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4 text-xs">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                  <div>
+                    <h3 className="text-sm font-semibold text-slate-900">
+                      Hanging Garment Photos on Hero Curved Rail
+                    </h3>
+                    <p className="text-[11px] text-slate-500">
+                      Upload a custom garment image below to hang it on the Hero Curved Rail, or click &quot;Upload Photo&quot; on any existing hanger to replace its picture immediately.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={goHome}
+                    className="text-xs font-semibold text-slate-900 underline cursor-pointer whitespace-nowrap"
+                  >
+                    Preview on Home Page &rarr;
+                  </button>
+                </div>
+
+                {railToast && (
+                  <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg text-xs text-emerald-800 font-medium flex items-center gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                    <span>{railToast}</span>
+                  </div>
+                )}
+
+                {/* Quick Add & Upload Garment Directly to Front of Hero Rail */}
+                <div className="p-4 rounded-xl bg-[#FAF8F4] border border-[#E5DFD3] space-y-3">
+                  <span className="font-semibold text-slate-900 block">
+                    + Upload New Garment Directly to Hero Curved Rail
+                  </span>
+                  <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center">
+                    <div className="sm:col-span-4">
+                      <input
+                        type="text"
+                        value={quickRailTitle}
+                        onChange={(e) => setQuickRailTitle(e.target.value)}
+                        placeholder="Garment Name (e.g. Silk Tailored Shirt)"
+                        className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-900"
+                      />
+                    </div>
+                    <div className="sm:col-span-2">
+                      <input
+                        type="number"
+                        value={quickRailPrice}
+                        onChange={(e) => setQuickRailPrice(e.target.value)}
+                        placeholder="Price ₹"
+                        className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs font-semibold text-slate-900"
+                      />
+                    </div>
+                    <div className="sm:col-span-3">
+                      <select
+                        value={quickRailCategory}
+                        onChange={(e) => setQuickRailCategory(e.target.value)}
+                        className="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-2 text-xs cursor-pointer"
+                      >
+                        {categories.map((c) => (
+                          <option key={c.id} value={c.name}>{c.name}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="sm:col-span-3 flex items-center gap-2">
+                      <label className="flex-1 bg-white hover:bg-slate-50 border border-slate-300 px-3 py-2 rounded-lg text-xs font-semibold text-slate-800 cursor-pointer inline-flex items-center justify-center gap-1.5">
+                        <Upload className="w-3.5 h-3.5" />
+                        <span>Upload Photo</span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={(e) => handleLocalImageUpload(e.target.files?.[0], setQuickRailImage)}
+                        />
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const title = quickRailTitle.trim();
+                          if (!title) return;
+                          const priceNum = Math.max(1, Number(quickRailPrice) || 5499);
+                          const mrpNum = Math.round(priceNum * 1.4);
+                          addProduct({
+                            title,
+                            brand: brands[0]?.name || 'Old Money Atelier',
+                            brandId: brands[0]?.id || 'b1',
+                            gender: 'men',
+                            category: quickRailCategory,
+                            subCategory: 'Atelier Edit',
+                            mrp: mrpNum,
+                            price: priceNum,
+                            discountPercentage: Math.round(((mrpNum - priceNum) / mrpNum) * 100),
+                            isLuxe: true,
+                            isNewArrival: true,
+                            showInHeroRail: true,
+                            railCutout: resolveRailCutout(quickRailImage) || quickRailImage,
+                            images: [quickRailImage],
+                            sizes: ['38', '40', '42', '44'],
+                            stockPerSize: { '38': 6, '40': 10, '42': 8, '44': 5 },
+                            colors: [{ name: 'Signature', hex: '#121316', imageIndex: 0 }],
+                            description: `${title} — curated directly onto the Old Money Hero Curved Rail.`,
+                            fabricCare: ['Specialist Dry Clean'],
+                            specifications: { Department: quickRailCategory },
+                            tags: ['Hero Rail', quickRailCategory]
+                          });
+                          setQuickRailTitle('');
+                          setRailToast(`Added "${title}" cleanly to the front of the Hero Curved Rail & Catalog!`);
+                          setTimeout(() => setRailToast(null), 4000);
+                        }}
+                        className="bg-slate-900 hover:bg-black text-white px-3.5 py-2 rounded-lg font-semibold cursor-pointer whitespace-nowrap"
+                      >
+                        + Add to Rail
+                      </button>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-3 pt-1">
+                    <div className="w-10 h-12 rounded bg-white border border-slate-200 overflow-hidden shrink-0">
+                      <img src={quickRailImage} alt="Upload Preview" className="w-full h-full object-contain p-0.5" />
+                    </div>
+                    <input
+                      type="text"
+                      value={quickRailImage}
+                      onChange={(e) => setQuickRailImage(e.target.value)}
+                      placeholder="Selected image path or uploaded Data URL..."
+                      className="flex-1 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-[11px] font-mono text-slate-600"
+                    />
+                  </div>
+                </div>
+
+                {/* Live Hangers List */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  {products.map((p) => {
+                    const currentRailImg = p.railCutout || p.images[0];
+                    const isVisibleOnRail = p.showInHeroRail ?? (!p.category.toLowerCase().includes('shoe') && !p.category.toLowerCase().includes('footwear'));
+                    return (
+                      <div
+                        key={p.id}
+                        className={`p-3 rounded-xl border flex gap-3 items-start ${
+                          isVisibleOnRail ? 'bg-white border-slate-200' : 'bg-slate-50/70 border-slate-200/70 opacity-75'
+                        }`}
+                      >
+                        <div className="w-16 h-20 rounded-lg bg-[#FAF7F2] border border-[#E5DFD3] overflow-hidden shrink-0 flex items-center justify-center">
+                          <img
+                            src={currentRailImg}
+                            alt={p.title}
+                            className="w-full h-full object-contain p-1"
+                          />
+                        </div>
+                        <div className="flex-1 min-w-0 space-y-1.5">
+                          <div className="flex items-start justify-between gap-2">
+                            <span className="font-semibold text-slate-900 line-clamp-1">{p.title}</span>
+                            <span className="font-mono font-bold text-slate-800 shrink-0">
+                              ₹{p.price.toLocaleString('en-IN')}
+                            </span>
+                          </div>
+                          <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                            <label className="inline-flex items-center gap-1.5 font-medium text-slate-700 cursor-pointer">
+                              <input
+                                type="checkbox"
+                                checked={isVisibleOnRail}
+                                onChange={(e) => updateProduct(p.id, { showInHeroRail: e.target.checked })}
+                                className="rounded border-slate-300"
+                              />
+                              Show on Hero Rail
+                            </label>
+                          </div>
+                          <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                            <label className="bg-slate-900 hover:bg-black text-white px-2.5 py-1 rounded text-[11px] font-medium cursor-pointer inline-flex items-center gap-1">
+                              <Upload className="w-3 h-3 text-sky-400" />
+                              <span>Upload Photo</span>
+                              <input
+                                type="file"
+                                accept="image/*"
+                                className="hidden"
+                                onChange={(e) =>
+                                  handleLocalImageUpload(e.target.files?.[0], (dataUrl) => {
+                                    updateProduct(p.id, {
+                                      railCutout: dataUrl,
+                                      images: [dataUrl, ...p.images.slice(1)],
+                                      showInHeroRail: true
+                                    });
+                                    setRailToast(`Updated image for "${p.title}" across Hero Rail & Catalog.`);
+                                    setTimeout(() => setRailToast(null), 3500);
+                                  })
+                                }
+                              />
+                            </label>
+                            <button
+                              type="button"
+                              onClick={() => openEditProductModal(p)}
+                              className="bg-slate-100 hover:bg-slate-200 text-slate-800 px-2.5 py-1 rounded text-[11px] font-medium cursor-pointer"
+                            >
+                              Edit Details
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             </div>
