@@ -1,25 +1,42 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { X, MapPin, CreditCard, Smartphone, ShieldCheck, AlertCircle, ShoppingBag, Check } from 'lucide-react';
 import { useECommerce } from '../../context/ECommerceContext';
 import { ShippingAddress } from '../../types';
 
 export const CheckoutModal: React.FC = () => {
-  const { isCheckoutOpen, setIsCheckoutOpen, cart, cartTotals, placeOrder } = useECommerce();
+  const { isCheckoutOpen, setIsCheckoutOpen, cart, cartTotals, placeOrder, currentUser } = useECommerce();
 
   const [step, setStep] = useState<'address' | 'payment'>('address');
   const [address, setAddress] = useState<ShippingAddress>({
-    fullName: 'Vikramaditya Oberoi',
-    phone: '9876543210',
-    pincode: '110001',
-    addressLine: 'A-42, Connaught Place, Block B',
-    city: 'New Delhi',
-    state: 'Delhi',
+    fullName: '',
+    phone: '',
+    pincode: '',
+    addressLine: '',
+    city: '',
+    state: '',
     addressType: 'HOME'
   });
 
   const [paymentMethod, setPaymentMethod] = useState<'upi' | 'card' | 'cod'>('upi');
-  const [upiId, setUpiId] = useState('vikram@okhdfcbank');
+  const [upiId, setUpiId] = useState('');
   const [validationError, setValidationError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (isCheckoutOpen) {
+      setStep('address');
+      setValidationError(null);
+      const userDigits = currentUser?.phone ? currentUser.phone.replace(/\D/g, '').slice(-10) : '';
+      setAddress((prev) => ({
+        ...prev,
+        fullName: currentUser?.role === 'customer' ? currentUser.name : prev.fullName,
+        phone: userDigits.length === 10 ? userDigits : prev.phone
+      }));
+      if (currentUser?.email) {
+        const handle = currentUser.email.split('@')[0];
+        setUpiId((prev) => prev || `${handle}@okaxis`);
+      }
+    }
+  }, [isCheckoutOpen, currentUser]);
 
   if (!isCheckoutOpen) return null;
 

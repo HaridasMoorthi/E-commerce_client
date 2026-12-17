@@ -114,6 +114,7 @@ export interface AdminOrder {
   customerName: string;
   phone: string;
   email?: string;
+  accountEmail?: string;
   address: string;
   city: string;
   pincode?: string;
@@ -700,17 +701,13 @@ export const ECommerceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   const loginAsCustomer = (name: string, phone: string = '', email?: string) => {
     const cleanPhone = phone ? phone.replace(/\D/g, '') : '';
-    // If name or phone is not provided, try to find existing orders with this phone or email
-    const existingOrder = adminOrders.find(o => 
-      (cleanPhone && o.phone.replace(/\D/g, '').includes(cleanPhone)) ||
-      (email && o.email && o.email.toLowerCase() === email.toLowerCase())
-    );
-    const resolvedName = name || existingOrder?.customerName || 'Valued Client';
-    const resolvedEmail = email || existingOrder?.email || `client.${cleanPhone || 'guest'}@customer.luxury`;
-    const resolvedPhone = phone || existingOrder?.phone || '+91 98765 43210';
+    const cleanEmail = email ? email.trim().toLowerCase() : '';
+    const resolvedName = name.trim() || 'Valued Client';
+    const resolvedEmail = cleanEmail || (cleanPhone ? `client.${cleanPhone}@customer.luxury` : '');
+    const resolvedPhone = phone ? phone.trim() : '';
 
     setCurrentUser({
-      id: 'usr-cust-' + (cleanPhone || (email ? email.replace(/\W/g, '') : Date.now())),
+      id: 'usr-cust-' + (cleanEmail ? cleanEmail.replace(/\W/g, '') : cleanPhone || Date.now()),
       name: resolvedName,
       phone: resolvedPhone,
       email: resolvedEmail,
@@ -723,18 +720,36 @@ export const ECommerceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   const customerOrders = currentUser?.role === 'customer'
     ? adminOrders.filter(o => {
+        const userEmail = currentUser.email ? currentUser.email.trim().toLowerCase() : '';
+        const orderAccountEmail = o.accountEmail ? o.accountEmail.trim().toLowerCase() : '';
+        const orderEmail = o.email ? o.email.trim().toLowerCase() : '';
+
+        // Strict account email match first (just like Amazon / Flipkart account orders)
+        if (userEmail && (orderAccountEmail === userEmail || orderEmail === userEmail)) {
+          return true;
+        }
+
+        // Only match by full 10-digit verified phone if the order is not already owned by another customer account
         const cleanUserPhone = currentUser.phone ? currentUser.phone.replace(/\D/g, '') : '';
         const cleanOrderPhone = o.phone ? o.phone.replace(/\D/g, '') : '';
-        const matchPhone = cleanUserPhone.length >= 6 && cleanOrderPhone.includes(cleanUserPhone);
-        const matchEmail = currentUser.email && o.email && currentUser.email.toLowerCase() === o.email.toLowerCase();
-        const matchName = currentUser.name && o.customerName && currentUser.name.toLowerCase() === o.customerName.toLowerCase();
-        return matchPhone || matchEmail || matchName;
+        const hasDifferentOwner =
+          Boolean(userEmail) &&
+          ((Boolean(orderAccountEmail) && orderAccountEmail !== userEmail) ||
+            (Boolean(orderEmail) && orderEmail !== userEmail));
+
+        if (!hasDifferentOwner && cleanUserPhone.length >= 10 && cleanOrderPhone.length >= 10) {
+          return cleanOrderPhone.slice(-10) === cleanUserPhone.slice(-10);
+        }
+
+        return false;
       })
     : [];
 
   const logout = (redirectTo: 'home' | 'login' = 'home') => {
     clearAuthTokens();
     setCurrentUser(null);
+    setLastOrderDetails(null);
+    setActiveTrackingId('');
     if (redirectTo === 'login') {
       setCurrentView('login');
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -744,9 +759,8 @@ export const ECommerceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     }
   };
 
-  // Sync with Django + PostgreSQL on Mount
+  // Sync authenticated profile from PostgreSQL on Mount
   useEffect(() => {
-    // 1. Restore authenticated session from PostgreSQL via JWT
     const token = localStorage.getItem('om_access_token');
     if (token) {
       apiGetProfile().then((res) => {
@@ -762,15 +776,23 @@ export const ECommerceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         }
       }).catch(err => console.warn('PostgreSQL JWT profile sync notice:', err));
     }
+  }, []);
 
-    // 2. Load orders persisted in PostgreSQL
-    apiGetOrders().then((res) => {
+  // Load persisted orders from PostgreSQL for the signed-in Admin or Customer
+  useEffect(() => {
+    if (!currentUser) return;
+    const isAdminUser = currentUser.role === 'admin';
+    apiGetOrders(
+      isAdminUser ? undefined : currentUser.email,
+      isAdminUser ? undefined : currentUser.phone
+    ).then((res) => {
       if (res.success && res.data && res.data.length > 0) {
         const postgresOrders: AdminOrder[] = res.data.map((o) => ({
           id: o.order_id,
           customerName: o.customer_name,
           phone: o.customer_phone,
           email: o.customer_email,
+          accountEmail: o.customer_email || currentUser.email,
           address: o.street_address,
           city: o.city,
           pincode: o.pincode,
@@ -781,7 +803,7 @@ export const ECommerceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           status: o.status,
           awbNumber: o.awb_number,
           carrier: o.carrier,
-          date: 'Nov 22',
+          date: 'Recent',
           originCity: 'Mumbai Atelier',
           currentLocation: o.status === 'DELIVERED' ? o.city : o.status === 'DISPATCHED' ? `In Transit to ${o.city}` : 'Mumbai Atelier',
           etaText: o.status === 'DELIVERED' ? 'Delivered & Signed' : '2–3 Business Days',
@@ -791,11 +813,11 @@ export const ECommerceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         setAdminOrders((prev) => {
           const existingIds = new Set(prev.map(p => p.id));
           const newOrders = postgresOrders.filter(po => !existingIds.has(po.id));
-          return [...newOrders, ...prev];
+          return newOrders.length > 0 ? [...newOrders, ...prev] : prev;
         });
       }
     }).catch(err => console.warn('PostgreSQL orders sync notice:', err));
-  }, []);
+  }, [currentUser?.id, currentUser?.role, currentUser?.email]);
 
   useEffect(() => {
     try {
@@ -1235,12 +1257,14 @@ export const ECommerceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       estimatedDelivery: '3-4 business days'
     };
 
-    // Add to admin order management list
+    // Add to admin order management list (tagged to signed-in account email)
+    const ownerEmail = currentUser?.email?.toLowerCase() || '';
     const newAdminOrder: AdminOrder = {
       id: newOrderId,
       customerName: shippingAddress.fullName,
       phone: shippingAddress.phone,
-      email: currentUser?.email || 'client@customer.com',
+      email: ownerEmail || 'guest@oldmoney.luxury',
+      accountEmail: ownerEmail,
       address: shippingAddress.addressLine,
       city: shippingAddress.city,
       pincode: shippingAddress.pincode,

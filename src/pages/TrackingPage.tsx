@@ -29,7 +29,6 @@ import { apiTrackOrder } from '../services/backendApi';
 export const TrackingPage: React.FC = () => {
   const {
     activeTrackingId,
-    lastOrderDetails,
     adminOrders,
     currentUser,
     customerOrders,
@@ -46,66 +45,26 @@ export const TrackingPage: React.FC = () => {
   const [selectedOrderId, setSelectedOrderId] = useState<string>('');
   const [copiedAWB, setCopiedAWB] = useState<boolean>(false);
   const [remoteOrder, setRemoteOrder] = useState<AdminOrder | null>(null);
-  const [activeTab, setActiveTab] = useState<'all' | 'mine'>('all');
 
-  // Compute available orders list
+  const isAdminView = currentUser?.role === 'admin';
+
+  // Compute available orders strictly scoped to Admin (all) or signed-in Customer (own orders ONLY)
   const availableOrders = useMemo(() => {
-    // If last order details exist, synthesize it as an order
-    const synthesizedLastOrder: AdminOrder | null = lastOrderDetails ? {
-      id: lastOrderDetails.orderId,
-      customerName: lastOrderDetails.address.fullName,
-      phone: lastOrderDetails.address.phone,
-      email: lastOrderDetails.address.email || 'customer@oldmoney.luxury',
-      address: lastOrderDetails.address.street,
-      city: lastOrderDetails.address.city,
-      pincode: lastOrderDetails.address.pincode,
-      itemsCount: lastOrderDetails.items.length,
-      items: lastOrderDetails.items.map((i: any) => ({
-        product: i.product,
-        selectedSize: i.selectedSize,
-        selectedColor: i.selectedColor,
-        quantity: i.quantity
-      })),
-      totalAmount: lastOrderDetails.totalPaid,
-      paymentMode: lastOrderDetails.paymentMethod,
-      status: 'CONFIRMED',
-      awbNumber: 'OM-948210384',
-      carrier: 'Blue Dart Priority Air Express',
-      date: 'Today'
-    } : null;
-
-    let baseList = [...adminOrders];
-    if (synthesizedLastOrder && !baseList.some(o => o.id === synthesizedLastOrder.id)) {
-      baseList = [synthesizedLastOrder, ...baseList];
+    if (!currentUser) return [];
+    if (isAdminView) {
+      return adminOrders;
     }
+    // Customer view (like Amazon / Flipkart): strictly show ONLY orders belonging to this customer!
+    return customerOrders;
+  }, [currentUser, isAdminView, adminOrders, customerOrders]);
 
-    if (currentUser?.role === 'customer' && customerOrders.length > 0) {
-      customerOrders.forEach(co => {
-        if (!baseList.some(o => o.id === co.id)) {
-          baseList.push(co);
-        }
-      });
-    }
-
-    return baseList;
-  }, [adminOrders, lastOrderDetails, customerOrders, currentUser]);
-
-  // Filter orders by search query
+  // Filter orders by search query (within this user's own orders, or all for admin)
   const filteredOrders = useMemo(() => {
-    let list = availableOrders;
-    if (currentUser?.role === 'customer' && activeTab === 'mine' && customerOrders.length > 0) {
-      list = list.filter(o =>
-        customerOrders.some(co => co.id === o.id) ||
-        (currentUser.email && o.email?.toLowerCase() === currentUser.email.toLowerCase()) ||
-        (currentUser.phone && o.phone.includes(currentUser.phone))
-      );
-    }
-
     const q = searchQuery.trim().toLowerCase();
-    if (!q) return list;
+    if (!q) return availableOrders;
 
     const digitsOnly = q.replace(/\D/g, '');
-    return list.filter(o => {
+    return availableOrders.filter(o => {
       const matchId = o.id.toLowerCase().includes(q);
       const matchName = o.customerName.toLowerCase().includes(q);
       const matchCity = o.city.toLowerCase().includes(q);
@@ -113,20 +72,26 @@ export const TrackingPage: React.FC = () => {
       const matchPhone = digitsOnly.length >= 4 && o.phone.replace(/\D/g, '').includes(digitsOnly);
       return matchId || matchName || matchCity || matchAWB || matchPhone;
     });
-  }, [availableOrders, searchQuery, activeTab, currentUser, customerOrders]);
+  }, [availableOrders, searchQuery]);
 
-  // Set default selection
+  // Keep selectedOrderId strictly synchronized inside this customer's (or admin's) own orders
   useEffect(() => {
-    if (activeTrackingId) {
+    if (activeTrackingId && availableOrders.some(o => o.id.toLowerCase() === activeTrackingId.toLowerCase())) {
       setSelectedOrderId(activeTrackingId);
-    } else if (!selectedOrderId && filteredOrders.length > 0) {
-      setSelectedOrderId(filteredOrders[0].id);
+      return;
     }
-  }, [activeTrackingId, filteredOrders, selectedOrderId]);
+    if (
+      selectedOrderId &&
+      availableOrders.some(o => o.id.toLowerCase() === selectedOrderId.toLowerCase())
+    ) {
+      return;
+    }
+    setSelectedOrderId(filteredOrders[0]?.id || '');
+  }, [activeTrackingId, availableOrders, filteredOrders, selectedOrderId]);
 
-  // Query remote PostgreSQL backend if order isn't in local list
+  // Query remote PostgreSQL backend ONLY when Admin is inspecting an archived ID or owner matches
   useEffect(() => {
-    if (selectedOrderId) {
+    if (selectedOrderId && isAdminView) {
       const localFound = availableOrders.find(o => o.id.toLowerCase() === selectedOrderId.toLowerCase());
       if (!localFound) {
         apiTrackOrder(selectedOrderId.trim())
@@ -157,15 +122,21 @@ export const TrackingPage: React.FC = () => {
       } else {
         setRemoteOrder(null);
       }
+    } else {
+      setRemoteOrder(null);
     }
-  }, [selectedOrderId, availableOrders]);
+  }, [selectedOrderId, availableOrders, isAdminView]);
 
-  // Active matched order
+  // Active matched order (strictly from this user's own order list)
   const activeOrder: AdminOrder | null = useMemo(() => {
+    if (filteredOrders.length === 0 && !isAdminView) return null;
     if (!selectedOrderId) return filteredOrders[0] || null;
     const local = availableOrders.find(o => o.id.toLowerCase() === selectedOrderId.toLowerCase());
-    return local || remoteOrder || filteredOrders[0] || null;
-  }, [selectedOrderId, availableOrders, remoteOrder, filteredOrders]);
+    if (isAdminView) {
+      return local || remoteOrder || filteredOrders[0] || null;
+    }
+    return local || filteredOrders[0] || null;
+  }, [selectedOrderId, availableOrders, remoteOrder, filteredOrders, isAdminView]);
 
   const handleCopyAWB = (awb: string) => {
     navigator.clipboard.writeText(awb);
@@ -485,10 +456,12 @@ export const TrackingPage: React.FC = () => {
                 </span>
               </div>
               <h1 className="font-serif text-2xl sm:text-3xl lg:text-4xl font-normal text-stone-900 tracking-tight">
-                Live Shipment Tracking
+                {isAdminView ? 'All Atelier Shipment Tracking' : 'My Orders & Live Tracking'}
               </h1>
               <p className="text-xs sm:text-sm text-stone-600 mt-1.5 max-w-2xl leading-relaxed">
-                Monitor real-time air waybill dispatch, milestone inspection stages, and direct carrier handover for all your curated Old Money bespoke suits, dinner tuxedos, and tailored menswear.
+                {isAdminView
+                  ? 'Admin Logistics Console: monitor all client shipments, update delivery checkpoints, and inspect live courier routes.'
+                  : 'Track your personal purchases, live courier route map, and delivery milestones for orders placed on your account.'}
               </p>
             </div>
 
@@ -564,10 +537,10 @@ export const TrackingPage: React.FC = () => {
               <div className="flex items-center justify-between border-b border-stone-100 pb-3">
                 <div>
                   <h2 className="font-serif text-lg text-stone-900 font-normal">
-                    Atelier Deliveries
+                    {isAdminView ? 'All Atelier Deliveries' : 'Your Orders'}
                   </h2>
                   <p className="text-[11px] text-stone-500">
-                    Select any order to track separately
+                    {isAdminView ? 'Select any client order to inspect' : 'Only your personal orders appear here'}
                   </p>
                 </div>
                 <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-stone-100 text-stone-700 border border-stone-200">
@@ -582,39 +555,43 @@ export const TrackingPage: React.FC = () => {
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search Order ID, recipient, or city..."
+                  placeholder={isAdminView ? 'Search Order ID, recipient, or city...' : 'Search your Order ID or AWB...'}
                   className="w-full bg-stone-50 border border-stone-200 focus:bg-white focus:border-stone-900 rounded-xl pl-9 pr-3.5 py-2.5 text-xs font-medium text-stone-800 placeholder-stone-400 focus:outline-none transition-colors"
                 />
               </div>
 
-              {/* Client / All Tabs (if logged in as customer or admin) */}
-              {currentUser?.role === 'customer' && customerOrders.length > 0 && (
-                <div className="flex rounded-lg bg-stone-100 p-0.5 text-xs font-semibold">
-                  <button
-                    onClick={() => setActiveTab('mine')}
-                    className={`flex-1 py-1.5 rounded-md transition-all cursor-pointer ${
-                      activeTab === 'mine' ? 'bg-white text-stone-900 shadow-xs' : 'text-stone-500 hover:text-stone-900'
-                    }`}
-                  >
-                    My Orders ({customerOrders.length})
-                  </button>
-                  <button
-                    onClick={() => setActiveTab('all')}
-                    className={`flex-1 py-1.5 rounded-md transition-all cursor-pointer ${
-                      activeTab === 'all' ? 'bg-white text-stone-900 shadow-xs' : 'text-stone-500 hover:text-stone-900'
-                    }`}
-                  >
-                    All Atelier ({availableOrders.length})
-                  </button>
-                </div>
-              )}
-
               {/* ORDER SELECTION LIST */}
               <div className="space-y-3 max-h-[620px] overflow-y-auto pr-1">
                 {filteredOrders.length === 0 ? (
-                  <div className="text-center py-8 text-stone-400 text-xs space-y-1">
-                    <p className="font-semibold text-stone-600">No matching orders found</p>
-                    <p>Try searching with another Order ID or clear the search.</p>
+                  <div className="text-center py-8 text-stone-500 text-xs space-y-3">
+                    <ShoppingBag className="w-8 h-8 text-stone-300 mx-auto" />
+                    <div className="space-y-1">
+                      <p className="font-semibold text-stone-800">
+                        {searchQuery.trim()
+                          ? 'No matching orders in your account'
+                          : "You haven't placed any orders yet"}
+                      </p>
+                      <p className="text-[11px] text-stone-500">
+                        {searchQuery.trim()
+                          ? 'Clear the search filter to see all your orders.'
+                          : 'When you purchase a shirt, suit, trouser, or loafer, only your own orders will appear here.'}
+                      </p>
+                    </div>
+                    {searchQuery.trim() ? (
+                      <button
+                        onClick={() => setSearchQuery('')}
+                        className="px-4 py-2 rounded-lg bg-stone-900 text-white text-xs font-semibold cursor-pointer"
+                      >
+                        Clear Search
+                      </button>
+                    ) : (
+                      <button
+                        onClick={goHome}
+                        className="px-4 py-2 rounded-lg bg-stone-900 hover:bg-black text-white text-xs font-semibold cursor-pointer"
+                      >
+                        Explore Menswear &rarr;
+                      </button>
+                    )}
                   </div>
                 ) : (
                   filteredOrders.map((order) => {
@@ -1151,7 +1128,7 @@ export const TrackingPage: React.FC = () => {
                           <div className="flex-1 min-w-0 space-y-1">
                             <div className="flex items-center gap-2">
                               <span className="text-[10px] font-bold uppercase tracking-wider text-amber-800">
-                                {item.product?.brand || 'RSVP ATELIER'}
+                                {item.product?.brand || 'OLD MONEY ATELIER'}
                               </span>
                               <span className={`text-[9px] font-bold px-2 py-0.5 rounded border uppercase tracking-wider ${badge.color}`}>
                                 {badge.label}
@@ -1159,13 +1136,13 @@ export const TrackingPage: React.FC = () => {
                             </div>
 
                             <h4 className="font-semibold text-sm text-stone-900 truncate">
-                              {item.product?.title || 'The Ascot Mulberry Silk Bias-Cut Champagne Slip Dress'}
+                              {item.product?.title || 'Bespoke Menswear Garment'}
                             </h4>
 
                             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-stone-500">
-                              <span>Size: <strong className="text-stone-800 font-semibold">{item.selectedSize || 'M'}</strong></span>
+                              <span>Size: <strong className="text-stone-800 font-semibold">{item.selectedSize || '40R'}</strong></span>
                               <span>&bull;</span>
-                              <span>Color: <strong className="text-stone-800 font-semibold">{item.selectedColor || 'Champagne Gold'}</strong></span>
+                              <span>Color: <strong className="text-stone-800 font-semibold">{item.selectedColor || 'Midnight Obsidian'}</strong></span>
                               <span>&bull;</span>
                               <span>Qty: <strong className="text-stone-800 font-semibold">{item.quantity || 1}</strong></span>
                             </div>
@@ -1215,12 +1192,23 @@ export const TrackingPage: React.FC = () => {
             ) : (
               <div className="bg-white border border-stone-200/90 rounded-2xl p-12 text-center shadow-xs space-y-4">
                 <Package className="w-10 h-10 text-stone-300 mx-auto" />
-                <h3 className="font-serif text-lg text-stone-900 font-normal">
-                  No Order Selected
+                <h3 className="font-serif text-xl text-stone-900 font-normal">
+                  {filteredOrders.length === 0 ? 'Your Order History is Empty' : 'No Order Selected'}
                 </h3>
-                <p className="text-xs text-stone-500 max-w-sm mx-auto">
-                  Please select an order from the list on the left to inspect its live courier timeline and line items.
+                <p className="text-xs text-stone-500 max-w-md mx-auto leading-relaxed">
+                  {filteredOrders.length === 0
+                    ? `Signed in as ${currentUser?.email || currentUser?.name}. Just like Amazon and Flipkart, only orders placed by your account appear here — other customers' orders are private.`
+                    : 'Please select an order from your list on the left to inspect its live courier route and garments.'}
                 </p>
+                {filteredOrders.length === 0 && (
+                  <button
+                    onClick={goHome}
+                    className="inline-flex items-center gap-2 bg-stone-900 hover:bg-black text-white text-xs font-semibold uppercase tracking-wider px-5 py-2.5 rounded-lg transition-colors cursor-pointer"
+                  >
+                    <ShoppingBag className="w-3.5 h-3.5 text-amber-300" />
+                    <span>Continue Shopping</span>
+                  </button>
+                )}
               </div>
             )}
 

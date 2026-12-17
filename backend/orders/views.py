@@ -12,34 +12,25 @@ class OrderListCreateView(APIView):
 
     def get(self, request):
         user = request.user if request.user.is_authenticated else None
-        
+
+        # Only authenticated users or admins can query orders
+        if not user:
+            return Response([])
+
         # If admin, return all atelier orders
-        if user and (user.is_staff or getattr(user, 'role', '') == 'admin'):
+        if user.is_staff or getattr(user, 'role', '') == 'admin':
             orders = Order.objects.all()
             return Response(OrderSerializer(orders, many=True).data)
 
-        # If authenticated customer, filter by user, email, or phone
-        if user:
-            orders = Order.objects.filter(
-                Q(user=user) | 
-                Q(customer_email__iexact=user.email) | 
-                Q(customer_phone=user.phone)
-            )
-            return Response(OrderSerializer(orders, many=True).data)
+        # Authenticated customer: strictly return only this customer's own orders
+        q = Q(user=user)
+        if user.email:
+            q |= Q(customer_email__iexact=user.email)
+        if user.phone and len(user.phone.strip()) >= 8:
+            q |= Q(customer_phone=user.phone.strip())
 
-        # Public guest with email query
-        email = request.query_params.get('email', '').strip().lower()
-        phone = request.query_params.get('phone', '').strip()
-        if email or phone:
-            q = Q()
-            if email:
-                q |= Q(customer_email__iexact=email)
-            if phone:
-                q |= Q(customer_phone__icontains=phone)
-            orders = Order.objects.filter(q)
-            return Response(OrderSerializer(orders, many=True).data)
-
-        return Response([])
+        orders = Order.objects.filter(q)
+        return Response(OrderSerializer(orders, many=True).data)
 
     def post(self, request):
         data = request.data.copy()
@@ -73,15 +64,27 @@ class OrderTrackingView(APIView):
     permission_classes = [AllowAny]
 
     def get(self, request, identifier):
+        user = request.user if request.user.is_authenticated else None
+        if not user:
+            return Response({'error': 'Sign in required to track orders.'}, status=status.HTTP_401_UNAUTHORIZED)
+
         clean_id = identifier.strip()
-        from django.db.models import Q
         order = Order.objects.filter(
             Q(order_id__iexact=clean_id) |
-            Q(awb_number__iexact=clean_id) |
-            Q(customer_phone__icontains=clean_id)
+            Q(awb_number__iexact=clean_id)
         ).first()
 
-        if order:
+        if not order:
+            return Response({'error': f'No order found matching "{identifier}"'}, status=status.HTTP_404_NOT_FOUND)
+
+        is_admin = user.is_staff or getattr(user, 'role', '') == 'admin'
+        is_owner = (
+            (order.user_id == user.id)
+            or (bool(user.email) and order.customer_email.lower() == user.email.lower())
+            or (bool(user.phone) and len(user.phone.strip()) >= 8 and order.customer_phone == user.phone.strip())
+        )
+
+        if is_admin or is_owner:
             return Response(OrderSerializer(order).data, status=status.HTTP_200_OK)
 
         return Response({'error': f'No order found matching "{identifier}"'}, status=status.HTTP_404_NOT_FOUND)
