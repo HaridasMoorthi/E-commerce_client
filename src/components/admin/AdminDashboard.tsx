@@ -670,7 +670,7 @@ export const AdminDashboard: React.FC = () => {
         <div className="px-4 h-16 border-b border-slate-200 flex items-center justify-between flex-shrink-0">
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-lg bg-slate-900 flex items-center justify-center p-1">
-              <img src="/om-monogram-gold-clean.png" alt="OM" className="w-full h-full object-contain" />
+              <img src="/om-monogram-light-clean.png" alt="OM" className="w-full h-full object-contain" />
             </div>
             <div>
               <span className="font-semibold text-[13px] text-slate-900 block leading-tight tracking-[-0.01em]">
