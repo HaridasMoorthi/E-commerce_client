@@ -11,7 +11,7 @@ interface LuxeCategoryCard {
 const LUXE_CATEGORIES: LuxeCategoryCard[] = [
   {
     title: 'Savile Row Suiting',
-    image: 'https://images.unsplash.com/photo-1594938298603-c8148c4dae35?w=600&auto=format&fit=crop&q=80',
+    image: '/images/menswear/black-tie-tuxedo-portrait.jpg',
     category: 'Suits & Tuxedos'
   },
   {

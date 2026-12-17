@@ -27,10 +27,10 @@ const CELEBRATE_ITEMS: CelebrateCard[] = [
   {
     id: 'cel-2',
     oneWord: 'Suiting',
-    subtitle: 'Savile Row Super 150s Wool Suits',
+    subtitle: 'Savile Row Super 150s Wool Blazers',
     tag: 'Bespoke Tailoring',
     badge: 'Bestseller',
-    image: 'https://images.unsplash.com/photo-1594938298603-c8148c4dae35?w=800&auto=format&fit=crop&q=80',
+    image: '/images/menswear/lake-como-riviera-blazer.jpg',
     discount: 'Min 45% off',
     category: 'Suits & Tuxedos'
   },

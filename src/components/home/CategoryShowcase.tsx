@@ -10,19 +10,14 @@ interface CategoryStripItem {
 
 const CATEGORY_STRIP_ITEMS: CategoryStripItem[] = [
   {
-    name: 'Bespoke Suits',
-    image: 'https://images.unsplash.com/photo-1594938298603-c8148c4dae35?w=600&auto=format&fit=crop&q=80',
-    category: 'Suits & Tuxedos'
+    name: 'Dress Shirts',
+    image: '/images/menswear/white-western-dress-shirt.jpg',
+    category: 'Shirts & Polos'
   },
   {
-    name: 'Black-Tie Tuxedos',
-    image: '/images/menswear/black-tie-tuxedo-portrait.jpg',
-    category: 'Suits & Tuxedos'
-  },
-  {
-    name: 'Riviera Blazers',
-    image: '/images/menswear/lake-como-riviera-blazer.jpg',
-    category: 'Suits & Tuxedos'
+    name: 'Western Shirts',
+    image: '/images/menswear/western-indigo-overshirt.jpg',
+    category: 'Shirts & Polos'
   },
   {
     name: 'Gurkha Trousers',
@@ -35,9 +30,19 @@ const CATEGORY_STRIP_ITEMS: CategoryStripItem[] = [
     category: 'Trousers & Chinos'
   },
   {
-    name: 'Dress Shirts',
-    image: 'https://images.unsplash.com/photo-1602810318383-e386cc2a3ccf?w=600&auto=format&fit=crop&q=80',
-    category: 'Shirts & Polos'
+    name: 'Pleated Chinos',
+    image: '/images/menswear/khaki-pleated-chinos.jpg',
+    category: 'Trousers & Chinos'
+  },
+  {
+    name: 'Bespoke Suits',
+    image: '/images/menswear/lake-como-riviera-blazer.jpg',
+    category: 'Suits & Tuxedos'
+  },
+  {
+    name: 'Black-Tie Tuxedos',
+    image: '/images/menswear/black-tie-tuxedo-portrait.jpg',
+    category: 'Suits & Tuxedos'
   },
   {
     name: 'Knitted Polos',

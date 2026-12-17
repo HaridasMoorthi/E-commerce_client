@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Product } from '../../types';
 import { useECommerce } from '../../context/ECommerceContext';
 import './MenswearRailHero.css';
@@ -68,7 +69,6 @@ export const MenswearRailHero: React.FC = () => {
     isSearchOpen,
   } = useECommerce();
 
-  // Strictly menswear hanging garments on the rail (no women's clothing, no boxed shoes on clothes hangers)
   const mensRailProducts = useMemo(() => {
     const hanging = products.filter(
       (p) =>
@@ -87,7 +87,6 @@ export const MenswearRailHero: React.FC = () => {
     return ordered.length > 0 ? ordered : products;
   }, [products]);
 
-  // Populate a continuous boutique rack (~16 hangers across horizontal drag/wheel sweep)
   const railSlots = useMemo<RailSlot[]>(() => {
     if (mensRailProducts.length === 0) return [];
     const targetCount = Math.max(mensRailProducts.length, 16);
@@ -129,7 +128,7 @@ export const MenswearRailHero: React.FC = () => {
 
   const physRef = useRef({
     U: 1,
-    cfg: { top: 248, sag: 70, gap: 124, gs: 1, start: 113 },
+    cfg: { top: 184, sag: 52, gap: 112, start: 110 },
     cur: 0,
     target: 0,
     vel: 0,
@@ -210,11 +209,11 @@ export const MenswearRailHero: React.FC = () => {
 
     svg.setAttribute('height', String(Math.max(12, yc + 24)));
     main.setAttribute('d', dd);
-    main.setAttribute('stroke-width', String(5.2 * U));
-    hi.setAttribute('d', `M0 ${y0 - 1.3 * U} Q${W / 2} ${yc - 1.3 * U} ${W} ${y0 - 1.3 * U}`);
-    hi.setAttribute('stroke-width', String(1.1 * U));
-    shadow.setAttribute('d', `M0 ${y0 + 4 * U} Q${W / 2} ${yc + 4 * U} ${W} ${y0 + 4 * U}`);
-    shadow.setAttribute('stroke-width', String(3 * U));
+    main.setAttribute('stroke-width', String(4.6 * U));
+    hi.setAttribute('d', `M0 ${y0 - 1.1 * U} Q${W / 2} ${yc - 1.1 * U} ${W} ${y0 - 1.1 * U}`);
+    hi.setAttribute('stroke-width', String(1.0 * U));
+    shadow.setAttribute('d', `M0 ${y0 + 3.5 * U} Q${W / 2} ${yc + 3.5 * U} ${W} ${y0 + 3.5 * U}`);
+    shadow.setAttribute('stroke-width', String(2.6 * U));
   };
 
   const updateBoundsAndScale = () => {
@@ -225,13 +224,13 @@ export const MenswearRailHero: React.FC = () => {
     if (!(w > 0 && h > 0)) return;
 
     const mob = w <= 820;
-    const U = mob ? Math.min(w / 390, h / 720) : Math.min(w / 1440, h / 820);
+    const U = mob ? Math.min(w / 390, 1.1) : Math.min(w / 1440, 1.05);
     physRef.current.U = U;
     page.style.setProperty('--u', `${U}px`);
 
     physRef.current.cfg = mob
-      ? { top: 274, sag: 28, gap: 82, gs: 0.68, start: 46 }
-      : { top: 248, sag: 70, gap: 124, gs: 1, start: 113 };
+      ? { top: 185, sag: 26, gap: 82, start: 54 }
+      : { top: 182, sag: 52, gap: 112, start: 110 };
 
     const span =
       physRef.current.cfg.start * U * 2 +
@@ -253,39 +252,30 @@ export const MenswearRailHero: React.FC = () => {
             refs.drop.animate(
               [
                 {
-                  transform: `translateY(${-42 * physRef.current.U}px)`,
+                  transform: `translateY(${-36 * physRef.current.U}px)`,
                   opacity: 0,
-                  filter: 'blur(6px)',
+                  filter: 'blur(5px)',
                 },
                 { transform: 'none', opacity: 1, filter: 'blur(0)' },
               ],
-              { duration: 620, delay: i * 55, easing: dropEasing, fill: 'backwards' }
+              { duration: 600, delay: i * 48, easing: dropEasing, fill: 'backwards' }
             );
             window.setTimeout(() => {
               if (physRef.current.av[i] !== undefined) {
-                physRef.current.av[i] += (i % 2 ? 1 : -1) * 1.5;
+                physRef.current.av[i] += (i % 2 ? 1 : -1) * 1.3;
               }
-            }, i * 55 + 380);
+            }, i * 48 + 340);
           }
         });
 
         headlineRef.current?.querySelectorAll('.rail-word').forEach((word, i) => {
           (word as HTMLElement).animate(
             [
-              { filter: 'blur(12px)', opacity: 0, transform: `translateY(${6 * physRef.current.U}px)` },
+              { filter: 'blur(10px)', opacity: 0, transform: `translateY(${6 * physRef.current.U}px)` },
               { filter: 'blur(0)', opacity: 1, transform: 'none' },
             ],
-            { duration: 820, delay: 60 + i * 110, easing: 'cubic-bezier(.25,.8,.3,1)', fill: 'backwards' }
+            { duration: 760, delay: 50 + i * 100, easing: 'cubic-bezier(.25,.8,.3,1)', fill: 'backwards' }
           );
-        });
-
-        [footLeftRef.current, progressRef.current, footRightRef.current].forEach((el, i) => {
-          el?.animate([{ opacity: 0 }, { opacity: 1 }], {
-            duration: 420,
-            delay: 520 + i * 80,
-            easing: 'ease-out',
-            fill: 'backwards',
-          });
         });
       }
     }
@@ -314,7 +304,7 @@ export const MenswearRailHero: React.FC = () => {
         p.vel = (p.cur - prev) / dt;
 
         const U = p.U;
-        const partSteps = [0, 50, 24, 9, 0];
+        const partSteps = [0, 44, 20, 8, 0];
 
         for (let i = 0; i < railSlots.length; i++) {
           const refs = slotRefs.current[i];
@@ -330,7 +320,7 @@ export const MenswearRailHero: React.FC = () => {
           p.off[i] += (offT - p.off[i]) * (1 - Math.pow(1 - 0.16, dt));
 
           const x = p.cfg.start * U + i * p.cfg.gap * U - p.cur + p.off[i];
-          const y = getRailY(x, W) - 3 * U;
+          const y = getRailY(x, W) - 1.2 * U;
           refs.el.style.transform = `translate3d(${x}px,${y}px,0)`;
 
           if (!reduce && refs.sway) {
@@ -367,8 +357,11 @@ export const MenswearRailHero: React.FC = () => {
     const zone = zoneRef.current;
     if (!page || !zone) return;
 
+    // Allow normal vertical mouse wheel scrolling down the page; only intercept horizontal trackpad swipes or Shift+Wheel
     const onWheel = (e: WheelEvent) => {
       if (qvSlotRef.current || overlaysOpenRef.current) return;
+      const isHorizontalIntent = e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY) * 1.15;
+      if (!isHorizontalIntent) return;
       e.preventDefault();
       const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
       physRef.current.target += delta * 0.9;
@@ -376,6 +369,7 @@ export const MenswearRailHero: React.FC = () => {
 
     const onPointerDown = (e: PointerEvent) => {
       if (qvSlotRef.current || isAddingRef.current) return;
+      if ((e.target as HTMLElement).closest('.rail-nav-arrow')) return;
       physRef.current.drag = {
         x: e.clientX,
         t: physRef.current.target,
@@ -446,6 +440,12 @@ export const MenswearRailHero: React.FC = () => {
     };
   }, [railSlots]);
 
+  const nudgeRail = (direction: 'left' | 'right') => {
+    const p = physRef.current;
+    const step = p.cfg.gap * p.U * 2.5;
+    p.target += direction === 'right' ? step : -step;
+  };
+
   const handleHover = (idx: number) => {
     const prev = physRef.current.hov;
     if (prev === idx) return;
@@ -462,19 +462,18 @@ export const MenswearRailHero: React.FC = () => {
   };
 
   const getQuickViewGeometry = () => {
-    const page = pageRef.current;
-    const W = page?.clientWidth || window.innerWidth;
-    const H = page?.clientHeight || window.innerHeight;
-    const U = physRef.current.U;
+    const W = window.innerWidth;
+    const H = window.innerHeight;
+    const U = Math.min(W / 1440, H / 900);
     const mob = W <= 820;
     if (!mob) {
-      return { cardH: 450 * U, hx: 420 * U, top: 38 * U };
+      return { cardH: 480 * U, hx: 460 * U, top: 88 * U };
     }
-    const top = 36 * U;
-    const infoH = qvInfoRef.current?.offsetHeight || 280 * U;
-    const availH = Math.max(180 * U, H - infoH - top - 28 * U);
-    const cardH = Math.min(310 * U, availH);
-    return { cardH, hx: W / 2, top };
+    const mobU = Math.min(W / 390, H / 780);
+    const infoH = qvInfoRef.current?.offsetHeight || 280 * mobU;
+    const availH = Math.max(180 * mobU, H - infoH - 96 * mobU);
+    const cardH = Math.min(310 * mobU, availH);
+    return { cardH, hx: W / 2, top: 64 * mobU };
   };
 
   const openQV = (slot: RailSlot) => {
@@ -490,7 +489,7 @@ export const MenswearRailHero: React.FC = () => {
     const srcRect = srcRefs?.garmentBody?.getBoundingClientRect() || srcRefs?.el?.getBoundingClientRect();
     const hookFromX = srcRefs?.el?.getBoundingClientRect().left ?? srcRect?.left ?? 0;
     const hookFromY = srcRect?.top ?? 0;
-    const srcHeight = srcRect?.height ?? 260;
+    const srcHeight = srcRect?.height ?? 200;
 
     setQvView('front');
     setSelectedSize(slot.product.sizes[0] || 'Classic');
@@ -553,7 +552,7 @@ export const MenswearRailHero: React.FC = () => {
       if (!reduce && refs?.drop) {
         refs.drop.animate(
           [
-            { opacity: 0, transform: `translateY(${-24 * physRef.current.U}px)` },
+            { opacity: 0, transform: `translateY(${-20 * physRef.current.U}px)` },
             { opacity: 1, transform: 'none' },
           ],
           { duration: 520, delay: 240, easing: 'cubic-bezier(.2,.9,.3,1)', fill: 'backwards' }
@@ -689,7 +688,7 @@ export const MenswearRailHero: React.FC = () => {
     <section
       ref={pageRef}
       className={`rail-page ${qvSlot ? 'qv-open' : ''}`}
-      aria-label="Curated Menswear Rail"
+      aria-label="Curated Menswear Rail Hero"
     >
       <div ref={stageRef} className="rail-stage">
         <div className="rail-eyebrow">
@@ -748,7 +747,6 @@ export const MenswearRailHero: React.FC = () => {
                       className="rail-sway"
                     >
                       <div className="rail-lift">
-                        {/* Transparent Garment Cutout Directly Hanging via Its Brass Hook */}
                         <div
                           ref={(el) => {
                             if (slotRefs.current[idx]) slotRefs.current[idx].garmentBody = el;
@@ -762,14 +760,14 @@ export const MenswearRailHero: React.FC = () => {
                             loading="eager"
                             draggable={false}
                           />
+                        </div>
 
-                          {/* Pinned Tilted Parchment Hang-Tag */}
-                          <div
-                            className="rail-tag"
-                            style={{ transform: `rotate(${slot.tiltDeg}deg)` }}
-                          >
-                            {formatINR(p.price)}
-                          </div>
+                        {/* Unskewed Flat Stitched Hang Tag Pinned on Shoulder */}
+                        <div
+                          className="rail-tag"
+                          style={{ transform: `rotate(${slot.tiltDeg}deg)` }}
+                        >
+                          {formatINR(p.price)}
                         </div>
                       </div>
                     </div>
@@ -806,15 +804,33 @@ export const MenswearRailHero: React.FC = () => {
               );
             })}
           </div>
+
+          {/* Subtle Left / Right Rail Glide Arrows */}
+          <button
+            type="button"
+            className="rail-nav-arrow left"
+            onClick={() => nudgeRail('left')}
+            aria-label="Slide garments left"
+          >
+            <ChevronLeft className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            className="rail-nav-arrow right"
+            onClick={() => nudgeRail('right')}
+            aria-label="Slide garments right"
+          >
+            <ChevronRight className="w-4 h-4" />
+          </button>
         </div>
 
-        {/* Bottom Left: Dynamic Hover Readout */}
+        {/* Hero Bottom Left: Hover Readout */}
         <div
           ref={footLeftRef}
           className={`rail-foot-left ${hoveredSlot ? 'on' : ''}`}
         >
           <div className="rail-hint">
-            {isTouchDevice ? 'Tap a piece · tap again to look closer' : 'Hover a piece · click to look closer'}
+            {isTouchDevice ? 'Tap a piece · tap again to look closer' : 'Drag or arrow to browse · click to inspect'}
           </div>
           <div className="rail-hover-label">
             <b>{hoveredSlot ? hoveredSlot.product.title : ''}</b>
@@ -822,7 +838,7 @@ export const MenswearRailHero: React.FC = () => {
           </div>
         </div>
 
-        {/* Bottom Center: Clickable Scroll Progress Bar */}
+        {/* Hero Bottom Center: Clickable Progress Bar */}
         <div
           ref={progressRef}
           className="rail-progress"
@@ -840,7 +856,7 @@ export const MenswearRailHero: React.FC = () => {
           <div ref={thumbRef} className="rail-thumb" />
         </div>
 
-        {/* Bottom Right: Atelier Copy & Catalog CTA */}
+        {/* Hero Bottom Right: Atelier Copy & Collection CTA */}
         <div ref={footRightRef} className="rail-foot-right">
           <p>
             Cut from Italian wool and cotton.
@@ -860,7 +876,7 @@ export const MenswearRailHero: React.FC = () => {
         </div>
       </div>
 
-      {/* Full-Screen Blurred Quick View */}
+      {/* Viewport-Fixed Full Quick View Overlay */}
       <div
         className="rail-qv"
         role="dialog"
