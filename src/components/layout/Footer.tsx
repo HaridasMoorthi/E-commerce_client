@@ -3,7 +3,7 @@ import { ShieldCheck, RefreshCw, Truck, CreditCard, Mail, Phone, Instagram, Face
 import { useECommerce } from '../../context/ECommerceContext';
 
 export const Footer: React.FC = () => {
-  const { openCategory, openTracking, currentUser, openLogin, storeContent } = useECommerce();
+  const { categories, openCategory, openTracking, currentUser, openLogin, storeContent } = useECommerce();
 
   return (
     <footer className="bg-white border-t border-gray-200 mt-20">
@@ -86,16 +86,28 @@ export const Footer: React.FC = () => {
             </div>
           </div>
 
-          {/* Menswear Collections */}
+          {/* Menswear Collections (Live from Admin Categories) */}
           <div className="space-y-3">
             <h5 className="text-xs font-bold uppercase tracking-wider text-gray-900">Menswear Atelier</h5>
             <ul className="space-y-2 text-xs text-gray-600">
-              <li><button onClick={() => openCategory('Suits & Tuxedos', 'men')} className="hover:text-black cursor-pointer">Suits & Tuxedos</button></li>
-              <li><button onClick={() => openCategory('Shirts & Polos', 'men')} className="hover:text-black cursor-pointer">Shirts & Polos</button></li>
-              <li><button onClick={() => openCategory('Trousers & Chinos', 'men')} className="hover:text-black cursor-pointer">Trousers &amp; Chinos</button></li>
-              <li><button onClick={() => openCategory('Knitwear & Sweaters', 'men')} className="hover:text-black cursor-pointer">Knitwear &amp; Sweaters</button></li>
-              <li><button onClick={() => openCategory('Shoes & Accessories', 'men')} className="hover:text-black cursor-pointer">Fine Footwear</button></li>
-              <li><button onClick={() => openCategory('Suits & Tuxedos', 'men')} className="hover:text-amber-800 font-semibold cursor-pointer">Sartorial Bespoke</button></li>
+              {categories.map((cat) => (
+                <li key={cat.id}>
+                  <button
+                    onClick={() => openCategory(cat.name, cat.gender)}
+                    className="hover:text-black cursor-pointer text-left"
+                  >
+                    {cat.name}
+                  </button>
+                </li>
+              ))}
+              <li>
+                <button
+                  onClick={() => openCategory('All', 'men')}
+                  className="hover:text-amber-800 font-semibold cursor-pointer text-left"
+                >
+                  All Bespoke Menswear
+                </button>
+              </li>
             </ul>
           </div>
 

@@ -46,35 +46,39 @@ import { useECommerce, AdminOrder } from '../../context/ECommerceContext';
 import { Product, Coupon } from '../../types';
 
 const MENSWEAR_PRESET_IMAGES = [
-  { label: 'Dress Shirt', url: '/images/menswear/navy-knit-polo.jpg' },
-  { label: 'Gurkha Trousers', url: '/images/menswear/ivory-gurkha-trousers.jpg' },
-  { label: 'Flannel Trousers', url: '/images/menswear/charcoal-flannel-trousers.jpg' },
-  { label: 'Bespoke Tuxedo', url: '/images/menswear/hero-black-tie-tuxedo.jpg' },
-  { label: 'Velvet Jacket', url: '/images/menswear/black-tie-tuxedo-portrait.jpg' },
-  { label: 'Cashmere Knit', url: '/images/menswear/ivory-cashmere-sweater.jpg' },
-  { label: 'Chesterfield Coat', url: '/images/menswear/camel-chesterfield-overcoat.jpg' },
-  { label: 'Riviera Blazer', url: '/images/menswear/lake-como-riviera-blazer.jpg' },
-  { label: 'Penny Loafers', url: '/images/menswear/oxblood-penny-loafers.jpg' },
-  { label: 'Library Editorial', url: '/images/menswear/hero-cashmere-library.jpg' }
+  { label: 'White Western Shirt', url: '/images/menswear/white-western-dress-shirt.jpg', cutout: '/images/menswear/cutouts/shirt-white.png' },
+  { label: 'Indigo Western Shirt', url: '/images/menswear/western-indigo-overshirt.jpg', cutout: '/images/menswear/cutouts/shirt-western-indigo.png' },
+  { label: 'Navy Knit Polo', url: '/images/menswear/navy-knit-polo.jpg', cutout: '/images/menswear/cutouts/polo-navy.png' },
+  { label: 'Gurkha Trousers', url: '/images/menswear/ivory-gurkha-trousers.jpg', cutout: '/images/menswear/cutouts/trousers-ivory.png' },
+  { label: 'Flannel Trousers', url: '/images/menswear/charcoal-flannel-trousers.jpg', cutout: '/images/menswear/cutouts/trousers-charcoal.png' },
+  { label: 'Taupe Chinos', url: '/images/menswear/khaki-pleated-chinos.jpg', cutout: '/images/menswear/cutouts/trousers-khaki.png' },
+  { label: 'Navy Blazer', url: '/images/menswear/lake-como-riviera-blazer.jpg', cutout: '/images/menswear/cutouts/blazer-navy.png' },
+  { label: 'Black Tuxedo', url: '/images/menswear/black-tie-tuxedo-portrait.jpg', cutout: '/images/menswear/cutouts/tuxedo-black.png' },
+  { label: 'Camel Overcoat', url: '/images/menswear/camel-chesterfield-overcoat.jpg', cutout: '/images/menswear/cutouts/overcoat-camel.png' },
+  { label: 'Cashmere Knit', url: '/images/menswear/ivory-cashmere-sweater.jpg', cutout: '/images/menswear/cutouts/sweater-cashmere.png' },
+  { label: 'Penny Loafers', url: '/images/menswear/oxblood-penny-loafers.jpg' }
 ];
+
+const resolveRailCutout = (imgUrl: string): string | undefined =>
+  MENSWEAR_PRESET_IMAGES.find((p) => p.url === imgUrl)?.cutout;
 
 const GARMENT_TEMPLATES = [
   {
     key: 'shirt',
     label: 'Shirt / Polo',
     category: 'Shirts & Polos',
-    subCategory: 'Bespoke Dress Shirts',
-    defaultTitle: 'Egyptian Giza Cotton Spread-Collar Shirt',
+    subCategory: 'Dress Shirts',
+    defaultTitle: 'Egyptian Giza Cotton Classic-Western Spread Shirt',
     defaultPrice: '4499',
     defaultMrp: '6999',
     defaultSizes: ['38', '40', '42', '44'],
-    defaultImage: '/images/menswear/navy-knit-polo.jpg'
+    defaultImage: '/images/menswear/white-western-dress-shirt.jpg'
   },
   {
     key: 'pant',
     label: 'Pant / Trouser',
     category: 'Trousers & Chinos',
-    subCategory: 'Pleated Gurkha Trousers',
+    subCategory: 'Tailored Trousers',
     defaultTitle: 'High-Waisted Double-Pleated Wool Trouser',
     defaultPrice: '5999',
     defaultMrp: '9999',
@@ -85,19 +89,19 @@ const GARMENT_TEMPLATES = [
     key: 'suit',
     label: 'Suit / Tuxedo',
     category: 'Suits & Tuxedos',
-    subCategory: 'Savile Row Suiting',
-    defaultTitle: 'Savile Row Super 150s Double-Breasted Suit',
+    subCategory: 'Bespoke Suits',
+    defaultTitle: 'Savile Row Super 150s Double-Breasted Coat',
     defaultPrice: '18999',
     defaultMrp: '26999',
     defaultSizes: ['38R', '40R', '42R', '44R'],
-    defaultImage: '/images/menswear/hero-black-tie-tuxedo.jpg'
+    defaultImage: '/images/menswear/lake-como-riviera-blazer.jpg'
   },
   {
     key: 'knit',
     label: 'Sweater / Coat',
     category: 'Knitwear & Sweaters',
-    subCategory: 'Mongolian Cashmere',
-    defaultTitle: 'Two-Ply Pure Cashmere Cable Crewneck',
+    subCategory: 'Cashmere & Wool',
+    defaultTitle: 'Two-Ply Pure Cashmere Polo Sweater',
     defaultPrice: '7999',
     defaultMrp: '11999',
     defaultSizes: ['S', 'M', 'L', 'XL'],
@@ -107,7 +111,7 @@ const GARMENT_TEMPLATES = [
     key: 'shoes',
     label: 'Footwear / Belt',
     category: 'Shoes & Accessories',
-    subCategory: 'Goodyear Welted Shoes',
+    subCategory: 'Fine Footwear',
     defaultTitle: 'Hand-Burnished Boxcalf Penny Loafers',
     defaultPrice: '11499',
     defaultMrp: '15999',
@@ -126,6 +130,7 @@ export type AdminModule =
   | 'markdown'
   | 'categories'
   | 'cms-hero'
+  | 'cms-nav'
   | 'cms-ticker'
   | 'cms-sections'
   | 'cms-contact'
@@ -148,6 +153,13 @@ export const AdminDashboard: React.FC = () => {
     storeContent,
     updateStoreContent,
     resetStorefrontContent,
+    categories,
+    updateCategory,
+    addCategory,
+    deleteCategory,
+    addSubcategory,
+    updateSubcategory,
+    deleteSubcategory,
     banners,
     updateBanner,
     coupons,
@@ -205,8 +217,12 @@ export const AdminDashboard: React.FC = () => {
   const [newDescription, setNewDescription] = useState(
     'Exclusive Old Money sartorial garment tailored from long-staple European heritage textiles.'
   );
-  const [newImage, setNewImage] = useState('/images/menswear/navy-knit-polo.jpg');
+  const [newImage, setNewImage] = useState('/images/menswear/white-western-dress-shirt.jpg');
   const [newFeaturedOffer, setNewFeaturedOffer] = useState(true);
+  const [newNavLabel, setNewNavLabel] = useState('');
+  const [newNavCatId, setNewNavCatId] = useState('c-shirts');
+  const [newSubInputs, setNewSubInputs] = useState<Record<string, string>>({});
+  const [newCatName, setNewCatName] = useState('');
 
   // Module 5: Bulk Markdown Engine State
   const [markdownCategory, setMarkdownCategory] = useState<string>('all');
@@ -293,6 +309,7 @@ export const AdminDashboard: React.FC = () => {
       stockMap[s] = 12;
     });
 
+    const resolvedImg = newImage.trim() || '/images/menswear/white-western-dress-shirt.jpg';
     addProduct({
       title: newTitle.trim(),
       brand: newBrand.trim() || 'Old Money Atelier',
@@ -304,7 +321,8 @@ export const AdminDashboard: React.FC = () => {
       mrp: mrpNum,
       discountPercentage: calcDiscount,
       isDealOfTheDay: newFeaturedOffer && calcDiscount > 0,
-      images: [newImage.trim() || '/images/menswear/navy-knit-polo.jpg'],
+      railCutout: resolveRailCutout(resolvedImg),
+      images: [resolvedImg],
       sizes: newSizes.length > 0 ? newSizes : ['M', 'L', 'XL'],
       stockPerSize: stockMap,
       colors: [
@@ -347,6 +365,7 @@ export const AdminDashboard: React.FC = () => {
       .map((s) => s.trim())
       .filter(Boolean);
 
+    const trimmedImg = editProdImage.trim();
     updateProduct(editingProduct.id, {
       title: editProdTitle.trim() || editingProduct.title,
       brand: editProdBrand.trim() || editingProduct.brand,
@@ -354,7 +373,8 @@ export const AdminDashboard: React.FC = () => {
       price: priceNum,
       mrp: mrpNum,
       isDealOfTheDay: editProdDeal,
-      images: editProdImage.trim() ? [editProdImage.trim(), ...editingProduct.images.slice(1)] : editingProduct.images,
+      railCutout: trimmedImg ? resolveRailCutout(trimmedImg) ?? editingProduct.railCutout : editingProduct.railCutout,
+      images: trimmedImg ? [trimmedImg, ...editingProduct.images.slice(1)] : editingProduct.images,
       sizes: parsedSizes.length > 0 ? parsedSizes : editingProduct.sizes
     });
     setProductToast(`Updated garment & offer price for "${editProdTitle.trim()}".`);
@@ -542,9 +562,10 @@ export const AdminDashboard: React.FC = () => {
     'add-product': { category: 'Products & Pricing', title: 'Add New Garment' },
     'markdown': { category: 'Products & Pricing', title: 'Discounts & Offer Pricing' },
     'categories': { category: 'Products & Pricing', title: 'Store Categories' },
-    'cms-hero': { category: 'Website Editor', title: 'Hero Banners (Slides 1–3)' },
+    'cms-hero': { category: 'Website Editor', title: 'Hero Curved Rail Showcase' },
+    'cms-nav': { category: 'Website Editor', title: 'Top Navigation & MegaMenu' },
     'cms-ticker': { category: 'Website Editor', title: 'Theme Colors & Top Bar' },
-    'cms-sections': { category: 'Website Editor', title: 'All Frontend Sections' },
+    'cms-sections': { category: 'Website Editor', title: 'Home Page Sections' },
     'cms-contact': { category: 'Website Editor', title: 'Footer & Contact Details' },
     'customers': { category: 'Customers', title: 'Registered Customers' },
     'coupons': { category: 'Promo Codes', title: 'Discount Coupons' },
@@ -553,7 +574,7 @@ export const AdminDashboard: React.FC = () => {
 
   const isOrdersSection = activeModule === 'orders' || activeModule === 'pipeline' || activeModule === 'tracking-hub';
   const isProductsSection = activeModule === 'products' || activeModule === 'add-product' || activeModule === 'markdown' || activeModule === 'categories';
-  const isWebsiteSection = activeModule === 'cms-hero' || activeModule === 'cms-ticker' || activeModule === 'cms-sections' || activeModule === 'cms-contact';
+  const isWebsiteSection = activeModule === 'cms-hero' || activeModule === 'cms-nav' || activeModule === 'cms-ticker' || activeModule === 'cms-sections' || activeModule === 'cms-contact';
 
   const navBtnClass = (isActive: boolean) =>
     `w-full flex items-center justify-between px-3 py-2 rounded-lg text-[13px] transition-all cursor-pointer ${
@@ -852,9 +873,10 @@ export const AdminDashboard: React.FC = () => {
           {isWebsiteSection && (
             <div className="px-4 sm:px-6 lg:px-8 py-2 bg-slate-50 border-t border-slate-200 flex items-center gap-2 overflow-x-auto no-scrollbar">
               {[
-                { id: 'cms-hero', label: 'Hero Banners (3 Slides)' },
+                { id: 'cms-hero', label: 'Hero Curved Rail' },
+                { id: 'cms-nav', label: 'Top Nav & MegaMenu' },
+                { id: 'cms-sections', label: 'Home Page Sections' },
                 { id: 'cms-ticker', label: 'Theme Colors & Ticker' },
-                { id: 'cms-sections', label: 'All Page Sections' },
                 { id: 'cms-contact', label: 'Footer & Contact' }
               ].map((tab) => (
                 <button
@@ -2121,16 +2143,14 @@ export const AdminDashboard: React.FC = () => {
                         </div>
                         <div className="space-y-1">
                           <label className="font-medium text-slate-700 block">Department / Category</label>
-                          <select
+                            <select
                             value={editProdCategory}
                             onChange={(e) => setEditProdCategory(e.target.value)}
                             className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs font-medium"
                           >
-                            <option value="Suits & Tuxedos">Suits &amp; Tuxedos</option>
-                            <option value="Shirts & Polos">Shirts &amp; Polos</option>
-                            <option value="Trousers & Chinos">Trousers &amp; Chinos</option>
-                            <option value="Knitwear & Sweaters">Knitwear &amp; Sweaters</option>
-                            <option value="Shoes & Accessories">Shoes &amp; Accessories</option>
+                            {categories.map((c) => (
+                              <option key={c.id} value={c.name}>{c.name}</option>
+                            ))}
                           </select>
                         </div>
                       </div>
@@ -2400,65 +2420,46 @@ export const AdminDashboard: React.FC = () => {
               ═══════════════════════════════════════════════════════════ */}
           {activeModule === 'categories' && (
             <div className="space-y-5 animate-fadeIn max-w-5xl">
-              <div>
-                <h2 className="text-xl font-semibold text-slate-900 tracking-[-0.02em]">
-                  Atelier Collections &amp; Departments
-                </h2>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  Browse each menswear department, review live SKU distribution, and jump to inventory editing.
-                </p>
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-xl font-semibold text-slate-900 tracking-[-0.02em]">
+                    Atelier Collections &amp; Departments
+                  </h2>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Browse each menswear department, inspect live SKU counts, or edit labels &amp; subcategories in Top Nav &amp; MegaMenu.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setActiveModule('cms-nav')}
+                  className="bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium px-4 py-2 rounded-lg cursor-pointer self-start sm:self-auto"
+                >
+                  Edit Nav Menus &amp; Subcategories &rarr;
+                </button>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                {[
-                  {
-                    name: 'Suits & Tuxedos',
-                    description: 'Hand-canvassed Savile Row tailoring, Super 150s wools, and evening dinner suits.',
-                    image: '/images/menswear/hero-black-tie-tuxedo.jpg',
-                    badge: 'Couture Signature'
-                  },
-                  {
-                    name: 'Shirts & Polos',
-                    description: 'Egyptian Giza cotton spread-collar dress shirts and Sea Island knit polos.',
-                    image: '/images/menswear/navy-knit-polo.jpg',
-                    badge: 'Daily Essential'
-                  },
-                  {
-                    name: 'Trousers & Chinos',
-                    description: 'High-waisted double-pleated Gurkha trousers and British wool flannels.',
-                    image: '/images/menswear/ivory-gurkha-trousers.jpg',
-                    badge: 'Sartorial Fit'
-                  },
-                  {
-                    name: 'Knitwear & Sweaters',
-                    description: 'Grade-A Inner Mongolian cashmere cable knits and Chesterfield overcoats.',
-                    image: '/images/menswear/ivory-cashmere-sweater.jpg',
-                    badge: 'Pure Cashmere'
-                  },
-                  {
-                    name: 'Shoes & Accessories',
-                    description: 'Goodyear-welted oxblood penny loafers and Italian calfskin accessories.',
-                    image: '/images/menswear/oxblood-penny-loafers.jpg',
-                    badge: 'Artisanal Leather'
-                  }
-                ].map(cat => {
-                  const matchingCount = products.filter(p => p.category === cat.name).length;
+                {categories.map((cat) => {
+                  const matchingCount = products.filter((p) => p.category === cat.name).length;
+                  const subList = cat.subcategories.map((s) => s.name).join(' · ');
                   return (
-                    <div key={cat.name} className="bg-white border border-slate-200 rounded-xl overflow-hidden flex flex-col justify-between">
+                    <div key={cat.id} className="bg-white border border-slate-200 rounded-xl overflow-hidden flex flex-col justify-between">
                       <div>
-                        <div className="h-36 relative overflow-hidden">
-                          <img src={cat.image} alt={cat.name} className="w-full h-full object-cover" />
+                        <div className="h-36 relative overflow-hidden bg-[#FAF7F2]">
+                          <img src={cat.image} alt={cat.name} className="w-full h-full object-contain p-2" />
                           <div className="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-slate-950/20 to-transparent flex items-end p-4">
                             <div>
                               <span className="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-white/90 text-slate-900">
-                                {cat.badge}
+                                {cat.subcategories.length} Subsections
                               </span>
                               <h3 className="text-white font-semibold text-sm mt-1">{cat.name}</h3>
                             </div>
                           </div>
                         </div>
                         <div className="p-4 space-y-2">
-                          <p className="text-xs text-slate-500 leading-relaxed">{cat.description}</p>
+                          <p className="text-xs text-slate-500 leading-relaxed truncate">
+                            {subList || 'Custom Menswear Department'}
+                          </p>
                           <div className="flex items-center justify-between text-xs pt-2 border-t border-slate-100">
                             <span className="text-slate-500">SKUs in Department:</span>
                             <strong className="font-semibold tabular-nums text-slate-900">{matchingCount} Items</strong>
@@ -2563,11 +2564,9 @@ export const AdminDashboard: React.FC = () => {
                             onChange={(e) => setNewCategory(e.target.value)}
                             className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3.5 py-2.5 text-xs font-medium cursor-pointer"
                           >
-                            <option value="Suits & Tuxedos">Suits &amp; Tuxedos</option>
-                            <option value="Shirts & Polos">Shirts &amp; Polos</option>
-                            <option value="Trousers & Chinos">Trousers &amp; Chinos</option>
-                            <option value="Knitwear & Sweaters">Knitwear &amp; Sweaters</option>
-                            <option value="Shoes & Accessories">Shoes &amp; Accessories</option>
+                            {categories.map((c) => (
+                              <option key={c.id} value={c.name}>{c.name}</option>
+                            ))}
                           </select>
                         </div>
                       </div>
@@ -2729,17 +2728,17 @@ export const AdminDashboard: React.FC = () => {
           )}
 
           {/* ═══════════════════════════════════════════════════════════
-              6. CMS: HERO TOP BANNERS (ALL 3 SLIDES + IMAGE UPLOAD)
+              6. CMS: HERO CURVED RAIL SHOWCASE EDITOR
               ═══════════════════════════════════════════════════════════ */}
           {activeModule === 'cms-hero' && (
             <div className="space-y-5 animate-fadeIn max-w-4xl">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                   <h2 className="text-xl font-semibold text-slate-900 tracking-[-0.02em]">
-                    Hero Top Banners (All {banners.length} Slides)
+                    Hero Curved Rail Showcase Editor
                   </h2>
                   <p className="text-xs text-slate-500 mt-0.5">
-                    Edit every hero slide text, button label, and photograph shown at the top of the storefront.
+                    Edit every word, eyebrow badge, manifesto line, and collection button displayed inside the hanging garment rail Hero.
                   </p>
                 </div>
                 <button
@@ -2747,35 +2746,62 @@ export const AdminDashboard: React.FC = () => {
                   className="bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium px-4 py-2 rounded-lg transition-all cursor-pointer inline-flex items-center gap-1.5 self-start sm:self-auto"
                 >
                   <Save className="w-3.5 h-3.5 text-sky-400" />
-                  <span>Save Hero Settings</span>
+                  <span>Save Hero Rail Live</span>
                 </button>
               </div>
 
               {cmsSaveSuccess && (
                 <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg text-xs text-emerald-800 font-medium flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                  <span>Hero slides saved live! Click View Live Storefront in the sidebar to inspect.</span>
+                  <span>Hero Rail settings saved! Click View Live Storefront to verify.</span>
                 </div>
               )}
 
-              {/* Primary Slide 1 Defaults */}
+              {/* Live Preview Box */}
+              <div className="rounded-xl border border-[#DDD5C9] bg-[#FAF7F2] p-6 text-center space-y-2">
+                <div className="inline-flex items-center gap-3 text-[10px] font-semibold tracking-[0.18em] uppercase text-[#5A5148]">
+                  <span>{cmsDraft.railHeroEyebrowLeft || 'NEW COLLECTION'}</span>
+                  <span className="h-3 w-px bg-[#C9C0B3]" />
+                  <span className="text-[#8A7F72]">{cmsDraft.heroTag || 'SAVILE ROW ATELIER · MENSWEAR ONLY'}</span>
+                </div>
+                <div className="text-2xl sm:text-3xl font-serif font-semibold text-[#1A1716]">
+                  {cmsDraft.railHeroHeadline || 'Silhouettes that hang right.'}
+                </div>
+                <div className="h-1 w-48 mx-auto rounded-full bg-gradient-to-r from-[#E9DCBC] via-[#C2A877] to-[#7F6743]" />
+                <div className="flex flex-col sm:flex-row justify-between items-center text-[11px] pt-3 text-[#746A5E] gap-2">
+                  <span>— {cmsDraft.railHeroHint || 'Drag or arrow to browse · click to inspect'}</span>
+                  <span className="font-semibold text-[#1A1716] border-b border-[#1A1716] pb-0.5">
+                    {cmsDraft.heroButtonText || 'Shop the Collection'} &rarr;
+                  </span>
+                </div>
+              </div>
+
               <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4 text-xs">
                 <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
-                  <h3 className="text-sm font-semibold text-slate-900">Lead Slide Copy &amp; Fallback Settings</h3>
-                  <span className="text-[11px] font-medium text-slate-500">Synced with Slide 1</span>
+                  <h3 className="text-sm font-semibold text-slate-900">Hero Rail Visibility &amp; Copy</h3>
+                  <label className="inline-flex items-center gap-2 font-medium text-slate-700 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={cmsDraft.showHeroRail}
+                      onChange={(e) => setCmsDraft({ ...cmsDraft, showHeroRail: e.target.checked })}
+                      className="rounded border-slate-300"
+                    />
+                    Show Hero Rail on Home Page
+                  </label>
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-1">
-                    <label className="font-medium text-slate-700 block">Main Headline</label>
+                    <label className="font-medium text-slate-700 block">Left Eyebrow Tag</label>
                     <input
                       type="text"
-                      value={cmsDraft.heroHeadline}
-                      onChange={(e) => setCmsDraft({ ...cmsDraft, heroHeadline: e.target.value })}
+                      value={cmsDraft.railHeroEyebrowLeft}
+                      onChange={(e) => setCmsDraft({ ...cmsDraft, railHeroEyebrowLeft: e.target.value })}
                       className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-900"
                     />
                   </div>
                   <div className="space-y-1">
-                    <label className="font-medium text-slate-700 block">Offer Badge Tag</label>
+                    <label className="font-medium text-slate-700 block">Right Eyebrow Tag</label>
                     <input
                       type="text"
                       value={cmsDraft.heroTag}
@@ -2784,18 +2810,50 @@ export const AdminDashboard: React.FC = () => {
                     />
                   </div>
                 </div>
+
                 <div className="space-y-1">
-                  <label className="font-medium text-slate-700 block">Subheadline Description</label>
-                  <textarea
-                    rows={2}
-                    value={cmsDraft.heroSubheadline}
-                    onChange={(e) => setCmsDraft({ ...cmsDraft, heroSubheadline: e.target.value })}
-                    className="w-full bg-slate-50 border border-slate-300 rounded-lg p-2.5 text-xs text-slate-900"
+                  <label className="font-medium text-slate-700 block">Main Display Headline</label>
+                  <input
+                    type="text"
+                    value={cmsDraft.railHeroHeadline}
+                    onChange={(e) => setCmsDraft({ ...cmsDraft, railHeroHeadline: e.target.value })}
+                    className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-900 font-medium"
                   />
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-1">
-                    <label className="font-medium text-slate-700 block">Primary Button Label</label>
+                    <label className="font-medium text-slate-700 block">Bottom-Right Manifesto Line 1</label>
+                    <input
+                      type="text"
+                      value={cmsDraft.railHeroManifestoLine1}
+                      onChange={(e) => setCmsDraft({ ...cmsDraft, railHeroManifestoLine1: e.target.value })}
+                      className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-900"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="font-medium text-slate-700 block">Bottom-Right Manifesto Line 2</label>
+                    <input
+                      type="text"
+                      value={cmsDraft.railHeroManifestoLine2}
+                      onChange={(e) => setCmsDraft({ ...cmsDraft, railHeroManifestoLine2: e.target.value })}
+                      className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-900"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="space-y-1">
+                    <label className="font-medium text-slate-700 block">Bottom-Left Guidance Hint</label>
+                    <input
+                      type="text"
+                      value={cmsDraft.railHeroHint}
+                      onChange={(e) => setCmsDraft({ ...cmsDraft, railHeroHint: e.target.value })}
+                      className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-900"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="font-medium text-slate-700 block">Collection CTA Button Label</label>
                     <input
                       type="text"
                       value={cmsDraft.heroButtonText}
@@ -2803,118 +2861,387 @@ export const AdminDashboard: React.FC = () => {
                       className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-900"
                     />
                   </div>
-                  <div className="space-y-1">
-                    <label className="font-medium text-slate-700 block">Slide 1 Photo URL / Upload</label>
-                    <div className="flex gap-2">
-                      <input
-                        type="text"
-                        value={cmsDraft.heroImage}
-                        onChange={(e) => setCmsDraft({ ...cmsDraft, heroImage: e.target.value })}
-                        className="flex-1 bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs font-mono"
-                      />
-                      <label className="bg-slate-100 hover:bg-slate-200 border border-slate-300 px-3 py-2 rounded-lg font-medium cursor-pointer inline-flex items-center gap-1">
-                        <Upload className="w-3.5 h-3.5" />
-                        <input
-                          type="file"
-                          accept="image/*"
-                          className="hidden"
-                          onChange={(e) =>
-                            handleLocalImageUpload(e.target.files?.[0], (url) =>
-                              setCmsDraft({ ...cmsDraft, heroImage: url })
-                            )
-                          }
-                        />
-                      </label>
-                    </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* ═══════════════════════════════════════════════════════════
+              6B. CMS: TOP NAVBAR LINKS (SUITS, SHIRTS, TROUSERS, KNITWEAR) & MEGAMENU SUBSECTIONS
+              ═══════════════════════════════════════════════════════════ */}
+          {activeModule === 'cms-nav' && (
+            <div className="space-y-6 animate-fadeIn max-w-5xl">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                  <h2 className="text-xl font-semibold text-slate-900 tracking-[-0.02em]">
+                    Top Navigation Bar &amp; Dropdown Subsections
+                  </h2>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Edit every top menu link (Suits, Shirts, Trousers, Knitwear), add new links, and customize every dropdown subsection &amp; garment item inside each category.
+                  </p>
+                </div>
+                <button
+                  onClick={handleSaveStorefront}
+                  className="bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium px-4 py-2 rounded-lg transition-all cursor-pointer inline-flex items-center gap-1.5 self-start sm:self-auto"
+                >
+                  <Save className="w-3.5 h-3.5 text-sky-400" />
+                  <span>Save Navbar Changes</span>
+                </button>
+              </div>
+
+              {cmsSaveSuccess && (
+                <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg text-xs text-emerald-800 font-medium flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                  <span>Top Navigation &amp; MegaMenu changes are saved live across Header, Home Page &amp; Footer!</span>
+                </div>
+              )}
+
+              {/* Part 1: Top Header Nav Items Editor */}
+              <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4 text-xs">
+                <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
+                  <div>
+                    <h3 className="text-sm font-semibold text-slate-900">1. Top Bar Navigation Links (Header Menu)</h3>
+                    <p className="text-[11px] text-slate-500">These labels appear next to the OLD MONEY logo at the top of the website.</p>
                   </div>
+                </div>
+
+                {/* Live Top Nav Preview */}
+                <div className="bg-[#FAF8F4] border border-[#E5DFD3] rounded-lg px-4 py-3 flex items-center gap-5 overflow-x-auto">
+                  <span className="font-serif font-bold tracking-widest text-xs text-[#121316]">OLD MONEY</span>
+                  <div className="flex items-center gap-4">
+                    {(cmsDraft.navItems || []).filter((n) => n.visible !== false).map((n) => (
+                      <span key={n.id} className="text-xs font-medium text-[#26211D] whitespace-nowrap">
+                        {n.label} &#9662;
+                      </span>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="space-y-2.5">
+                  {(cmsDraft.navItems || []).map((navItem, idx) => (
+                    <div
+                      key={navItem.id}
+                      className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center p-3 rounded-lg bg-slate-50 border border-slate-200"
+                    >
+                      <div className="sm:col-span-4">
+                        <label className="text-[10px] font-medium text-slate-500 block mb-0.5">Nav Label #{idx + 1}</label>
+                        <input
+                          type="text"
+                          value={navItem.label}
+                          onChange={(e) => {
+                            const updated = (cmsDraft.navItems || []).map((item) =>
+                              item.id === navItem.id ? { ...item, label: e.target.value } : item
+                            );
+                            setCmsDraft({ ...cmsDraft, navItems: updated });
+                          }}
+                          className="w-full bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs font-medium text-slate-900"
+                        />
+                      </div>
+
+                      <div className="sm:col-span-5">
+                        <label className="text-[10px] font-medium text-slate-500 block mb-0.5">Linked Department / Dropdown</label>
+                        <select
+                          value={navItem.categoryId}
+                          onChange={(e) => {
+                            const cat = categories.find((c) => c.id === e.target.value);
+                            if (!cat) return;
+                            const updated = (cmsDraft.navItems || []).map((item) =>
+                              item.id === navItem.id
+                                ? { ...item, categoryId: cat.id, categoryName: cat.name, gender: String(cat.gender) }
+                                : item
+                            );
+                            setCmsDraft({ ...cmsDraft, navItems: updated });
+                          }}
+                          className="w-full bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs cursor-pointer"
+                        >
+                          {categories.map((cat) => (
+                            <option key={cat.id} value={cat.id}>{cat.name}</option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div className="sm:col-span-3 flex items-center justify-end gap-3 pt-3 sm:pt-4">
+                        <label className="inline-flex items-center gap-1.5 cursor-pointer text-slate-700 font-medium">
+                          <input
+                            type="checkbox"
+                            checked={navItem.visible !== false}
+                            onChange={(e) => {
+                              const updated = (cmsDraft.navItems || []).map((item) =>
+                                item.id === navItem.id ? { ...item, visible: e.target.checked } : item
+                              );
+                              setCmsDraft({ ...cmsDraft, navItems: updated });
+                            }}
+                            className="rounded border-slate-300"
+                          />
+                          Show
+                        </label>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const updated = (cmsDraft.navItems || []).filter((item) => item.id !== navItem.id);
+                            setCmsDraft({ ...cmsDraft, navItems: updated });
+                          }}
+                          className="p-1.5 text-rose-600 hover:bg-rose-50 rounded-md cursor-pointer"
+                          title="Delete Nav Item"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Add New Top Nav Tab */}
+                <div className="pt-2 border-t border-slate-100 flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-center">
+                  <input
+                    type="text"
+                    value={newNavLabel}
+                    onChange={(e) => setNewNavLabel(e.target.value)}
+                    placeholder="New top nav tab name (e.g. Footwear or Western)"
+                    className="flex-1 bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs"
+                  />
+                  <select
+                    value={newNavCatId}
+                    onChange={(e) => setNewNavCatId(e.target.value)}
+                    className="bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs cursor-pointer"
+                  >
+                    {categories.map((c) => (
+                      <option key={c.id} value={c.id}>{c.name}</option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const label = newNavLabel.trim();
+                      if (!label) return;
+                      const cat = categories.find((c) => c.id === newNavCatId) || categories[0];
+                      const next = [
+                        ...(cmsDraft.navItems || []),
+                        {
+                          id: 'nav-' + Date.now(),
+                          label,
+                          categoryId: cat?.id || 'c-shirts',
+                          categoryName: cat?.name || 'Shirts & Polos',
+                          gender: String(cat?.gender || 'men'),
+                          visible: true
+                        }
+                      ];
+                      setCmsDraft({ ...cmsDraft, navItems: next });
+                      updateStoreContent({ ...cmsDraft, navItems: next });
+                      setNewNavLabel('');
+                    }}
+                    className="bg-slate-900 hover:bg-slate-800 text-white px-4 py-2 rounded-lg font-medium cursor-pointer whitespace-nowrap"
+                  >
+                    + Add Top Nav Tab
+                  </button>
                 </div>
               </div>
 
-              {/* Individual Carousel Slides (Slides 1, 2, 3) Live Editor */}
-              <div className="space-y-3">
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                  Carousel Slides Editor (Instant Live Sync)
-                </h3>
-                {banners.map((slide, idx) => (
-                  <div key={slide.id} className="bg-white border border-slate-200 rounded-xl p-4 space-y-3 text-xs">
-                    <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-                      <strong className="text-slate-900 font-semibold">Slide {idx + 1}: {slide.title}</strong>
-                      <span className="text-[11px] font-mono text-slate-400">#{slide.id}</span>
-                    </div>
-                    <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
-                      <div className="md:col-span-4 aspect-video rounded-lg overflow-hidden border border-slate-200 relative bg-slate-900">
-                        <img src={slide.desktopImage} alt={slide.title} className="w-full h-full object-cover opacity-85" />
-                        <div className="absolute bottom-2 left-2 right-2">
-                          <span className="text-[9px] bg-white text-slate-900 font-semibold px-1.5 py-0.5 rounded">{slide.tag}</span>
-                        </div>
-                      </div>
-                      <div className="md:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                        <div>
-                          <label className="text-[11px] text-slate-500 block mb-0.5">Title</label>
-                          <input
-                            type="text"
-                            value={slide.title}
-                            onChange={(e) => updateBanner(slide.id, { title: e.target.value })}
-                            className="w-full bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs"
-                          />
-                        </div>
-                        <div>
-                          <label className="text-[11px] text-slate-500 block mb-0.5">Tag Badge</label>
-                          <input
-                            type="text"
-                            value={slide.tag || ''}
-                            onChange={(e) => updateBanner(slide.id, { tag: e.target.value })}
-                            className="w-full bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs"
-                          />
-                        </div>
-                        <div className="sm:col-span-2">
-                          <label className="text-[11px] text-slate-500 block mb-0.5">Subtitle</label>
-                          <input
-                            type="text"
-                            value={slide.subtitle}
-                            onChange={(e) => updateBanner(slide.id, { subtitle: e.target.value })}
-                            className="w-full bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs"
-                          />
-                        </div>
-                        <div>
-                          <label className="text-[11px] text-slate-500 block mb-0.5">CTA Label</label>
-                          <input
-                            type="text"
-                            value={slide.linkText}
-                            onChange={(e) => updateBanner(slide.id, { linkText: e.target.value })}
-                            className="w-full bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs"
-                          />
-                        </div>
-                        <div>
-                          <label className="text-[11px] text-slate-500 block mb-0.5">Slide Image URL / Upload</label>
-                          <div className="flex gap-1.5">
-                            <input
-                              type="text"
-                              value={slide.desktopImage}
-                              onChange={(e) =>
-                                updateBanner(slide.id, { desktopImage: e.target.value, mobileImage: e.target.value })
-                              }
-                              className="flex-1 bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-[11px] font-mono"
-                            />
-                            <label className="bg-slate-100 hover:bg-slate-200 border border-slate-300 px-2.5 py-1.5 rounded-lg cursor-pointer inline-flex items-center">
-                              <Upload className="w-3 h-3" />
+              {/* Part 2: Edit Category Names, Photos & All MegaMenu Subsections (e.g. inside Suits, Shirts, Trousers, Knitwear) */}
+              <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4 text-xs">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
+                  <div>
+                    <h3 className="text-sm font-semibold text-slate-900">2. All Category Sections &amp; Dropdown Submenus (Live Instant Update)</h3>
+                    <p className="text-[11px] text-slate-500">
+                      Edit any department name, cover photo, subsection heading (e.g. &quot;Dress Shirts&quot;, &quot;Knitted Polos&quot;), or list of submenu links shown inside Shirts, Suits, Trousers, and Knitwear.
+                    </p>
+                  </div>
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={newCatName}
+                      onChange={(e) => setNewCatName(e.target.value)}
+                      placeholder="New department name..."
+                      className="bg-slate-50 border border-slate-300 rounded-lg px-3 py-1.5 text-xs"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const title = newCatName.trim();
+                        if (!title) return;
+                        addCategory({
+                          id: 'c-' + Date.now(),
+                          name: title,
+                          slug: title.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+                          gender: 'men',
+                          image: '/images/menswear/white-western-dress-shirt.jpg',
+                          subcategories: [
+                            { id: 'sub-' + Date.now(), name: 'Signature Styles', slug: 'signature-styles', items: ['New Arrival Edit', 'Classic Tailoring'] }
+                          ]
+                        });
+                        setNewCatName('');
+                      }}
+                      className="bg-slate-900 hover:bg-slate-800 text-white px-3 py-1.5 rounded-lg font-medium cursor-pointer whitespace-nowrap"
+                    >
+                      + Add Category
+                    </button>
+                  </div>
+                </div>
+
+                <div className="space-y-4">
+                  {categories.map((cat) => (
+                    <div key={cat.id} className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-3">
+                        <div className="flex items-center gap-3 flex-1">
+                          <div className="w-12 h-14 rounded bg-[#FAF7F2] border border-slate-200 overflow-hidden shrink-0">
+                            <img src={cat.image} alt={cat.name} className="w-full h-full object-contain p-1" />
+                          </div>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 flex-1">
+                            <div>
+                              <label className="text-[10px] font-medium text-slate-500 block mb-0.5">Category Title</label>
                               <input
-                                type="file"
-                                accept="image/*"
-                                className="hidden"
-                                onChange={(e) =>
-                                  handleLocalImageUpload(e.target.files?.[0], (url) =>
-                                    updateBanner(slide.id, { desktopImage: url, mobileImage: url })
-                                  )
-                                }
+                                type="text"
+                                value={cat.name}
+                                onChange={(e) => updateCategory(cat.id, { name: e.target.value })}
+                                className="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-900"
                               />
-                            </label>
+                            </div>
+                            <div>
+                              <label className="text-[10px] font-medium text-slate-500 block mb-0.5">Department Photo URL / Upload</label>
+                              <div className="flex gap-1.5">
+                                <input
+                                  type="text"
+                                  value={cat.image}
+                                  onChange={(e) => updateCategory(cat.id, { image: e.target.value })}
+                                  className="flex-1 bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-[11px] font-mono"
+                                />
+                                <label className="bg-white hover:bg-slate-100 border border-slate-300 px-2.5 py-1.5 rounded-lg cursor-pointer inline-flex items-center">
+                                  <Upload className="w-3 h-3" />
+                                  <input
+                                    type="file"
+                                    accept="image/*"
+                                    className="hidden"
+                                    onChange={(e) =>
+                                      handleLocalImageUpload(e.target.files?.[0], (url) => updateCategory(cat.id, { image: url }))
+                                    }
+                                  />
+                                </label>
+                              </div>
+                            </div>
                           </div>
                         </div>
+                        {categories.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={() => deleteCategory(cat.id)}
+                            className="text-rose-600 hover:bg-rose-50 px-2.5 py-1.5 rounded-lg font-medium inline-flex items-center gap-1 self-end sm:self-center cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                            <span>Delete</span>
+                          </button>
+                        )}
+                      </div>
+
+                      {/* Subsections inside this Department (e.g. Dress Shirts, Knitted Polos...) */}
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        {cat.subcategories.map((sub) => (
+                          <div key={sub.id} className="bg-white border border-slate-200 rounded-lg p-3 space-y-2">
+                            <div className="flex items-center gap-2">
+                              <input
+                                type="text"
+                                value={sub.name}
+                                onChange={(e) => updateSubcategory(cat.id, sub.id, { name: e.target.value })}
+                                className="flex-1 bg-slate-50 border border-slate-300 rounded px-2.5 py-1 text-xs font-semibold text-slate-900"
+                                placeholder="Subsection heading"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => deleteSubcategory(cat.id, sub.id)}
+                                className="p-1 text-rose-500 hover:bg-rose-50 rounded cursor-pointer"
+                                title="Remove subsection"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                            <div>
+                              <label className="text-[10px] text-slate-500 block mb-0.5">
+                                Dropdown Items (comma separated)
+                              </label>
+                              <input
+                                type="text"
+                                value={(sub.items || []).join(', ')}
+                                onChange={(e) =>
+                                  updateSubcategory(cat.id, sub.id, {
+                                    items: e.target.value.split(',').map((s) => s.trim()).filter(Boolean)
+                                  })
+                                }
+                                className="w-full bg-slate-50 border border-slate-300 rounded px-2.5 py-1.5 text-[11px] text-slate-700"
+                                placeholder="Item 1, Item 2, Item 3..."
+                              />
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+
+                      {/* Add New Subsection inside this category */}
+                      <div className="flex gap-2 pt-1">
+                        <input
+                          type="text"
+                          value={newSubInputs[cat.id] || ''}
+                          onChange={(e) => setNewSubInputs({ ...newSubInputs, [cat.id]: e.target.value })}
+                          placeholder={`Add subsection inside ${cat.name} (e.g. Western Shirts)`}
+                          className="flex-1 bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const val = (newSubInputs[cat.id] || '').trim();
+                            if (!val) return;
+                            addSubcategory(cat.id, val);
+                            setNewSubInputs({ ...newSubInputs, [cat.id]: '' });
+                          }}
+                          className="bg-slate-900 hover:bg-slate-800 text-white px-3.5 py-1.5 rounded-lg font-medium cursor-pointer"
+                        >
+                          + Add Subsection
+                        </button>
                       </div>
                     </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Part 3: MegaMenu Featured Promo Copy */}
+              <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-3 text-xs">
+                <h3 className="text-sm font-semibold text-slate-900 border-b border-slate-100 pb-2">
+                  3. Dropdown Featured Editorial Card Text
+                </h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="font-medium text-slate-700 block mb-1">Badge Text</label>
+                    <input
+                      type="text"
+                      value={cmsDraft.megaMenuBadge}
+                      onChange={(e) => setCmsDraft({ ...cmsDraft, megaMenuBadge: e.target.value })}
+                      className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs"
+                    />
                   </div>
-                ))}
+                  <div>
+                    <label className="font-medium text-slate-700 block mb-1">Editorial Card Headline</label>
+                    <input
+                      type="text"
+                      value={cmsDraft.megaMenuHeadline}
+                      onChange={(e) => setCmsDraft({ ...cmsDraft, megaMenuHeadline: e.target.value })}
+                      className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label className="font-medium text-slate-700 block mb-1">Editorial Card Description</label>
+                  <input
+                    type="text"
+                    value={cmsDraft.megaMenuDescription}
+                    onChange={(e) => setCmsDraft({ ...cmsDraft, megaMenuDescription: e.target.value })}
+                    className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs"
+                  />
+                </div>
+                <div className="flex justify-end pt-2">
+                  <button
+                    onClick={handleSaveStorefront}
+                    className="bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium px-5 py-2 rounded-lg transition-colors cursor-pointer"
+                  >
+                    Save Navbar &amp; Dropdown Text Live
+                  </button>
+                </div>
               </div>
             </div>
           )}
@@ -3077,17 +3404,17 @@ export const AdminDashboard: React.FC = () => {
           )}
 
           {/* ═══════════════════════════════════════════════════════════
-              8. CMS: ALL FRONTEND PAGE SECTIONS & VISIBILITY CONTROLS
+              8. CMS: STREAMLINED HOME PAGE SECTIONS & VISIBILITY CONTROLS
               ═══════════════════════════════════════════════════════════ */}
           {activeModule === 'cms-sections' && (
             <div className="space-y-5 animate-fadeIn max-w-4xl">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                   <h2 className="text-xl font-semibold text-slate-900 tracking-[-0.02em]">
-                    All Storefront Homepage Sections
+                    Home Page Sections &amp; Visibility Controls
                   </h2>
                   <p className="text-xs text-slate-500 mt-0.5">
-                    Toggle section visibility ON/OFF and customize every eyebrow label, heading, subtitle, and showcase banner across the public storefront.
+                    Toggle homepage sections ON/OFF and edit every eyebrow, heading, and subtitle shown on the storefront.
                   </p>
                 </div>
                 <button
@@ -3102,127 +3429,49 @@ export const AdminDashboard: React.FC = () => {
               {cmsSaveSuccess && (
                 <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg text-xs text-emerald-800 font-medium flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                  <span>All homepage section texts, visibility switches, and banners saved live!</span>
+                  <span>All homepage sections saved live!</span>
                 </div>
               )}
 
               <div className="space-y-4 text-xs">
-                {/* 1. Category Strip */}
-                <div className="bg-white border border-slate-200 rounded-xl p-4 flex items-center justify-between">
+                {/* 1. Hero Curved Garment Rail */}
+                <div className="bg-white border border-slate-200 rounded-xl p-5 flex items-center justify-between gap-4">
                   <div>
-                    <h4 className="font-semibold text-slate-900 text-sm">1. Quick Category Strip</h4>
-                    <p className="text-[11px] text-slate-500">Scrollable menswear thumbnails right below the Hero banner.</p>
+                    <h4 className="font-semibold text-slate-900 text-sm">1. Curved Brass Garment Rail Hero</h4>
+                    <p className="text-[11px] text-slate-500 mt-0.5">Interactive hanging shirts, pleated trousers, blazers &amp; coats rail at the top of Home.</p>
                   </div>
-                  <label className="inline-flex items-center gap-2 font-medium text-slate-700 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={cmsDraft.showCategoryStrip}
-                      onChange={(e) => setCmsDraft({ ...cmsDraft, showCategoryStrip: e.target.checked })}
-                      className="rounded border-slate-300"
-                    />
-                    Visible
-                  </label>
-                </div>
-
-                {/* 2. In the Spotlight */}
-                <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
-                  <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
-                    <h4 className="font-semibold text-slate-900 text-sm">2. In the Spotlight Section</h4>
+                  <div className="flex items-center gap-4">
+                    <button
+                      type="button"
+                      onClick={() => setActiveModule('cms-hero')}
+                      className="text-xs font-medium text-slate-700 hover:text-slate-900 underline cursor-pointer"
+                    >
+                      Edit Hero Text
+                    </button>
                     <label className="inline-flex items-center gap-2 font-medium text-slate-700 cursor-pointer">
                       <input
                         type="checkbox"
-                        checked={cmsDraft.showSpotlight}
-                        onChange={(e) => setCmsDraft({ ...cmsDraft, showSpotlight: e.target.checked })}
+                        checked={cmsDraft.showHeroRail}
+                        onChange={(e) => setCmsDraft({ ...cmsDraft, showHeroRail: e.target.checked })}
                         className="rounded border-slate-300"
                       />
                       Visible
                     </label>
                   </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div>
-                      <label className="text-slate-600 block mb-1">Eyebrow Tag</label>
-                      <input
-                        type="text"
-                        value={cmsDraft.spotlightEyebrow}
-                        onChange={(e) => setCmsDraft({ ...cmsDraft, spotlightEyebrow: e.target.value })}
-                        className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-slate-600 block mb-1">Heading</label>
-                      <input
-                        type="text"
-                        value={cmsDraft.spotlightTitle}
-                        onChange={(e) => setCmsDraft({ ...cmsDraft, spotlightTitle: e.target.value })}
-                        className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-slate-600 block mb-1">Subtitle</label>
-                      <input
-                        type="text"
-                        value={cmsDraft.spotlightSubtitle}
-                        onChange={(e) => setCmsDraft({ ...cmsDraft, spotlightSubtitle: e.target.value })}
-                        className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs"
-                      />
-                    </div>
-                  </div>
                 </div>
 
-                {/* 3. Styles To Celebrate In */}
+                {/* 2. Shop by Garment Category Strip */}
                 <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
                   <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
-                    <h4 className="font-semibold text-slate-900 text-sm">3. Styles To Celebrate In (Occasion Edit)</h4>
+                    <div>
+                      <h4 className="font-semibold text-slate-900 text-sm">2. Shop by Garment Category Strip</h4>
+                      <p className="text-[11px] text-slate-500">Department cards linked live to Top Nav &amp; Categories (edit labels/images under Top Nav &amp; MegaMenu).</p>
+                    </div>
                     <label className="inline-flex items-center gap-2 font-medium text-slate-700 cursor-pointer">
                       <input
                         type="checkbox"
-                        checked={cmsDraft.showStyles}
-                        onChange={(e) => setCmsDraft({ ...cmsDraft, showStyles: e.target.checked })}
-                        className="rounded border-slate-300"
-                      />
-                      Visible
-                    </label>
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div>
-                      <label className="text-slate-600 block mb-1">Eyebrow</label>
-                      <input
-                        type="text"
-                        value={cmsDraft.stylesEyebrow}
-                        onChange={(e) => setCmsDraft({ ...cmsDraft, stylesEyebrow: e.target.value })}
-                        className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-slate-600 block mb-1">Heading</label>
-                      <input
-                        type="text"
-                        value={cmsDraft.stylesTitle}
-                        onChange={(e) => setCmsDraft({ ...cmsDraft, stylesTitle: e.target.value })}
-                        className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-slate-600 block mb-1">Subtitle</label>
-                      <input
-                        type="text"
-                        value={cmsDraft.stylesSubtitle}
-                        onChange={(e) => setCmsDraft({ ...cmsDraft, stylesSubtitle: e.target.value })}
-                        className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs"
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                {/* 4. Stylists Picks */}
-                <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
-                  <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
-                    <h4 className="font-semibold text-slate-900 text-sm">4. Stylists&apos; Picks Grid</h4>
-                    <label className="inline-flex items-center gap-2 font-medium text-slate-700 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={cmsDraft.showStylists}
-                        onChange={(e) => setCmsDraft({ ...cmsDraft, showStylists: e.target.checked })}
+                        checked={cmsDraft.showCategoryStrip}
+                        onChange={(e) => setCmsDraft({ ...cmsDraft, showCategoryStrip: e.target.checked })}
                         className="rounded border-slate-300"
                       />
                       Visible
@@ -3233,8 +3482,8 @@ export const AdminDashboard: React.FC = () => {
                       <label className="text-slate-600 block mb-1">Eyebrow Label</label>
                       <input
                         type="text"
-                        value={cmsDraft.stylistsEyebrow}
-                        onChange={(e) => setCmsDraft({ ...cmsDraft, stylistsEyebrow: e.target.value })}
+                        value={cmsDraft.categoryStripEyebrow}
+                        onChange={(e) => setCmsDraft({ ...cmsDraft, categoryStripEyebrow: e.target.value })}
                         className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs"
                       />
                     </div>
@@ -3242,99 +3491,41 @@ export const AdminDashboard: React.FC = () => {
                       <label className="text-slate-600 block mb-1">Section Title</label>
                       <input
                         type="text"
-                        value={cmsDraft.stylistsTitle}
-                        onChange={(e) => setCmsDraft({ ...cmsDraft, stylistsTitle: e.target.value })}
+                        value={cmsDraft.categoryStripTitle}
+                        onChange={(e) => setCmsDraft({ ...cmsDraft, categoryStripTitle: e.target.value })}
                         className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs"
                       />
                     </div>
                   </div>
                 </div>
 
-                {/* 5. Luxe Bespoke Showcase */}
+                {/* 3. Tabbed Featured Menswear Collection Grid */}
                 <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
                   <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
-                    <h4 className="font-semibold text-slate-900 text-sm">5. Luxe Bespoke Feature Showcase</h4>
-                    <label className="inline-flex items-center gap-2 font-medium text-slate-700 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={cmsDraft.showLuxe}
-                        onChange={(e) => setCmsDraft({ ...cmsDraft, showLuxe: e.target.checked })}
-                        className="rounded border-slate-300"
-                      />
-                      Visible
-                    </label>
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
-                      <label className="text-slate-600 block mb-1">Luxe Title</label>
-                      <input
-                        type="text"
-                        value={cmsDraft.luxeTitle}
-                        onChange={(e) => setCmsDraft({ ...cmsDraft, luxeTitle: e.target.value })}
-                        className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs"
-                      />
+                      <h4 className="font-semibold text-slate-900 text-sm">3. Tabbed Menswear Collection Grid</h4>
+                      <p className="text-[11px] text-slate-500">Filterable showcase for Suits, Shirts, Trousers, Knitwear, and Footwear right on the Home Page.</p>
                     </div>
-                    <div>
-                      <label className="text-slate-600 block mb-1">Subtitle</label>
-                      <input
-                        type="text"
-                        value={cmsDraft.luxeSubtitle}
-                        onChange={(e) => setCmsDraft({ ...cmsDraft, luxeSubtitle: e.target.value })}
-                        className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-slate-600 block mb-1">Button Text</label>
-                      <input
-                        type="text"
-                        value={cmsDraft.luxeButtonText}
-                        onChange={(e) => setCmsDraft({ ...cmsDraft, luxeButtonText: e.target.value })}
-                        className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs"
-                      />
-                    </div>
-                  </div>
-                  <div className="flex flex-col sm:flex-row gap-3 items-center pt-1">
-                    <div className="w-28 h-20 rounded-lg overflow-hidden border border-slate-200 shrink-0">
-                      <img src={cmsDraft.luxeBannerImage} alt="Luxe Preview" className="w-full h-full object-cover" />
-                    </div>
-                    <div className="flex-1 w-full flex gap-2">
-                      <input
-                        type="text"
-                        value={cmsDraft.luxeBannerImage}
-                        onChange={(e) => setCmsDraft({ ...cmsDraft, luxeBannerImage: e.target.value })}
-                        className="flex-1 bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs font-mono"
-                      />
-                      <label className="bg-slate-100 hover:bg-slate-200 border border-slate-300 px-3 py-2 rounded-lg font-medium cursor-pointer inline-flex items-center gap-1">
-                        <Upload className="w-3.5 h-3.5" />
-                        <span>Upload</span>
+                    <div className="flex items-center gap-4">
+                      <label className="inline-flex items-center gap-2 font-medium text-slate-700 cursor-pointer">
                         <input
-                          type="file"
-                          accept="image/*"
-                          className="hidden"
-                          onChange={(e) =>
-                            handleLocalImageUpload(e.target.files?.[0], (url) =>
-                              setCmsDraft({ ...cmsDraft, luxeBannerImage: url })
-                            )
-                          }
+                          type="checkbox"
+                          checked={cmsDraft.showVaultTimer}
+                          onChange={(e) => setCmsDraft({ ...cmsDraft, showVaultTimer: e.target.checked })}
+                          className="rounded border-slate-300"
                         />
+                        Show Timer
+                      </label>
+                      <label className="inline-flex items-center gap-2 font-medium text-slate-700 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={cmsDraft.showVault}
+                          onChange={(e) => setCmsDraft({ ...cmsDraft, showVault: e.target.checked })}
+                          className="rounded border-slate-300"
+                        />
+                        Visible
                       </label>
                     </div>
-                  </div>
-                </div>
-
-                {/* 6. Private Vault Deals */}
-                <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
-                  <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
-                    <h4 className="font-semibold text-slate-900 text-sm">6. Private Vault Privilege Offers Section</h4>
-                    <label className="inline-flex items-center gap-2 font-medium text-slate-700 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={cmsDraft.showVault}
-                        onChange={(e) => setCmsDraft({ ...cmsDraft, showVault: e.target.checked })}
-                        className="rounded border-slate-300"
-                      />
-                      Visible
-                    </label>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
@@ -3361,51 +3552,6 @@ export const AdminDashboard: React.FC = () => {
                         type="text"
                         value={cmsDraft.vaultSubtitle}
                         onChange={(e) => setCmsDraft({ ...cmsDraft, vaultSubtitle: e.target.value })}
-                        className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs"
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                {/* 7. Designer Atelier Showcase */}
-                <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
-                  <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
-                    <h4 className="font-semibold text-slate-900 text-sm">7. The Designer Atelier Showcase</h4>
-                    <label className="inline-flex items-center gap-2 font-medium text-slate-700 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={cmsDraft.showAteliers}
-                        onChange={(e) => setCmsDraft({ ...cmsDraft, showAteliers: e.target.checked })}
-                        className="rounded border-slate-300"
-                      />
-                      Visible
-                    </label>
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div>
-                      <label className="text-slate-600 block mb-1">Eyebrow</label>
-                      <input
-                        type="text"
-                        value={cmsDraft.ateliersEyebrow}
-                        onChange={(e) => setCmsDraft({ ...cmsDraft, ateliersEyebrow: e.target.value })}
-                        className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-slate-600 block mb-1">Section Title</label>
-                      <input
-                        type="text"
-                        value={cmsDraft.ateliersTitle}
-                        onChange={(e) => setCmsDraft({ ...cmsDraft, ateliersTitle: e.target.value })}
-                        className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-slate-600 block mb-1">Subtitle</label>
-                      <input
-                        type="text"
-                        value={cmsDraft.ateliersSubtitle}
-                        onChange={(e) => setCmsDraft({ ...cmsDraft, ateliersSubtitle: e.target.value })}
                         className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs"
                       />
                     </div>

@@ -6,18 +6,39 @@ import { HERO_BANNERS, HeroBanner } from '../data/banners';
 import { BRANDS, CATEGORIES } from '../data/categories';
 import { apiGetOrders, apiCreateOrder, apiGetProfile, clearAuthTokens } from '../services/backendApi';
 
+export interface NavMenuItem {
+  id: string;
+  label: string;
+  categoryId: string;
+  categoryName: string;
+  gender: string;
+  visible: boolean;
+}
+
 export interface StoreContent {
   showAnnouncementBar: boolean;
   announcementTicker: string;
   brandTagline: string;
   themeBgColor: string;
   themeAccentColor: string;
+  navItems: NavMenuItem[];
+  megaMenuBadge: string;
+  megaMenuHeadline: string;
+  megaMenuDescription: string;
+  showHeroRail: boolean;
+  railHeroEyebrowLeft: string;
+  railHeroHeadline: string;
+  railHeroHint: string;
+  railHeroManifestoLine1: string;
+  railHeroManifestoLine2: string;
   heroHeadline: string;
   heroSubheadline: string;
   heroTag: string;
   heroButtonText: string;
   heroImage: string;
   showCategoryStrip: boolean;
+  categoryStripEyebrow: string;
+  categoryStripTitle: string;
   showSpotlight: boolean;
   spotlightEyebrow: string;
   spotlightTitle: string;
@@ -35,6 +56,7 @@ export interface StoreContent {
   luxeButtonText: string;
   luxeBannerImage: string;
   showVault: boolean;
+  showVaultTimer: boolean;
   vaultEyebrow: string;
   vaultTitle: string;
   vaultSubtitle: string;
@@ -49,39 +71,59 @@ export interface StoreContent {
   copyrightText: string;
 }
 
+export const DEFAULT_NAV_ITEMS: NavMenuItem[] = [
+  { id: 'nav-1', label: 'Suits', categoryId: 'c-suits', categoryName: 'Suits & Tuxedos', gender: 'men', visible: true },
+  { id: 'nav-2', label: 'Shirts', categoryId: 'c-shirts', categoryName: 'Shirts & Polos', gender: 'men', visible: true },
+  { id: 'nav-3', label: 'Trousers', categoryId: 'c-trousers', categoryName: 'Trousers & Chinos', gender: 'men', visible: true },
+  { id: 'nav-4', label: 'Knitwear', categoryId: 'c-knitwear', categoryName: 'Knitwear & Sweaters', gender: 'men', visible: true }
+];
+
 export const DEFAULT_STORE_CONTENT: StoreContent = {
   showAnnouncementBar: false,
   announcementTicker: 'OLD MONEY ATELIER: COMPLIMENTARY EXPRESS DELIVERY ON ORDERS ABOVE ₹999',
   brandTagline: 'Wear Your Legacy.',
   themeBgColor: '#FAF8F4',
   themeAccentColor: '#9A7738',
+  navItems: DEFAULT_NAV_ITEMS,
+  megaMenuBadge: 'HERITAGE CURATION',
+  megaMenuHeadline: 'Savile Row & Italian Sartorial Gentlemen Edit',
+  megaMenuDescription: 'Hand-tailored wool suits, crisp dress shirts, pleated trousers, pure cashmere & leather loafers.',
+  showHeroRail: true,
+  railHeroEyebrowLeft: 'NEW COLLECTION',
+  railHeroHeadline: 'Silhouettes that hang right.',
+  railHeroHint: 'Drag or arrow to browse · click to inspect',
+  railHeroManifestoLine1: 'Cut from Italian wool and cotton.',
+  railHeroManifestoLine2: 'Tailored for men. Made to last.',
   heroHeadline: 'The Black-Tie Evening Edit',
   heroSubheadline: 'Hand-tailored Savile Row Super 150s wool dinner tuxedos, double-breasted suits & camel Chesterfield coats',
-  heroTag: 'SAVILE ROW ATELIER',
-  heroButtonText: 'Explore Tuxedos & Suits',
+  heroTag: 'SAVILE ROW ATELIER · MENSWEAR ONLY',
+  heroButtonText: 'Shop the Collection',
   heroImage: '/images/menswear/hero-black-tie-tuxedo.jpg',
   showCategoryStrip: true,
-  showSpotlight: true,
+  categoryStripEyebrow: 'MENSWEAR DEPARTMENTS',
+  categoryStripTitle: 'Shop by Garment Category',
+  showSpotlight: false,
   spotlightEyebrow: 'HERITAGE HOUSES',
   spotlightTitle: 'In the Spotlight',
   spotlightSubtitle: 'Heritage Menswear Houses & Private Sartorial Guilds',
-  showStyles: true,
+  showStyles: false,
   stylesEyebrow: 'OCCASION EDIT',
   stylesTitle: 'Styles To Celebrate In',
   stylesSubtitle: 'Curated Savile Row suiting, Chesterfield coats, pleated flannel trousers & black-tie eveningwear.',
-  showStylists: true,
+  showStylists: false,
   stylistsEyebrow: 'SARTORIAL CURATION',
   stylistsTitle: "Stylists' Picks",
-  showLuxe: true,
+  showLuxe: false,
   luxeTitle: 'Luxe Bespoke',
   luxeSubtitle: 'Immaculate Savile Row tailoring, Chesterfield coats, pleated wool trousers & pure cashmere',
   luxeButtonText: 'DISCOVER THE COLLECTION',
   luxeBannerImage: '/images/menswear/camel-chesterfield-overcoat.jpg',
   showVault: true,
-  vaultEyebrow: 'PRIVATE VAULT · SEASONAL ALLOCATION',
-  vaultTitle: 'Private Vault Selections',
-  vaultSubtitle: 'Private privilege reductions on Gurkha & flannel dress trousers, Chesterfield coats, and two-ply cashmere.',
-  showAteliers: true,
+  showVaultTimer: false,
+  vaultEyebrow: 'CURATED COLLECTION · MENSWEAR',
+  vaultTitle: 'Shirts, Trousers, Suits & Tailoring',
+  vaultSubtitle: 'Switch department tabs below to explore shirts, pleated pants, blazers, knitwear, and footwear without clutter.',
+  showAteliers: false,
   ateliersEyebrow: 'HERITAGE HOUSES & SAVILE ROW',
   ateliersTitle: 'The Designer Atelier Showcase',
   ateliersSubtitle: "Direct from the legendary tailoring houses of London's Savile Row, Milan, and Biella.",
@@ -171,7 +213,11 @@ interface ECommerceContextType {
   // Categories & Sections Management (Admin Managed)
   categories: Category[];
   addCategory: (cat: Category) => void;
+  updateCategory: (id: string, updates: Partial<Category>) => void;
+  deleteCategory: (id: string) => void;
   addSubcategory: (catId: string, subName: string) => void;
+  updateSubcategory: (catId: string, subId: string, updates: { name?: string; items?: string[] }) => void;
+  deleteSubcategory: (catId: string, subId: string) => void;
 
   // Banners & Announcement Ticker (Admin Managed)
   banners: HeroBanner[];
@@ -547,7 +593,16 @@ export const ECommerceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     return PRODUCTS;
   });
   const [brands, setBrands] = useState<Brand[]>(BRANDS);
-  const [categories, setCategories] = useState<Category[]>(CATEGORIES);
+  const [categories, setCategories] = useState<Category[]>(() => {
+    try {
+      const saved = localStorage.getItem('om_categories_v3');
+      if (saved) {
+        const parsed: Category[] = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch {}
+    return CATEGORIES;
+  });
 
   // Dynamic Banners & Ticker State
   const [banners, setBanners] = useState<HeroBanner[]>(() => {
@@ -561,16 +616,22 @@ export const ECommerceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     '✦ OLD MONEY SARTORIAL MENSWEAR: SAVILE ROW SUITS, VELVET TUXEDOS & PURE CASHMERE • COMPLIMENTARY EXPRESS DELIVERY ✦'
   );
 
-  // Dynamic Storefront Content (Public Site Texts & Images)
+  // Dynamic Storefront Content (v3 refreshes cleaner non-repetitive homepage defaults + custom nav)
   const [storeContent, setStoreContent] = useState<StoreContent>(() => {
     try {
-      const saved = localStorage.getItem('om_store_content_v2') || localStorage.getItem('om_store_content');
+      const saved = localStorage.getItem('om_store_content_v3');
       if (saved) return { ...DEFAULT_STORE_CONTENT, ...JSON.parse(saved) };
     } catch (e) {
       console.warn('Error reading stored storeContent:', e);
     }
     return DEFAULT_STORE_CONTENT;
   });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('om_categories_v3', JSON.stringify(categories));
+    } catch {}
+  }, [categories]);
 
   useEffect(() => {
     try {
@@ -588,6 +649,7 @@ export const ECommerceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     setStoreContent((prev) => {
       const updated = { ...prev, ...updates };
       try {
+        localStorage.setItem('om_store_content_v3', JSON.stringify(updated));
         localStorage.setItem('om_store_content_v2', JSON.stringify(updated));
         localStorage.setItem('om_store_content', JSON.stringify(updated));
       } catch (e) {
@@ -621,12 +683,15 @@ export const ECommerceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   const resetStorefrontContent = () => {
     setStoreContent(DEFAULT_STORE_CONTENT);
+    setCategories(CATEGORIES);
     setBanners(HERO_BANNERS);
     setTickerText(DEFAULT_STORE_CONTENT.announcementTicker);
     try {
+      localStorage.removeItem('om_store_content_v3');
       localStorage.removeItem('om_store_content_v2');
       localStorage.removeItem('om_store_content');
-      localStorage.removeItem('om_banners_v2');
+      localStorage.removeItem('om_categories_v3');
+      localStorage.removeItem('om_banners_v3');
     } catch {}
   };
 
@@ -1023,15 +1088,61 @@ export const ECommerceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     setCategories((prev) => [...prev, cat]);
   };
 
+  const updateCategory = (id: string, updates: Partial<Category>) => {
+    setCategories((prev) => prev.map((c) => (c.id === id ? { ...c, ...updates } : c)));
+  };
+
+  const deleteCategory = (id: string) => {
+    setCategories((prev) => prev.filter((c) => c.id !== id));
+  };
+
   const addSubcategory = (catId: string, subName: string) => {
     if (!subName.trim()) return;
     const newSub = {
       id: 'sub-' + Date.now(),
       name: subName.trim(),
-      slug: subName.toLowerCase().replace(/[^a-z0-9]+/g, '-')
+      slug: subName.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+      items: []
     };
     setCategories((prev) =>
       prev.map((c) => (c.id === catId ? { ...c, subcategories: [...c.subcategories, newSub] } : c))
+    );
+  };
+
+  const updateSubcategory = (
+    catId: string,
+    subId: string,
+    updates: { name?: string; items?: string[] }
+  ) => {
+    setCategories((prev) =>
+      prev.map((c) =>
+        c.id === catId
+          ? {
+              ...c,
+              subcategories: c.subcategories.map((sub) =>
+                sub.id === subId
+                  ? {
+                      ...sub,
+                      ...updates,
+                      slug: updates.name
+                        ? updates.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')
+                        : sub.slug
+                    }
+                  : sub
+              )
+            }
+          : c
+      )
+    );
+  };
+
+  const deleteSubcategory = (catId: string, subId: string) => {
+    setCategories((prev) =>
+      prev.map((c) =>
+        c.id === catId
+          ? { ...c, subcategories: c.subcategories.filter((s) => s.id !== subId) }
+          : c
+      )
     );
   };
 
@@ -1370,7 +1481,11 @@ export const ECommerceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         deleteBrand,
         categories,
         addCategory,
+        updateCategory,
+        deleteCategory,
         addSubcategory,
+        updateSubcategory,
+        deleteSubcategory,
         banners,
         updateBanner,
         tickerText,

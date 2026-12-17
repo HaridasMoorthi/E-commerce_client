@@ -684,6 +684,9 @@ export const MenswearRailHero: React.FC = () => {
     }, reduce ? 0 : 620);
   };
 
+  const rawHeadline = (storeContent.railHeroHeadline || 'Silhouettes that hang right.').trim();
+  const headlineWords = rawHeadline.split(/\s+/).filter(Boolean);
+
   return (
     <section
       ref={pageRef}
@@ -692,16 +695,20 @@ export const MenswearRailHero: React.FC = () => {
     >
       <div ref={stageRef} className="rail-stage">
         <div className="rail-eyebrow">
-          <span>NEW COLLECTION</span>
+          <span>{storeContent.railHeroEyebrowLeft || 'NEW COLLECTION'}</span>
           <i aria-hidden="true" />
-          <span>{storeContent.heroTag ? `${storeContent.heroTag} · ` : ''}MENSWEAR ONLY</span>
+          <span>{storeContent.heroTag || 'SAVILE ROW ATELIER · MENSWEAR ONLY'}</span>
         </div>
 
         <h1 ref={headlineRef} className="rail-headline">
-          <span className="rail-word w1">Silhouettes</span>
-          <span className="rail-word w2">that</span>
-          <span className="rail-word w3">hang</span>
-          <span className="rail-word w4">right.</span>
+          {headlineWords.map((word, wi) => {
+            const toneClass = wi === headlineWords.length - 1 ? 'w4' : `w${Math.min(3, wi + 1)}`;
+            return (
+              <span key={`${word}-${wi}`} className={`rail-word ${toneClass}`}>
+                {word}
+              </span>
+            );
+          })}
         </h1>
 
         <div ref={zoneRef} className="rail-zone">
@@ -830,7 +837,9 @@ export const MenswearRailHero: React.FC = () => {
           className={`rail-foot-left ${hoveredSlot ? 'on' : ''}`}
         >
           <div className="rail-hint">
-            {isTouchDevice ? 'Tap a piece · tap again to look closer' : 'Drag or arrow to browse · click to inspect'}
+            {isTouchDevice
+              ? 'Tap a piece · tap again to look closer'
+              : storeContent.railHeroHint || 'Drag or arrow to browse · click to inspect'}
           </div>
           <div className="rail-hover-label">
             <b>{hoveredSlot ? hoveredSlot.product.title : ''}</b>
@@ -859,16 +868,16 @@ export const MenswearRailHero: React.FC = () => {
         {/* Hero Bottom Right: Atelier Copy & Collection CTA */}
         <div ref={footRightRef} className="rail-foot-right">
           <p>
-            Cut from Italian wool and cotton.
+            {storeContent.railHeroManifestoLine1 || 'Cut from Italian wool and cotton.'}
             <br />
-            Tailored for men. Made to last.
+            {storeContent.railHeroManifestoLine2 || 'Tailored for men. Made to last.'}
           </p>
           <button
             type="button"
             className="rail-cta"
             onClick={() => openCategory('All', 'men')}
           >
-            <span>Shop the Collection</span>
+            <span>{storeContent.heroButtonText || 'Shop the Collection'}</span>
             <svg viewBox="0 0 15 10" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden="true">
               <path d="M0 5h14M10 1l4 4-4 4" />
             </svg>

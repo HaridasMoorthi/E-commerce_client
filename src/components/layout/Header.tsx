@@ -20,6 +20,7 @@ export const Header: React.FC = () => {
     goHome,
     openCategory,
     products,
+    categories,
     openProduct,
     performSearch,
     wishlist,
@@ -73,21 +74,17 @@ export const Header: React.FC = () => {
 
   const totalCartItems = cart.reduce((sum, item) => sum + item.quantity, 0);
 
-  const navCategories = [
-    { id: 'c-suits', name: 'Suits & Tuxedos', label: 'Suits', gender: 'men' },
-    { id: 'c-shirts', name: 'Shirts & Polos', label: 'Shirts', gender: 'men' },
-    { id: 'c-trousers', name: 'Trousers & Chinos', label: 'Trousers', gender: 'men' },
-    { id: 'c-knitwear', name: 'Knitwear & Sweaters', label: 'Knitwear', gender: 'men' }
-  ];
+  const navCategories = (storeContent.navItems || [])
+    .filter((item) => item.visible !== false)
+    .map((item) => ({
+      id: item.categoryId,
+      navId: item.id,
+      name: item.categoryName,
+      label: item.label,
+      gender: item.gender || 'men'
+    }));
 
-  const departments = [
-    'All',
-    'Suits & Tuxedos',
-    'Shirts & Polos',
-    'Trousers & Chinos',
-    'Knitwear & Sweaters',
-    'Shoes & Accessories'
-  ];
+  const departments = ['All', ...categories.map((c) => c.name)];
 
   const popularKeywords = [
     { query: 'Shirt', hint: 'Shirts & Polos' },
@@ -298,11 +295,11 @@ export const Header: React.FC = () => {
             </button>
           </div>
 
-          {/* Desktop Navigation Tabs (Concise 4 Core Menswear Collections) */}
+          {/* Desktop Navigation Tabs (Dynamic, Editable from Admin Studio) */}
           <nav className="hidden lg:flex items-center gap-5 flex-shrink-0">
             {navCategories.map((cat) => (
               <div
-                key={cat.id}
+                key={cat.navId || cat.id}
                 onMouseEnter={() => setActiveMegaCategory(cat.id)}
                 className="relative py-5 cursor-pointer"
               >
