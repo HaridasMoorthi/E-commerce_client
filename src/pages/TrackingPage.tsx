@@ -25,6 +25,7 @@ import {
 } from 'lucide-react';
 import { useECommerce, AdminOrder } from '../context/ECommerceContext';
 import { apiTrackOrder } from '../services/backendApi';
+import { GoogleRouteMap } from '../components/tracking/GoogleRouteMap';
 
 export const TrackingPage: React.FC = () => {
   const {
@@ -40,7 +41,7 @@ export const TrackingPage: React.FC = () => {
 
   // Search input and currently selected order ID
   const [searchQuery, setSearchQuery] = useState<string>('');
-  const [selectedOrderId, setSelectedOrderId] = useState<string>('');
+  const [selectedOrderId, setSelectedOrderId] = useState<string>(activeTrackingId || '');
   const [copiedAWB, setCopiedAWB] = useState<boolean>(false);
   const [remoteOrder, setRemoteOrder] = useState<AdminOrder | null>(null);
 
@@ -107,6 +108,8 @@ export const TrackingPage: React.FC = () => {
                 items: res.data.items || [],
                 totalAmount: Number(res.data.total_amount),
                 paymentMode: res.data.payment_mode,
+                paymentStatus: res.data.payment_status,
+                paymentReference: res.data.payment_reference,
                 status: res.data.status,
                 awbNumber: res.data.awb_number,
                 carrier: res.data.carrier,
@@ -236,13 +239,15 @@ export const TrackingPage: React.FC = () => {
     if (p.includes('mumbai') || p.includes('colaba') || p.includes('altamount')) return { x: 148, y: 158, code: 'BOM' };
     if (p.includes('pune')) return { x: 175, y: 170, code: 'PNQ' };
     if (p.includes('hyderabad')) return { x: 252, y: 172, code: 'HYD' };
+    if (p.includes('hosur')) return { x: 226, y: 207, code: 'HSR' };
     if (p.includes('bengaluru') || p.includes('bangalore')) return { x: 222, y: 204, code: 'BLR' };
     if (p.includes('chennai')) return { x: 288, y: 202, code: 'MAA' };
     return { x: 270, y: 126, code: 'HUB' };
   };
 
   const routeGeometry = useMemo(() => {
-    const originName = activeOrder?.originCity || 'Mumbai Atelier';
+    const rawOrigin = activeOrder?.originCity || 'Hosur, Tamil Nadu';
+    const originName = rawOrigin.toLowerCase().includes('mumbai') ? 'Hosur, Tamil Nadu' : rawOrigin;
     const destName = activeOrder?.city || 'New Delhi';
     const startRaw = resolveHubCoords(originName);
     let endRaw = resolveHubCoords(destName);
@@ -697,6 +702,29 @@ export const TrackingPage: React.FC = () => {
                       <span className="font-serif text-xl sm:text-2xl font-normal text-stone-900">
                         ₹{activeOrder.totalAmount?.toLocaleString('en-IN')}
                       </span>
+                      <div className="mt-1 flex items-center justify-end gap-1.5 flex-wrap">
+                        <span className="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-stone-100 text-stone-700 border border-stone-200">
+                          {activeOrder.paymentMode}
+                        </span>
+                        {activeOrder.paymentStatus && (
+                          <span
+                            className={`text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded border ${
+                              activeOrder.paymentStatus === 'PAID'
+                                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                : activeOrder.paymentStatus === 'VERIFICATION_PENDING'
+                                ? 'bg-amber-50 text-amber-800 border-amber-200'
+                                : 'bg-stone-50 text-stone-600 border-stone-200'
+                            }`}
+                          >
+                            {activeOrder.paymentStatus.replace(/_/g, ' ')}
+                          </span>
+                        )}
+                      </div>
+                      {activeOrder.paymentReference && (
+                        <div className="text-[10px] font-mono text-stone-500 mt-0.5">
+                          Ref: {activeOrder.paymentReference}
+                        </div>
+                      )}
                     </div>
                   </div>
 
@@ -772,7 +800,7 @@ export const TrackingPage: React.FC = () => {
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 px-2.5 py-1 rounded-full">
                         <Radio className="w-3 h-3 text-emerald-600 animate-pulse" />
                         <span>{activeOrder.etaText || 'Express Scheduled'}</span>
@@ -783,165 +811,18 @@ export const TrackingPage: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* Interactive Vector Corridor Map */}
-                  <div className="relative bg-[#0B1220] px-4 py-4">
-                    <div className="flex flex-wrap items-center justify-between gap-2 mb-3 text-[11px]">
-                      <div className="inline-flex items-center gap-1.5 bg-slate-900/90 border border-slate-700/80 text-slate-200 px-2.5 py-1 rounded-md">
-                        <MapPin className="w-3.5 h-3.5 text-amber-400" />
-                        <span className="text-slate-400">Current Hub:</span>
-                        <span className="font-semibold text-white">
-                          {activeOrder.currentLocation || `${activeOrder.city} Priority Hub`}
-                        </span>
-                      </div>
-                      <span className="text-slate-400 font-mono text-[10px]">
-                        AWB: {activeOrder.awbNumber} &bull; {statusInfo.label.toUpperCase()}
-                      </span>
-                    </div>
-
-                    <div className="w-full rounded-xl overflow-hidden border border-slate-800 bg-[#0F172A]">
-                      <svg viewBox="0 0 460 230" className="w-full h-56 sm:h-64 block">
-                        <defs>
-                          <linearGradient id="omRouteGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-                            <stop offset="0%" stopColor="#10B981" />
-                            <stop offset="100%" stopColor="#F59E0B" />
-                          </linearGradient>
-                          <pattern id="omMapGrid" width="24" height="24" patternUnits="userSpaceOnUse">
-                            <path d="M 24 0 L 0 0 0 24" fill="none" stroke="rgba(148,163,184,0.08)" strokeWidth="1" />
-                          </pattern>
-                        </defs>
-
-                        <rect width="460" height="230" fill="url(#omMapGrid)" />
-
-                        {/* Subtle Regional Hub Context Dots */}
-                        {[
-                          { x: 228, y: 58, code: 'DEL' },
-                          { x: 185, y: 88, code: 'JAI' },
-                          { x: 140, y: 122, code: 'AMD' },
-                          { x: 355, y: 122, code: 'CCU' },
-                          { x: 148, y: 158, code: 'BOM' },
-                          { x: 252, y: 172, code: 'HYD' },
-                          { x: 222, y: 204, code: 'BLR' },
-                          { x: 288, y: 202, code: 'MAA' }
-                        ].map((hub) => (
-                          <g key={hub.code} opacity="0.45">
-                            <circle cx={hub.x} cy={hub.y} r="2.2" fill="#64748B" />
-                            <text x={hub.x + 5} y={hub.y + 3} fontSize="8" fill="#64748B" fontFamily="monospace">
-                              {hub.code}
-                            </text>
-                          </g>
-                        ))}
-
-                        {/* Dashed Planned Route Arc */}
-                        <path
-                          d={`M ${routeGeometry.start.x} ${routeGeometry.start.y} Q ${routeGeometry.cx} ${routeGeometry.cy} ${routeGeometry.end.x} ${routeGeometry.end.y}`}
-                          fill="none"
-                          stroke="#334155"
-                          strokeWidth="2.5"
-                          strokeDasharray="6 5"
-                        />
-
-                        {/* Active Travelled Progress Arc (approximated smoothly from origin through live point) */}
-                        <path
-                          d={`M ${routeGeometry.start.x} ${routeGeometry.start.y} Q ${
-                            routeGeometry.start.x + (routeGeometry.cx - routeGeometry.start.x) * (routeGeometry.progress / 100)
-                          } ${
-                            routeGeometry.start.y + (routeGeometry.cy - routeGeometry.start.y) * (routeGeometry.progress / 100)
-                          } ${routeGeometry.curX} ${routeGeometry.curY}`}
-                          fill="none"
-                          stroke="url(#omRouteGrad)"
-                          strokeWidth="3.5"
-                          strokeLinecap="round"
-                        />
-
-                        {/* Origin Hub Node */}
-                        <g>
-                          <circle cx={routeGeometry.start.x} cy={routeGeometry.start.y} r="6" fill="#10B981" stroke="#0B1220" strokeWidth="2" />
-                          <rect
-                            x={Math.max(8, routeGeometry.start.x - 42)}
-                            y={routeGeometry.start.y + 10}
-                            width="84"
-                            height="18"
-                            rx="4"
-                            fill="#0F172A"
-                            stroke="#1E293B"
-                          />
-                          <text
-                            x={Math.max(50, routeGeometry.start.x)}
-                            y={routeGeometry.start.y + 22}
-                            textAnchor="middle"
-                            fontSize="8.5"
-                            fontWeight="600"
-                            fill="#E2E8F0"
-                            fontFamily="sans-serif"
-                          >
-                            {routeGeometry.originName.slice(0, 14)}
-                          </text>
-                        </g>
-
-                        {/* Destination Hub Node */}
-                        <g>
-                          <circle
-                            cx={routeGeometry.end.x}
-                            cy={routeGeometry.end.y}
-                            r="6.5"
-                            fill={routeGeometry.progress >= 100 ? '#10B981' : '#FFFFFF'}
-                            stroke="#0B1220"
-                            strokeWidth="2"
-                          />
-                          <rect
-                            x={Math.min(365, Math.max(8, routeGeometry.end.x - 42))}
-                            y={routeGeometry.end.y + 10}
-                            width="86"
-                            height="18"
-                            rx="4"
-                            fill="#0F172A"
-                            stroke="#334155"
-                          />
-                          <text
-                            x={Math.min(408, Math.max(51, routeGeometry.end.x))}
-                            y={routeGeometry.end.y + 22}
-                            textAnchor="middle"
-                            fontSize="8.5"
-                            fontWeight="700"
-                            fill="#F8FAFC"
-                            fontFamily="sans-serif"
-                          >
-                            {routeGeometry.destName.slice(0, 15)}
-                          </text>
-                        </g>
-
-                        {/* Pulsing Live Parcel Marker */}
-                        <g>
-                          <circle cx={routeGeometry.curX} cy={routeGeometry.curY} r="14" fill="rgba(245, 158, 11, 0.22)">
-                            <animate attributeName="r" values="9;16;9" dur="2s" repeatCount="indefinite" />
-                            <animate attributeName="opacity" values="0.7;0.15;0.7" dur="2s" repeatCount="indefinite" />
-                          </circle>
-                          <circle cx={routeGeometry.curX} cy={routeGeometry.curY} r="7.5" fill="#F59E0B" stroke="#FFFFFF" strokeWidth="2" />
-                          <rect
-                            x={Math.min(315, Math.max(10, routeGeometry.curX - 58))}
-                            y={Math.max(8, routeGeometry.curY - 30)}
-                            width="116"
-                            height="19"
-                            rx="9"
-                            fill="#F59E0B"
-                          />
-                          <text
-                            x={Math.min(373, Math.max(68, routeGeometry.curX))}
-                            y={Math.max(20.5, routeGeometry.curY - 17.5)}
-                            textAnchor="middle"
-                            fontSize="8.5"
-                            fontWeight="700"
-                            fill="#0F172A"
-                            fontFamily="sans-serif"
-                          >
-                            {statusInfo.label.toUpperCase()} ({routeGeometry.progress}%)
-                          </text>
-                        </g>
-                      </svg>
-                    </div>
-
-                    {/* 5-Stage Visual Corridor Stepper */}
-                    <div className="grid grid-cols-5 gap-1.5 mt-3">
+                  {/* Unified Google Maps Live View (Single Shop in Hosur -> Customer Delivery) */}
+                  <div className="p-4 bg-stone-50/70 space-y-3">
+                    <GoogleRouteMap
+                      originName={routeGeometry.originName}
+                      currentLocation={activeOrder.currentLocation}
+                      destAddress={activeOrder.address}
+                      destCity={activeOrder.city || routeGeometry.destName}
+                      progressPercent={routeGeometry.progress}
+                      statusLabel={statusInfo.label}
+                    />
+                    {/* 5-Stage Corridor Pill Strip */}
+                    <div className="grid grid-cols-5 gap-1.5">
                       {stageSteps.map((s) => {
                         const completed = s.step < statusInfo.step || (statusInfo.step === 5 && s.step === 5);
                         const active = s.step === statusInfo.step && statusInfo.step < 5;
@@ -950,10 +831,10 @@ export const TrackingPage: React.FC = () => {
                             key={s.step}
                             className={`rounded-lg px-2 py-2 border text-center transition-all ${
                               completed
-                                ? 'bg-emerald-950/60 border-emerald-700/70 text-emerald-200'
+                                ? 'bg-emerald-50 border-emerald-300 text-emerald-900'
                                 : active
-                                ? 'bg-amber-500/20 border-amber-400 text-amber-200'
-                                : 'bg-slate-900/60 border-slate-800 text-slate-500'
+                                ? 'bg-amber-50 border-amber-400 text-amber-950 font-semibold'
+                                : 'bg-white border-stone-200 text-stone-400'
                             }`}
                           >
                             <div className="text-[10px] font-bold truncate">{s.title}</div>

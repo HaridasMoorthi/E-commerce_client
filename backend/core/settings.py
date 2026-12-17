@@ -31,6 +31,7 @@ INSTALLED_APPS = [
     # Atelier Local Apps
     'accounts',
     'orders',
+    'payments',
 ]
 
 MIDDLEWARE = [
@@ -94,6 +95,7 @@ REST_FRAMEWORK = {
     ),
     'DEFAULT_THROTTLE_RATES': {
         'auth': '30/minute',
+        'payments': '40/minute',
     },
 }
 

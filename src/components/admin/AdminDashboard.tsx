@@ -40,10 +40,24 @@ import {
   RotateCcw,
   Palette,
   Sliders,
-  Clock
+  Clock,
+  CreditCard,
+  Lock,
+  Landmark,
+  RefreshCw
 } from 'lucide-react';
+import QRCode from 'qrcode';
 import { useECommerce, AdminOrder } from '../../context/ECommerceContext';
 import { Product, Coupon } from '../../types';
+import { GoogleRouteMap } from '../tracking/GoogleRouteMap';
+import {
+  AdminPaymentConfig,
+  AdminPaymentTransaction,
+  apiAdminGetPaymentConfig,
+  apiAdminUpdatePaymentConfig,
+  apiAdminListPaymentTransactions,
+  apiAdminSettlePayment,
+} from '../../services/backendApi';
 
 const MENSWEAR_PRESET_IMAGES = [
   { label: 'White Western Shirt', url: '/images/menswear/white-western-dress-shirt.jpg', cutout: '/images/menswear/cutouts/shirt-white.png' },
@@ -137,6 +151,7 @@ export type AdminModule =
   | 'cms-contact'
   | 'customers'
   | 'coupons'
+  | 'payments'
   | 'system-health';
 
 export const AdminDashboard: React.FC = () => {
@@ -261,6 +276,99 @@ export const AdminDashboard: React.FC = () => {
       refreshAdminUsers();
     }
   }, [currentUser?.role, activeModule]);
+
+  // Module 9: High-Security Personal Bank & Payment Gateway State
+  const [paymentCfg, setPaymentCfg] = useState<AdminPaymentConfig>({
+    merchant_name: 'Old Money Atelier',
+    upi_vpa: 'oldmoneyatelier@okicici',
+    settlement_bank_name: 'Personal Settlement Bank Account (UPI)',
+    settlement_account_mask: '•••• 4821',
+    enable_upi_qr: true,
+    enable_razorpay: true,
+    enable_cod: true,
+    require_manual_utr_review: true,
+    razorpay_configured: false,
+    razorpay_key_id: '',
+    security_protocol: 'HMAC-SHA256 + Single-Use Nonce + UTR Anti-Replay',
+  });
+  const [paymentTxs, setPaymentTxs] = useState<AdminPaymentTransaction[]>([]);
+  const [paymentLoading, setPaymentLoading] = useState(false);
+  const [paymentSaving, setPaymentSaving] = useState(false);
+  const [paymentToast, setPaymentToast] = useState<string | null>(null);
+  const [paymentError, setPaymentError] = useState<string | null>(null);
+  const [adminTestQrUrl, setAdminTestQrUrl] = useState<string>('');
+
+  const loadPaymentGatewayData = async () => {
+    setPaymentLoading(true);
+    setPaymentError(null);
+    const [cfgRes, txRes] = await Promise.all([
+      apiAdminGetPaymentConfig(),
+      apiAdminListPaymentTransactions(),
+    ]);
+    if (cfgRes.success && cfgRes.data) {
+      setPaymentCfg(cfgRes.data);
+    } else if (cfgRes.error) {
+      setPaymentError(cfgRes.error);
+    }
+    if (txRes.success && txRes.data) {
+      setPaymentTxs(txRes.data);
+    }
+    setPaymentLoading(false);
+  };
+
+  useEffect(() => {
+    if (currentUser?.role === 'admin' && activeModule === 'payments') {
+      loadPaymentGatewayData();
+    }
+  }, [currentUser?.role, activeModule]);
+
+  useEffect(() => {
+    if (activeModule === 'payments' && paymentCfg.upi_vpa && paymentCfg.upi_vpa.includes('@')) {
+      const sampleUri = `upi://pay?pa=${encodeURIComponent(paymentCfg.upi_vpa)}&pn=${encodeURIComponent(
+        paymentCfg.merchant_name || 'Old Money Atelier'
+      )}&am=1.00&cu=INR&tn=${encodeURIComponent('Merchant UPI Verification Test')}`;
+      QRCode.toDataURL(sampleUri, { width: 164, margin: 1, color: { dark: '#0F172A', light: '#FFFFFF' } })
+        .then(setAdminTestQrUrl)
+        .catch(() => setAdminTestQrUrl(''));
+    }
+  }, [activeModule, paymentCfg.upi_vpa, paymentCfg.merchant_name]);
+
+  const handleSavePaymentConfig = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPaymentSaving(true);
+    setPaymentError(null);
+    const res = await apiAdminUpdatePaymentConfig({
+      merchant_name: paymentCfg.merchant_name,
+      upi_vpa: paymentCfg.upi_vpa,
+      settlement_bank_name: paymentCfg.settlement_bank_name,
+      settlement_account_mask: paymentCfg.settlement_account_mask,
+      enable_upi_qr: paymentCfg.enable_upi_qr,
+      enable_razorpay: paymentCfg.enable_razorpay,
+      enable_cod: paymentCfg.enable_cod,
+      require_manual_utr_review: paymentCfg.require_manual_utr_review,
+    });
+    setPaymentSaving(false);
+    if (!res.success || !res.data) {
+      setPaymentError(res.error || 'Could not save payment settings.');
+      return;
+    }
+    setPaymentCfg(res.data);
+    setPaymentToast('Personal Bank UPI & Gateway configuration saved securely.');
+    setTimeout(() => setPaymentToast(null), 3500);
+  };
+
+  const handleAdminSettle = async (intentId: string, action: 'APPROVE' | 'REJECT') => {
+    const res = await apiAdminSettlePayment(intentId, action);
+    if (res.success && res.data) {
+      setPaymentTxs((prev) => prev.map((t) => (t.intent_id === intentId ? res.data! : t)));
+      setPaymentToast(
+        action === 'APPROVE'
+          ? `Bank settlement confirmed for ${intentId}. Linked order marked PAID.`
+          : `Payment ${intentId} rejected & flagged.`
+      );
+      setTimeout(() => setPaymentToast(null), 3500);
+    }
+  };
 
   // Module 8: Coupons Creator
   const [newCouponCode, setNewCouponCode] = useState('');
@@ -679,6 +787,7 @@ export const AdminDashboard: React.FC = () => {
     'cms-contact': { category: 'Website Editor', title: 'Footer & Contact Details' },
     'customers': { category: 'Customers', title: 'Registered Customers' },
     'coupons': { category: 'Promo Codes', title: 'Discount Coupons' },
+    'payments': { category: 'Payments & Bank', title: 'Payment Gateway & Personal Bank Settlement' },
     'system-health': { category: 'System Status', title: 'Database & Server Health' }
   };
 
@@ -874,6 +983,24 @@ export const AdminDashboard: React.FC = () => {
               activeModule === 'coupons' ? 'bg-white/15 text-[#D8BD82]' : 'bg-[#F3EFE6] text-[#57534E]'
             }`}>
               {coupons.length}
+            </span>
+          </button>
+
+          <button
+            onClick={() => {
+              setActiveModule('payments');
+              setIsMobileSidebarOpen(false);
+            }}
+            className={navBtnClass(activeModule === 'payments')}
+          >
+            <div className="flex items-center gap-3">
+              <CreditCard className={navIconClass(activeModule === 'payments')} />
+              <span>Payments &amp; Bank</span>
+            </div>
+            <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded uppercase ${
+              activeModule === 'payments' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-emerald-50 text-emerald-700'
+            }`}>
+              Live
             </span>
           </button>
 
@@ -1945,14 +2072,35 @@ export const AdminDashboard: React.FC = () => {
                       <div className="p-4 sm:p-5 space-y-4">
                         {/* 1. Order Amount & Payment Breakdown */}
                         <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
-                          <div className="flex items-center justify-between">
+                          <div className="flex items-center justify-between gap-2 flex-wrap">
                             <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                               Amount &amp; Payment Breakdown
                             </span>
-                            <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-800">
-                              {inspectedOrder.paymentMode}
-                            </span>
+                            <div className="flex items-center gap-1.5">
+                              {inspectedOrder.paymentStatus && (
+                                <span
+                                  className={`text-[10px] font-semibold px-2 py-0.5 rounded border ${
+                                    inspectedOrder.paymentStatus === 'PAID'
+                                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                      : inspectedOrder.paymentStatus === 'VERIFICATION_PENDING'
+                                      ? 'bg-amber-50 text-amber-800 border-amber-200'
+                                      : 'bg-slate-100 text-slate-700 border-slate-200'
+                                  }`}
+                                >
+                                  {inspectedOrder.paymentStatus.replace(/_/g, ' ')}
+                                </span>
+                              )}
+                              <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-800">
+                                {inspectedOrder.paymentMode}
+                              </span>
+                            </div>
                           </div>
+                          {inspectedOrder.paymentReference && (
+                            <div className="flex items-center justify-between text-[11px] bg-white px-2.5 py-1.5 rounded border border-slate-200">
+                              <span className="text-slate-500">Payment Ref / UTR</span>
+                              <span className="font-mono font-semibold text-slate-900">{inspectedOrder.paymentReference}</span>
+                            </div>
+                          )}
                           <div className="space-y-1.5 text-xs text-slate-600 pt-1">
                             <div className="flex justify-between">
                               <span>Garments Subtotal ({inspectedOrder.items?.length || inspectedOrder.itemsCount} item{(inspectedOrder.items?.length || inspectedOrder.itemsCount) === 1 ? '' : 's'})</span>
@@ -2208,7 +2356,7 @@ export const AdminDashboard: React.FC = () => {
                                 selectedTrackOrder,
                                 'CONFIRMED',
                                 15,
-                                selectedTrackOrder.originCity || 'Mumbai Atelier',
+                                selectedTrackOrder.originCity || 'Hosur, Tamil Nadu',
                                 'Confirmed · Dispatch in 24h',
                                 'Order Verified by Atelier',
                                 'Measurements and fabric quality approved; queued for tailoring press.'
@@ -2229,7 +2377,7 @@ export const AdminDashboard: React.FC = () => {
                                 selectedTrackOrder,
                                 'PACKED',
                                 35,
-                                `${selectedTrackOrder.originCity || 'Mumbai Atelier'} Dispatch Vault`,
+                                `${selectedTrackOrder.originCity || 'Hosur, Tamil Nadu'} Flagship Store`,
                                 'Packed · Courier Pickup Tonight',
                                 'Packed in Signature Garment Carrier',
                                 'Pressed, steamed, and sealed in protective cedarwood-lined parcel.'
@@ -2312,10 +2460,10 @@ export const AdminDashboard: React.FC = () => {
                       {/* Manual Telemetry Inputs */}
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs pt-2 border-t border-slate-100">
                         <div className="space-y-1.5">
-                          <label className="font-medium text-slate-700 block">Origin Dispatch Hub</label>
+                          <label className="font-medium text-slate-700 block">Shop Dispatch Location</label>
                           <input
                             type="text"
-                            value={selectedTrackOrder.originCity || 'Mumbai Atelier'}
+                            value={selectedTrackOrder.originCity || 'Hosur, Tamil Nadu'}
                             onChange={(e) => updateOrderTracking(selectedTrackOrder.id, { originCity: e.target.value })}
                             className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-900"
                           />
@@ -2378,11 +2526,42 @@ export const AdminDashboard: React.FC = () => {
                           className="w-full accent-slate-900 cursor-pointer"
                         />
                         <div className="flex items-center justify-between text-[10px] text-slate-500">
-                          <span>0% ({selectedTrackOrder.originCity || 'Mumbai'})</span>
+                          <span>0% ({selectedTrackOrder.originCity || 'Hosur, Tamil Nadu'})</span>
                           <span>50% Transit Hub</span>
                           <span>100% ({selectedTrackOrder.city})</span>
                         </div>
                       </div>
+                    </div>
+
+                    {/* Live Interactive Google Maps Route Console */}
+                    <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <h3 className="text-sm font-semibold text-slate-900">
+                            Live Google Maps Route Preview
+                          </h3>
+                          <p className="text-[11px] text-slate-500">
+                            Real driving route from {selectedTrackOrder.originCity || 'Hosur, Tamil Nadu'} to {selectedTrackOrder.city} and shop location pin.
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => openTracking(selectedTrackOrder.id)}
+                          className="text-[11px] font-medium text-sky-700 hover:underline flex items-center gap-1 cursor-pointer"
+                        >
+                          <span>Customer View</span>
+                          <ExternalLink className="w-3 h-3" />
+                        </button>
+                      </div>
+                      <GoogleRouteMap
+                        originName={selectedTrackOrder.originCity || 'Hosur, Tamil Nadu'}
+                        currentLocation={selectedTrackOrder.currentLocation}
+                        destAddress={selectedTrackOrder.address}
+                        destCity={selectedTrackOrder.city}
+                        progressPercent={selectedTrackOrder.progressPercent ?? 50}
+                        statusLabel={selectedTrackOrder.status}
+                        compact
+                      />
                     </div>
 
                     {/* Add & Manage Manual Courier Checkpoints */}
@@ -5056,6 +5235,337 @@ export const AdminDashboard: React.FC = () => {
                     ))}
                   </tbody>
                 </table>
+              </div>
+            </div>
+          )}
+
+          {/* ═══════════════════════════════════════════════════════════
+              11.5 HIGH-SECURITY PAYMENT GATEWAY & PERSONAL BANK SETTLEMENT
+              ═══════════════════════════════════════════════════════════ */}
+          {activeModule === 'payments' && (
+            <div className="space-y-6 animate-fadeIn">
+              {/* Top Header */}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-xl font-semibold text-slate-900 tracking-[-0.02em]">
+                    Payment Gateway &amp; Personal Bank Settlement
+                  </h2>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Configure your merchant UPI VPA for direct settlement into your personal bank account, monitor security posture, and verify customer UTRs.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={loadPaymentGatewayData}
+                  disabled={paymentLoading}
+                  className="bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs font-medium px-3.5 py-2 rounded-lg cursor-pointer inline-flex items-center gap-1.5 self-start"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${paymentLoading ? 'animate-spin' : ''}`} />
+                  <span>Refresh Ledger</span>
+                </button>
+              </div>
+
+              {paymentToast && (
+                <div className="bg-emerald-50 border border-emerald-200 text-emerald-900 px-4 py-3 rounded-xl text-xs font-medium flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                  <span>{paymentToast}</span>
+                </div>
+              )}
+              {paymentError && (
+                <div className="bg-rose-50 border border-rose-200 text-rose-800 px-4 py-3 rounded-xl text-xs font-medium">
+                  {paymentError}
+                </div>
+              )}
+
+              {/* High-Level Security Guardrails Summary */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+                <div className="bg-slate-900 text-white rounded-xl p-4 space-y-1">
+                  <div className="flex items-center justify-between text-[11px] text-slate-400">
+                    <span>Cryptographic Lock</span>
+                    <Lock className="w-4 h-4 text-amber-300" />
+                  </div>
+                  <div className="text-sm font-semibold">HMAC-SHA256 Intents</div>
+                  <p className="text-[11px] text-slate-300">Single-use nonce &amp; 20m expiry prevent amount tampering.</p>
+                </div>
+                <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-1">
+                  <div className="flex items-center justify-between text-[11px] text-slate-500">
+                    <span>Bank Privacy</span>
+                    <ShieldCheck className="w-4 h-4 text-emerald-600" />
+                  </div>
+                  <div className="text-sm font-semibold text-slate-900">Zero Raw Bank Storage</div>
+                  <p className="text-[11px] text-slate-500">Only UPI VPA &amp; masked hint stored; no passwords in browser.</p>
+                </div>
+                <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-1">
+                  <div className="flex items-center justify-between text-[11px] text-slate-500">
+                    <span>UTR Fraud Defense</span>
+                    <CheckCircle2 className="w-4 h-4 text-sky-600" />
+                  </div>
+                  <div className="text-sm font-semibold text-slate-900">Unique Reference Check</div>
+                  <p className="text-[11px] text-slate-500">PostgreSQL unique index rejects reused or spoofed UTRs (409).</p>
+                </div>
+                <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-1">
+                  <div className="flex items-center justify-between text-[11px] text-slate-500">
+                    <span>Razorpay Server SDK</span>
+                    <CreditCard className="w-4 h-4 text-indigo-600" />
+                  </div>
+                  <div className="text-sm font-semibold text-slate-900">
+                    {paymentCfg.razorpay_configured ? 'Live API Keys Connected' : 'Keys Ready via .env'}
+                  </div>
+                  <p className="text-[11px] text-slate-500">
+                    {paymentCfg.razorpay_configured
+                      ? 'Cards & NetBanking verified via server secret.'
+                      : 'Set RAZORPAY_KEY_ID & RAZORPAY_KEY_SECRET in server env.'}
+                  </p>
+                </div>
+              </div>
+
+              {/* Main Config + Live Ledger Split */}
+              <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+                {/* Left: Personal Bank UPI Setup Form + ₹1 Test QR */}
+                <form
+                  onSubmit={handleSavePaymentConfig}
+                  className="xl:col-span-5 bg-white border border-slate-200 rounded-2xl p-5 space-y-4 shadow-xs"
+                >
+                  <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                    <div className="flex items-center gap-2">
+                      <Landmark className="w-4 h-4 text-slate-800" />
+                      <h3 className="text-sm font-semibold text-slate-900">
+                        Personal Bank &amp; UPI Settlement Setup
+                      </h3>
+                    </div>
+                    <span className="text-[10px] font-semibold uppercase tracking-wider bg-slate-100 text-slate-700 px-2 py-0.5 rounded">
+                      Admin Only
+                    </span>
+                  </div>
+
+                  <div className="space-y-3 text-xs">
+                    <div>
+                      <label className="block font-medium text-slate-700 mb-1">
+                        Merchant / Account Holder Display Name
+                      </label>
+                      <input
+                        type="text"
+                        value={paymentCfg.merchant_name}
+                        onChange={(e) => setPaymentCfg({ ...paymentCfg, merchant_name: e.target.value })}
+                        required
+                        className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-900"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block font-medium text-slate-700 mb-1">
+                        Personal / Business UPI ID (VPA) linked to your Bank <span className="text-rose-500">*</span>
+                      </label>
+                      <input
+                        type="text"
+                        value={paymentCfg.upi_vpa}
+                        onChange={(e) => setPaymentCfg({ ...paymentCfg, upi_vpa: e.target.value })}
+                        placeholder="yourname@okhdfcbank or shop@okicici"
+                        required
+                        className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs font-mono font-semibold text-slate-900"
+                      />
+                      <p className="text-[10px] text-slate-500 mt-1">
+                        All customer QR scans deposit money directly into the bank linked to this UPI ID (0% gateway fee).
+                      </p>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label className="block font-medium text-slate-700 mb-1">Bank Label (Public)</label>
+                        <input
+                          type="text"
+                          value={paymentCfg.settlement_bank_name}
+                          onChange={(e) => setPaymentCfg({ ...paymentCfg, settlement_bank_name: e.target.value })}
+                          placeholder="HDFC Personal Savings"
+                          className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-900"
+                        />
+                      </div>
+                      <div>
+                        <label className="block font-medium text-slate-700 mb-1">Masked Account Hint</label>
+                        <input
+                          type="text"
+                          value={paymentCfg.settlement_account_mask}
+                          onChange={(e) => setPaymentCfg({ ...paymentCfg, settlement_account_mask: e.target.value })}
+                          placeholder="•••• 4821"
+                          className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs font-mono text-slate-900"
+                        />
+                      </div>
+                    </div>
+
+                    {/* Method Toggles */}
+                    <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">
+                        Checkout Methods &amp; Security Controls
+                      </span>
+                      <label className="flex items-center justify-between gap-2 cursor-pointer">
+                        <span className="text-slate-700 font-medium">Enable Direct UPI QR (Personal Bank)</span>
+                        <input
+                          type="checkbox"
+                          checked={paymentCfg.enable_upi_qr}
+                          onChange={(e) => setPaymentCfg({ ...paymentCfg, enable_upi_qr: e.target.checked })}
+                          className="accent-slate-900 w-4 h-4 cursor-pointer"
+                        />
+                      </label>
+                      <label className="flex items-center justify-between gap-2 cursor-pointer">
+                        <span className="text-slate-700 font-medium">Enable Razorpay Cards / NetBanking</span>
+                        <input
+                          type="checkbox"
+                          checked={paymentCfg.enable_razorpay}
+                          onChange={(e) => setPaymentCfg({ ...paymentCfg, enable_razorpay: e.target.checked })}
+                          className="accent-slate-900 w-4 h-4 cursor-pointer"
+                        />
+                      </label>
+                      <label className="flex items-center justify-between gap-2 cursor-pointer">
+                        <span className="text-slate-700 font-medium">Enable Cash on Delivery (COD)</span>
+                        <input
+                          type="checkbox"
+                          checked={paymentCfg.enable_cod}
+                          onChange={(e) => setPaymentCfg({ ...paymentCfg, enable_cod: e.target.checked })}
+                          className="accent-slate-900 w-4 h-4 cursor-pointer"
+                        />
+                      </label>
+                      <label className="flex items-center justify-between gap-2 cursor-pointer">
+                        <span className="text-slate-700 font-medium">Require Admin Bank Confirmation on UPI UTRs</span>
+                        <input
+                          type="checkbox"
+                          checked={paymentCfg.require_manual_utr_review}
+                          onChange={(e) => setPaymentCfg({ ...paymentCfg, require_manual_utr_review: e.target.checked })}
+                          className="accent-slate-900 w-4 h-4 cursor-pointer"
+                        />
+                      </label>
+                    </div>
+
+                    {/* Live ₹1 Test QR Preview */}
+                    {adminTestQrUrl && (
+                      <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 flex items-center gap-3">
+                        <img
+                          src={adminTestQrUrl}
+                          alt="Live ₹1 Test QR Preview"
+                          className="w-20 h-20 rounded-lg border border-slate-200 bg-white p-1"
+                        />
+                        <div className="space-y-1 text-[11px]">
+                          <div className="font-semibold text-slate-900">Scan to Test Your Personal Bank QR</div>
+                          <p className="text-slate-500">
+                            Test scanning with GPay/PhonePe (₹1.00) to verify the recipient shows{' '}
+                            <span className="font-semibold text-slate-800">{paymentCfg.merchant_name}</span>.
+                          </p>
+                        </div>
+                      </div>
+                    )}
+
+                    <button
+                      type="submit"
+                      disabled={paymentSaving}
+                      className="w-full bg-slate-900 hover:bg-black text-white font-semibold text-xs py-2.5 px-4 rounded-lg cursor-pointer inline-flex items-center justify-center gap-2"
+                    >
+                      <Save className="w-3.5 h-3.5 text-amber-300" />
+                      <span>{paymentSaving ? 'Saving Gateway Settings...' : 'Save Personal Bank & Gateway Config'}</span>
+                    </button>
+                  </div>
+                </form>
+
+                {/* Right: Live Payment Ledger & Bank UTR Settlement Verification */}
+                <div className="xl:col-span-7 bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs">
+                  <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-2">
+                    <div>
+                      <h3 className="text-sm font-semibold text-slate-900">
+                        Gateway Transactions &amp; Bank UTR Verification ({paymentTxs.length})
+                      </h3>
+                      <p className="text-[11px] text-slate-500">
+                        Match incoming bank SMS / UPI UTR numbers here and click Confirm Settlement before dispatch.
+                      </p>
+                    </div>
+                  </div>
+
+                  {paymentTxs.length === 0 ? (
+                    <div className="p-10 text-center text-xs text-slate-500 space-y-2">
+                      <CreditCard className="w-7 h-7 text-slate-300 mx-auto" />
+                      <p className="font-medium text-slate-700">No gateway transactions recorded yet.</p>
+                      <p>When customers check out using UPI QR, Razorpay, or COD, every HMAC-signed transaction appears here.</p>
+                    </div>
+                  ) : (
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-left text-xs">
+                        <thead className="bg-slate-50 border-b border-slate-200 text-[10px] uppercase tracking-wider text-slate-500 font-semibold">
+                          <tr>
+                            <th className="py-2.5 px-4">Intent / Order</th>
+                            <th className="py-2.5 px-4">Customer</th>
+                            <th className="py-2.5 px-4">Method &amp; Proof</th>
+                            <th className="py-2.5 px-4">Amount</th>
+                            <th className="py-2.5 px-4">Status</th>
+                            <th className="py-2.5 px-4 text-right">Bank Action</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100">
+                          {paymentTxs.map((tx) => (
+                            <tr key={tx.intent_id} className="hover:bg-slate-50/70">
+                              <td className="py-3 px-4">
+                                <div className="font-mono font-semibold text-slate-900">{tx.intent_id}</div>
+                                <div className="text-[11px] text-slate-500">
+                                  {tx.order_code ? `Order #${tx.order_code}` : 'Unbound / In-progress'}
+                                </div>
+                              </td>
+                              <td className="py-3 px-4">
+                                <div className="font-medium text-slate-900">{tx.customer_name || 'Guest'}</div>
+                                <div className="text-[11px] text-slate-500 truncate max-w-[140px]">
+                                  {tx.customer_email || tx.customer_phone}
+                                </div>
+                              </td>
+                              <td className="py-3 px-4">
+                                <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-slate-800">
+                                  {tx.gateway_mode}
+                                </span>
+                                {(tx.upi_utr || tx.razorpay_payment_id) && (
+                                  <div className="font-mono text-[11px] text-slate-700 mt-1">
+                                    Ref: {tx.upi_utr || tx.razorpay_payment_id}
+                                  </div>
+                                )}
+                              </td>
+                              <td className="py-3 px-4 font-mono font-bold text-slate-900 tabular-nums">
+                                ₹{Number(tx.amount).toLocaleString('en-IN')}
+                              </td>
+                              <td className="py-3 px-4">
+                                <span
+                                  className={`inline-block text-[10px] font-semibold px-2 py-0.5 rounded-full border ${
+                                    tx.status === 'VERIFIED_PAID'
+                                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                      : tx.status === 'PENDING_VERIFICATION'
+                                      ? 'bg-amber-50 text-amber-800 border-amber-200'
+                                      : tx.status === 'FAILED' || tx.status === 'EXPIRED'
+                                      ? 'bg-rose-50 text-rose-700 border-rose-200'
+                                      : 'bg-slate-100 text-slate-700 border-slate-200'
+                                  }`}
+                                >
+                                  {tx.status.replace(/_/g, ' ')}
+                                </span>
+                              </td>
+                              <td className="py-3 px-4 text-right whitespace-nowrap space-x-1.5">
+                                {tx.status !== 'VERIFIED_PAID' && tx.status !== 'COD_DUE' && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleAdminSettle(tx.intent_id, 'APPROVE')}
+                                    className="px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-semibold cursor-pointer"
+                                  >
+                                    Confirm Settlement
+                                  </button>
+                                )}
+                                {tx.status === 'PENDING_VERIFICATION' && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleAdminSettle(tx.intent_id, 'REJECT')}
+                                    className="px-2 py-1 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[10px] font-semibold cursor-pointer"
+                                  >
+                                    Reject
+                                  </button>
+                                )}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
           )}

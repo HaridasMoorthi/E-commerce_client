@@ -10,6 +10,13 @@ class Order(models.Model):
         ('REACHING_SOON', 'Out for Delivery / Reaching Soon'),
         ('DELIVERED', 'Delivered & Handed Over'),
     )
+    PAYMENT_STATUS_CHOICES = (
+        ('PENDING', 'Payment Pending'),
+        ('VERIFICATION_PENDING', 'UPI UTR Verification Pending'),
+        ('PAID', 'Verified & Paid'),
+        ('COD_DUE', 'Cash on Delivery Due'),
+        ('FAILED', 'Payment Failed'),
+    )
 
     order_id = models.CharField(max_length=50, unique=True, db_index=True)
     user = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='orders')
@@ -23,6 +30,9 @@ class Order(models.Model):
     
     total_amount = models.DecimalField(max_digits=12, decimal_places=2)
     payment_mode = models.CharField(max_length=50, default='UPI')
+    payment_status = models.CharField(max_length=30, choices=PAYMENT_STATUS_CHOICES, default='PENDING')
+    payment_reference = models.CharField(max_length=120, blank=True, default='')
+    payment_intent_id = models.CharField(max_length=64, blank=True, default='')
     status = models.CharField(max_length=30, choices=STATUS_CHOICES, default='DISPATCHED')
     
     awb_number = models.CharField(max_length=50, blank=True, default='OM-948210384')

@@ -31,6 +31,9 @@ export interface BackendOrder {
   pincode: string;
   total_amount: number | string;
   payment_mode: string;
+  payment_status?: string;
+  payment_reference?: string;
+  payment_intent_id?: string;
   status: 'CONFIRMED' | 'PACKED' | 'DISPATCHED' | 'DELIVERED';
   awb_number: string;
   carrier: string;
@@ -245,5 +248,134 @@ export interface BackendAdminUserRow extends BackendUser {
 export async function apiGetUsers() {
   return await apiRequest<{ users: BackendAdminUserRow[] }>('/auth/users/', {
     method: 'GET'
+  });
+}
+
+// 10. High-Security Payment Gateway & Direct Bank/UPI Settlement API
+export interface PublicPaymentConfig {
+  merchant_name: string;
+  upi_vpa: string;
+  settlement_bank_name: string;
+  settlement_account_mask: string;
+  enable_upi_qr: boolean;
+  enable_razorpay: boolean;
+  enable_cod: boolean;
+  razorpay_configured: boolean;
+  razorpay_key_id: string;
+  security_protocol: string;
+}
+
+export interface AdminPaymentConfig extends PublicPaymentConfig {
+  require_manual_utr_review: boolean;
+  updated_at?: string;
+}
+
+export interface PaymentIntentResponse {
+  intent_id: string;
+  amount: string;
+  currency: string;
+  gateway_mode: 'UPI_QR' | 'RAZORPAY' | 'COD';
+  hmac_signature: string;
+  expires_at: string;
+  upi_uri: string;
+  upi_vpa: string;
+  merchant_name: string;
+  razorpay_order_id: string;
+  razorpay_key_id: string;
+}
+
+export interface PaymentVerifyResponse {
+  verified: boolean;
+  intent_id: string;
+  status: string;
+  order_payment_status: string;
+  payment_reference: string;
+  message: string;
+}
+
+export interface AdminPaymentTransaction {
+  intent_id: string;
+  order_code: string;
+  customer_name: string;
+  customer_email: string;
+  customer_phone: string;
+  amount: string;
+  currency: string;
+  gateway_mode: 'UPI_QR' | 'RAZORPAY' | 'COD';
+  status: string;
+  upi_utr: string | null;
+  razorpay_order_id: string;
+  razorpay_payment_id: string;
+  verified_at: string | null;
+  settled_by_admin: string;
+  audit_note: string;
+  created_at: string;
+  expires_at: string;
+}
+
+export async function apiGetPublicPaymentConfig() {
+  return await apiRequest<PublicPaymentConfig>('/payments/public-config/', {
+    method: 'GET'
+  });
+}
+
+export async function apiCreatePaymentIntent(payload: {
+  gateway_mode: 'UPI_QR' | 'RAZORPAY' | 'COD';
+  amount: number;
+  items?: Array<{ price: number; quantity: number }>;
+  promo_discount?: number;
+  shipping_fee?: number;
+  customer_email?: string;
+  customer_name?: string;
+  customer_phone?: string;
+  idempotency_key?: string;
+}) {
+  return await apiRequest<PaymentIntentResponse>('/payments/create-intent/', {
+    method: 'POST',
+    body: JSON.stringify(payload)
+  });
+}
+
+export async function apiVerifyPayment(payload: {
+  intent_id: string;
+  hmac_signature: string;
+  upi_utr?: string;
+  razorpay_order_id?: string;
+  razorpay_payment_id?: string;
+  razorpay_signature?: string;
+}) {
+  return await apiRequest<PaymentVerifyResponse>('/payments/verify/', {
+    method: 'POST',
+    body: JSON.stringify(payload)
+  });
+}
+
+export async function apiAdminGetPaymentConfig() {
+  return await apiRequest<AdminPaymentConfig>('/payments/admin-config/', {
+    method: 'GET'
+  });
+}
+
+export async function apiAdminUpdatePaymentConfig(updates: Partial<AdminPaymentConfig>) {
+  return await apiRequest<AdminPaymentConfig>('/payments/admin-config/', {
+    method: 'PATCH',
+    body: JSON.stringify(updates)
+  });
+}
+
+export async function apiAdminListPaymentTransactions() {
+  return await apiRequest<AdminPaymentTransaction[]>('/payments/admin-transactions/', {
+    method: 'GET'
+  });
+}
+
+export async function apiAdminSettlePayment(
+  intentId: string,
+  action: 'APPROVE' | 'REJECT',
+  note?: string
+) {
+  return await apiRequest<AdminPaymentTransaction>(`/payments/admin-settle/${encodeURIComponent(intentId)}/`, {
+    method: 'POST',
+    body: JSON.stringify({ action, note: note || '' })
   });
 }

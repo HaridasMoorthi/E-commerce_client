@@ -1,11 +1,14 @@
+from decimal import Decimal
 import random
 from rest_framework import status
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.permissions import AllowAny, IsAuthenticated
+from django.db import transaction
 from django.db.models import Q
 from .models import Order
 from .serializers import OrderSerializer
+from payments.models import PaymentTransaction
 
 class OrderListCreateView(APIView):
     permission_classes = [AllowAny]
@@ -33,16 +36,48 @@ class OrderListCreateView(APIView):
     def post(self, request):
         data = request.data.copy()
 
-        # Security: never allow client payloads to forge order status, AWB, or ownership
+        # Security: never allow client payloads to forge order status, payment status, or ownership
         data['status'] = 'CONFIRMED'
         data.pop('user', None)
+        data.pop('payment_status', None)
+        data.pop('payment_reference', None)
+        raw_intent_id = (data.pop('payment_intent_id', '') or '').strip()
+        if isinstance(raw_intent_id, list):
+            raw_intent_id = (raw_intent_id[0] if raw_intent_id else '').strip()
 
         try:
-            amount_val = float(data.get('total_amount', 0))
-            if amount_val <= 0:
+            amount_dec = Decimal(str(data.get('total_amount', 0))).quantize(Decimal('0.01'))
+            if amount_dec <= Decimal('0.00'):
                 return Response({'error': 'Order total_amount must be greater than zero.'}, status=status.HTTP_400_BAD_REQUEST)
-        except (TypeError, ValueError):
+        except Exception:
             return Response({'error': 'Invalid total_amount.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        linked_tx = None
+        if raw_intent_id:
+            linked_tx = PaymentTransaction.objects.filter(intent_id=raw_intent_id).first()
+            if not linked_tx:
+                return Response({'error': 'Invalid payment_intent_id.'}, status=status.HTTP_400_BAD_REQUEST)
+            if linked_tx.order_id is not None:
+                return Response({'error': 'Payment intent has already been bound to an order.'}, status=status.HTTP_409_CONFLICT)
+            if linked_tx.status not in ('VERIFIED_PAID', 'PENDING_VERIFICATION', 'COD_DUE'):
+                return Response({'error': 'Payment intent must be verified before placing the order.'}, status=status.HTTP_400_BAD_REQUEST)
+            if abs(linked_tx.amount - amount_dec) > Decimal('1.00'):
+                return Response({'error': 'Order total mismatch against verified payment intent.'}, status=status.HTTP_400_BAD_REQUEST)
+
+            status_map = {
+                'VERIFIED_PAID': 'PAID',
+                'PENDING_VERIFICATION': 'VERIFICATION_PENDING',
+                'COD_DUE': 'COD_DUE',
+            }
+            data['payment_status'] = status_map.get(linked_tx.status, 'PENDING')
+            data['payment_reference'] = linked_tx.razorpay_payment_id or linked_tx.upi_utr or linked_tx.intent_id
+            data['payment_intent_id'] = linked_tx.intent_id
+            data['payment_mode'] = linked_tx.gateway_mode
+        else:
+            mode = str(data.get('payment_mode', 'COD')).strip().upper()
+            data['payment_status'] = 'COD_DUE' if mode == 'COD' else 'PENDING'
+            data['payment_reference'] = ''
+            data['payment_intent_id'] = ''
 
         # Auto-generate Order ID if not provided
         if not data.get('order_id'):
@@ -61,7 +96,11 @@ class OrderListCreateView(APIView):
 
         serializer = OrderSerializer(data=data)
         if serializer.is_valid():
-            order = serializer.save()
+            with transaction.atomic():
+                order = serializer.save()
+                if linked_tx:
+                    linked_tx.order = order
+                    linked_tx.save(update_fields=['order', 'updated_at'])
             return Response({
                 'message': 'Order placed and securely saved to PostgreSQL database.',
                 'order': OrderSerializer(order).data

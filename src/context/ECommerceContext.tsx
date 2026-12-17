@@ -213,7 +213,7 @@ export const DEFAULT_STORE_CONTENT: StoreContent = {
   footerDescription: 'OLD MONEY represents quintessential sartorial elegance, timeless heritage couture, and quietly luxurious craftsmanship for discerning connoisseurs.',
   contactPhone: '+91 1800-267-4444 (Toll Free)',
   contactEmail: 'concierge@oldmoney.luxury',
-  contactAddress: 'A-42 Connaught Place, Block B, New Delhi - 110001',
+  contactAddress: 'Old Money Flagship Atelier, Bagalur Road, Hosur, Tamil Nadu - 635109',
   copyrightText: '© 2026 OLD MONEY. Wear Your Legacy. All Rights Reserved.',
   termsTitle: 'Terms of Service',
   termsContent:
@@ -253,6 +253,9 @@ export interface AdminOrder {
   items: CartItem[];
   totalAmount: number;
   paymentMode: string;
+  paymentStatus?: string;
+  paymentReference?: string;
+  paymentIntentId?: string;
   status: 'PLACED' | 'CONFIRMED' | 'PACKED' | 'DISPATCHED' | 'REACHING_SOON' | 'DELIVERED';
   awbNumber: string;
   carrier: string;
@@ -262,6 +265,13 @@ export interface AdminOrder {
   etaText?: string;
   progressPercent?: number;
   trackingUpdates?: TrackingCheckpoint[];
+}
+
+export interface PlaceOrderPaymentMeta {
+  paymentIntentId?: string;
+  paymentStatus?: string;
+  paymentReference?: string;
+  paymentMode?: string;
 }
 
 interface ECommerceContextType {
@@ -383,7 +393,12 @@ interface ECommerceContextType {
   isOrderSuccessOpen: boolean;
   setIsOrderSuccessOpen: (open: boolean) => void;
   lastOrderDetails: any | null;
-  placeOrder: (shippingAddress: ShippingAddress, paymentMethod: string, contactEmail?: string) => void;
+  placeOrder: (
+    shippingAddress: ShippingAddress,
+    paymentMethod: string,
+    contactEmail?: string,
+    paymentMeta?: PlaceOrderPaymentMeta
+  ) => void;
 
   // Order Tracking
   isTrackingOpen: boolean;
@@ -432,7 +447,7 @@ const INITIAL_ORDERS: AdminOrder[] = [
     awbNumber: 'OM-948210384',
     carrier: 'Blue Dart Priority Express',
     date: 'Nov 22, 2026',
-    originCity: 'Mumbai Atelier',
+    originCity: 'Hosur, Tamil Nadu',
     currentLocation: 'Jaipur Air Transit Hub',
     etaText: 'Reaching Soon · Tomorrow by 2:00 PM',
     progressPercent: 64,
@@ -440,14 +455,14 @@ const INITIAL_ORDERS: AdminOrder[] = [
       {
         id: 'cp-101',
         title: 'Order Confirmed & Tailoring Verified',
-        location: 'Mumbai Atelier Flagship',
+        location: 'Hosur Flagship Store, Tamil Nadu',
         note: 'Garment measurements and fabric lot authenticated by master tailor.',
         timestamp: 'Nov 22, 10:24 AM'
       },
       {
         id: 'cp-102',
         title: 'Packed in Cedarwood Garment Trunk',
-        location: 'Mumbai Dispatch Vault',
+        location: 'Hosur Dispatch Desk, Tamil Nadu',
         note: 'Quality inspection passed; sealed with brass wax authentication.',
         timestamp: 'Nov 22, 03:45 PM'
       },
@@ -483,22 +498,22 @@ const INITIAL_ORDERS: AdminOrder[] = [
     awbNumber: 'OM-837261942',
     carrier: 'Delhivery Luxury Express',
     date: 'Nov 21, 2026',
-    originCity: 'Mumbai Atelier',
-    currentLocation: 'Colaba Dispatch Vault, Mumbai',
+    originCity: 'Hosur, Tamil Nadu',
+    currentLocation: 'Hosur Flagship Store, Tamil Nadu',
     etaText: 'Scheduled Handover · Tomorrow 11:00 AM',
     progressPercent: 35,
     trackingUpdates: [
       {
         id: 'cp-201',
         title: 'Order Confirmed',
-        location: 'Mumbai Atelier',
+        location: 'Hosur Flagship Store, Tamil Nadu',
         note: 'Dinner jacket reserved from limited batch.',
         timestamp: 'Nov 21, 11:10 AM'
       },
       {
         id: 'cp-202',
         title: 'Packed & Ready for Courier Pickup',
-        location: 'Colaba Dispatch Vault, Mumbai',
+        location: 'Hosur Dispatch Desk, Tamil Nadu',
         note: 'Pressed, steamed, and sealed in protective suit carrier.',
         timestamp: 'Nov 21, 04:20 PM'
       }
@@ -533,7 +548,7 @@ const INITIAL_ORDERS: AdminOrder[] = [
     awbNumber: 'OM-729103845',
     carrier: 'Blue Dart Priority Express',
     date: 'Nov 19, 2026',
-    originCity: 'Mumbai Atelier',
+    originCity: 'Hosur, Tamil Nadu',
     currentLocation: 'Jubilee Hills, Hyderabad',
     etaText: 'Delivered & Signed',
     progressPercent: 100,
@@ -541,7 +556,7 @@ const INITIAL_ORDERS: AdminOrder[] = [
       {
         id: 'cp-301',
         title: 'Order Confirmed',
-        location: 'Mumbai Atelier',
+        location: 'Hosur Flagship Store, Tamil Nadu',
         note: 'Items pulled from private vault.',
         timestamp: 'Nov 19, 09:00 AM'
       },
@@ -584,7 +599,7 @@ const INITIAL_ORDERS: AdminOrder[] = [
     awbNumber: 'OM-581920482',
     carrier: 'Blue Dart Priority Express',
     date: 'Nov 23, 2026',
-    originCity: 'Mumbai Atelier',
+    originCity: 'Hosur, Tamil Nadu',
     currentLocation: 'Indiranagar Local Hub, Bengaluru',
     etaText: 'Reaching Soon · Within 3 Hours',
     progressPercent: 88,
@@ -592,7 +607,7 @@ const INITIAL_ORDERS: AdminOrder[] = [
       {
         id: 'cp-401',
         title: 'Order Confirmed & Packed',
-        location: 'Mumbai Footwear Workshop',
+        location: 'Hosur Flagship Store, Tamil Nadu',
         note: 'Hand-burnished pair inspected with cedar shoe trees.',
         timestamp: 'Nov 22, 01:15 PM'
       },
@@ -635,7 +650,7 @@ const INITIAL_ORDERS: AdminOrder[] = [
     awbNumber: 'OM-392817459',
     carrier: 'Blue Dart Priority Express',
     date: 'Nov 18, 2026',
-    originCity: 'Mumbai Atelier',
+    originCity: 'Hosur, Tamil Nadu',
     currentLocation: 'Poes Garden, Chennai',
     etaText: 'Delivered & Signed',
     progressPercent: 100,
@@ -643,7 +658,7 @@ const INITIAL_ORDERS: AdminOrder[] = [
       {
         id: 'cp-501',
         title: 'Order Confirmed & Dispatched',
-        location: 'Mumbai Atelier',
+        location: 'Hosur Flagship Store, Tamil Nadu',
         note: 'Chesterfield coat packed in archival box.',
         timestamp: 'Nov 18, 12:00 PM'
       },
@@ -874,8 +889,14 @@ export const ECommerceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           return {
             ...seed,
             ...order,
-            originCity: order.originCity || seed?.originCity || 'Mumbai Atelier',
-            currentLocation: order.currentLocation || seed?.currentLocation || `${order.city} Delivery Hub`,
+            originCity:
+              !order.originCity || order.originCity.toLowerCase().includes('mumbai')
+                ? 'Hosur, Tamil Nadu'
+                : order.originCity,
+            currentLocation:
+              order.currentLocation && !order.currentLocation.toLowerCase().includes('mumbai')
+                ? order.currentLocation
+                : seed?.currentLocation || `${order.city} Delivery Hub`,
             etaText: order.etaText || seed?.etaText || '2–3 Business Days',
             progressPercent: order.progressPercent ?? seed?.progressPercent ?? 25,
             trackingUpdates: order.trackingUpdates || seed?.trackingUpdates || []
@@ -1090,12 +1111,15 @@ export const ECommerceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           items: o.items || [],
           totalAmount: Number(o.total_amount),
           paymentMode: o.payment_mode,
+          paymentStatus: o.payment_status,
+          paymentReference: o.payment_reference,
+          paymentIntentId: o.payment_intent_id,
           status: o.status,
           awbNumber: o.awb_number,
           carrier: o.carrier,
           date: 'Recent',
-          originCity: 'Mumbai Atelier',
-          currentLocation: o.status === 'DELIVERED' ? o.city : o.status === 'DISPATCHED' ? `In Transit to ${o.city}` : 'Mumbai Atelier',
+          originCity: 'Hosur, Tamil Nadu',
+          currentLocation: o.status === 'DELIVERED' ? o.city : o.status === 'DISPATCHED' ? `In Transit to ${o.city}` : 'Hosur Flagship Store, Tamil Nadu',
           etaText: o.status === 'DELIVERED' ? 'Delivered & Signed' : '2–3 Business Days',
           progressPercent: o.status === 'DELIVERED' ? 100 : o.status === 'DISPATCHED' ? 60 : o.status === 'PACKED' ? 35 : 15,
           trackingUpdates: []
@@ -1611,15 +1635,21 @@ export const ECommerceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     setSearchQuery('');
   };
 
-  const placeOrder = (shippingAddress: ShippingAddress, paymentMethod: string, contactEmail?: string) => {
+  const placeOrder = (
+    shippingAddress: ShippingAddress,
+    paymentMethod: string,
+    contactEmail?: string,
+    paymentMeta?: PlaceOrderPaymentMeta
+  ) => {
     const newOrderId = 'OM-' + Math.floor(100000 + Math.random() * 900000);
+    const resolvedMode = (paymentMeta?.paymentMode || paymentMethod).toUpperCase();
     const orderData = {
       orderId: newOrderId,
       date: new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }),
       items: [...cart],
       totalPaid: finalTotal,
       address: shippingAddress,
-      paymentMethod,
+      paymentMethod: resolvedMode,
       estimatedDelivery: '3-4 business days'
     };
 
@@ -1637,21 +1667,26 @@ export const ECommerceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       itemsCount: cart.reduce((sum, i) => sum + i.quantity, 0),
       items: [...cart],
       totalAmount: finalTotal,
-      paymentMode: paymentMethod.toUpperCase(),
+      paymentMode: resolvedMode,
+      paymentStatus: paymentMeta?.paymentStatus || (resolvedMode === 'COD' ? 'COD_DUE' : 'PENDING'),
+      paymentReference: paymentMeta?.paymentReference || '',
+      paymentIntentId: paymentMeta?.paymentIntentId || '',
       status: 'CONFIRMED',
       awbNumber: 'OM-' + Math.floor(100000000 + Math.random() * 900000000),
       carrier: 'Blue Dart Priority Air Express',
       date: 'Just now',
-      originCity: 'Mumbai Atelier',
-      currentLocation: 'Mumbai Bespoke Tailoring Desk',
+      originCity: 'Hosur, Tamil Nadu',
+      currentLocation: 'Hosur Flagship Store, Tamil Nadu',
       etaText: 'Reaching in 3–4 Business Days',
       progressPercent: 18,
       trackingUpdates: [
         {
           id: 'cp-' + Date.now(),
           title: 'Order Confirmed & Logged',
-          location: 'Mumbai Atelier',
-          note: 'Client order received and queued for bespoke steaming and cedarwood boxing.',
+          location: 'Hosur Flagship Store, Tamil Nadu',
+          note: paymentMeta?.paymentReference
+            ? `Payment reference ${paymentMeta.paymentReference} attached via HMAC-SHA256 verified gateway.`
+            : 'Client order received and queued for bespoke steaming and cedarwood boxing.',
           timestamp: new Date().toLocaleString('en-IN', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
         }
       ]
@@ -1668,7 +1703,8 @@ export const ECommerceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       city: shippingAddress.city,
       pincode: shippingAddress.pincode,
       total_amount: finalTotal,
-      payment_mode: paymentMethod.toUpperCase(),
+      payment_mode: resolvedMode,
+      payment_intent_id: paymentMeta?.paymentIntentId || '',
       status: 'CONFIRMED',
       awb_number: newAdminOrder.awbNumber,
       carrier: newAdminOrder.carrier,
