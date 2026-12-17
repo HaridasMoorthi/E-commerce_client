@@ -187,11 +187,12 @@ export const AdminDashboard: React.FC = () => {
   const [chartPeriod, setChartPeriod] = useState<'7d' | '30d' | 'year'>('30d');
   const [hoveredPoint, setHoveredPoint] = useState<{ label: string; amount: number; x: number; y: number } | null>(null);
 
-  // Module 2: Orders Search & Filter
+  // Module 2: Orders Search & Filter + Master-Detail Order/Amount Inspector
   const [orderQuery, setOrderQuery] = useState('');
   const [orderStatusFilter, setOrderStatusFilter] = useState<
     'ALL' | 'PLACED' | 'CONFIRMED' | 'PACKED' | 'DISPATCHED' | 'REACHING_SOON' | 'DELIVERED'
   >('ALL');
+  const [selectedOrderDetailId, setSelectedOrderDetailId] = useState<string | null>(null);
   const [copiedAWB, setCopiedAWB] = useState<string | null>(null);
 
   // Module 2B: Manual Route & Live Tracking Console State
@@ -586,15 +587,70 @@ export const AdminDashboard: React.FC = () => {
       ? `₹${yearCollection.toLocaleString('en-IN')}`
       : `₹${monthCollection.toLocaleString('en-IN')}`;
 
-  // Filtered Orders
+  // Filtered Orders + Order & Revenue Metrics
   const filteredOrders = adminOrders.filter(o => {
+    const q = orderQuery.trim().toLowerCase();
     const matchesSearch =
-      o.id.toLowerCase().includes(orderQuery.toLowerCase()) ||
-      o.customerName.toLowerCase().includes(orderQuery.toLowerCase()) ||
-      o.phone.includes(orderQuery);
-    const matchesStatus = orderStatusFilter === 'ALL' || o.status === orderStatusFilter;
+      !q ||
+      o.id.toLowerCase().includes(q) ||
+      o.customerName.toLowerCase().includes(q) ||
+      o.city.toLowerCase().includes(q) ||
+      (o.email || '').toLowerCase().includes(q) ||
+      (o.awbNumber || '').toLowerCase().includes(q) ||
+      o.phone.toLowerCase().includes(q) ||
+      (o.items || []).some((it: any) => (it.product?.title || '').toLowerCase().includes(q));
+    const matchesStatus =
+      orderStatusFilter === 'ALL' ||
+      o.status === orderStatusFilter ||
+      (orderStatusFilter === 'CONFIRMED' && o.status === 'PLACED');
     return matchesSearch && matchesStatus;
   });
+
+  const inspectedOrder: AdminOrder | undefined =
+    (selectedOrderDetailId ? filteredOrders.find((o) => o.id === selectedOrderDetailId) : undefined) ||
+    filteredOrders[0] ||
+    adminOrders[0];
+
+  const filteredOrdersRevenue = useMemo(
+    () => filteredOrders.reduce((sum, o) => sum + Number(o.totalAmount || 0), 0),
+    [filteredOrders]
+  );
+
+  const avgOrderValue = adminOrders.length > 0 ? Math.round(liveOrdersRevenue / adminOrders.length) : 0;
+
+  const orderFinancialStats = useMemo(() => {
+    const codOrders = adminOrders.filter((o) => (o.paymentMode || '').toUpperCase().includes('COD'));
+    const prepaidOrders = adminOrders.filter((o) => !(o.paymentMode || '').toUpperCase().includes('COD'));
+    const deliveredOrders = adminOrders.filter((o) => o.status === 'DELIVERED');
+    const activeOrders = adminOrders.filter((o) => o.status !== 'DELIVERED');
+    return {
+      codTotal: codOrders.reduce((s, o) => s + Number(o.totalAmount || 0), 0),
+      codCount: codOrders.length,
+      prepaidTotal: prepaidOrders.reduce((s, o) => s + Number(o.totalAmount || 0), 0),
+      prepaidCount: prepaidOrders.length,
+      deliveredValue: deliveredOrders.reduce((s, o) => s + Number(o.totalAmount || 0), 0),
+      deliveredCount: deliveredOrders.length,
+      activeValue: activeOrders.reduce((s, o) => s + Number(o.totalAmount || 0), 0),
+      activeCount: activeOrders.length
+    };
+  }, [adminOrders]);
+
+  const getOrderStageMeta = (status: AdminOrder['status']) => {
+    switch (status) {
+      case 'DELIVERED':
+        return { label: 'Delivered', pill: 'bg-emerald-50 text-emerald-800 border-emerald-200', dot: 'bg-emerald-500' };
+      case 'REACHING_SOON':
+        return { label: 'Reaching Soon', pill: 'bg-teal-50 text-teal-800 border-teal-200', dot: 'bg-teal-500' };
+      case 'DISPATCHED':
+        return { label: 'On the Way', pill: 'bg-amber-50 text-amber-800 border-amber-200', dot: 'bg-amber-500' };
+      case 'PACKED':
+        return { label: 'Packed', pill: 'bg-indigo-50 text-indigo-800 border-indigo-200', dot: 'bg-indigo-500' };
+      case 'CONFIRMED':
+      case 'PLACED':
+      default:
+        return { label: 'Confirmed', pill: 'bg-slate-100 text-slate-800 border-slate-200', dot: 'bg-slate-500' };
+    }
+  };
 
   // Filtered Products
   const filteredProducts = products.filter(p => {
@@ -1540,144 +1596,505 @@ export const AdminDashboard: React.FC = () => {
           )}
 
           {/* ═══════════════════════════════════════════════════════════
-              2. ORDERS & SHIPMENTS TABLE
+              2. ENTERPRISE ORDERS & AMOUNT LEDGER
               ═══════════════════════════════════════════════════════════ */}
           {activeModule === 'orders' && (
             <div className="space-y-5 animate-fadeIn">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              {/* Top Heading */}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
                   <h2 className="text-xl font-semibold text-slate-900 tracking-[-0.02em]">
-                    Customer Orders &amp; Manual Tracking Control
+                    Customer Orders &amp; Amount Summary
                   </h2>
                   <p className="text-xs text-slate-500 mt-0.5">
-                    Update shipment status directly or open any order in Manual Route Tracker to set live hub location &amp; ETA.
+                    Review order amounts, payment methods, purchased garments, and update live delivery stages comfortably.
                   </p>
                 </div>
+                <div className="flex items-center gap-2 text-xs">
+                  <button
+                    type="button"
+                    onClick={() => setActiveModule('pipeline')}
+                    className="bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 font-medium px-3 py-1.5 rounded-lg cursor-pointer"
+                  >
+                    Stage Board &rarr;
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveModule('tracking-hub')}
+                    className="bg-slate-900 hover:bg-black text-white font-medium px-3.5 py-1.5 rounded-lg cursor-pointer inline-flex items-center gap-1.5"
+                  >
+                    <Navigation className="w-3.5 h-3.5 text-sky-400" />
+                    <span>Manual Route Console</span>
+                  </button>
+                </div>
+              </div>
 
-                <div className="flex items-center gap-1.5 overflow-x-auto text-xs font-medium text-slate-600">
+              {/* Enterprise Order & Amount KPI Cards */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+                <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-1">
+                  <div className="flex items-center justify-between text-[11px] font-medium text-slate-500">
+                    <span>Total Order Value</span>
+                    <DollarSign className="w-4 h-4 text-emerald-600" />
+                  </div>
+                  <div className="text-2xl font-bold text-slate-900 tabular-nums tracking-tight">
+                    ₹{liveOrdersRevenue.toLocaleString('en-IN')}
+                  </div>
+                  <div className="text-[11px] text-slate-500 tabular-nums">
+                    Avg. <span className="font-semibold text-slate-800">₹{avgOrderValue.toLocaleString('en-IN')}</span> per order
+                  </div>
+                </div>
+
+                <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-1">
+                  <div className="flex items-center justify-between text-[11px] font-medium text-slate-500">
+                    <span>Prepaid &amp; COD Split</span>
+                    <ShoppingBag className="w-4 h-4 text-slate-700" />
+                  </div>
+                  <div className="text-2xl font-bold text-slate-900 tabular-nums tracking-tight">
+                    {adminOrders.length} Orders
+                  </div>
+                  <div className="text-[11px] text-slate-600 flex items-center gap-1.5 flex-wrap tabular-nums">
+                    <span className="text-emerald-700 font-semibold whitespace-nowrap">
+                      ₹{orderFinancialStats.prepaidTotal.toLocaleString('en-IN')} Prepaid ({orderFinancialStats.prepaidCount})
+                    </span>
+                    <span className="text-slate-300">&bull;</span>
+                    <span className="text-amber-700 font-semibold whitespace-nowrap">
+                      ₹{orderFinancialStats.codTotal.toLocaleString('en-IN')} COD ({orderFinancialStats.codCount})
+                    </span>
+                  </div>
+                </div>
+
+                <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-1">
+                  <div className="flex items-center justify-between text-[11px] font-medium text-slate-500">
+                    <span>In Active Fulfillment</span>
+                    <Truck className="w-4 h-4 text-amber-600" />
+                  </div>
+                  <div className="text-2xl font-bold text-slate-900 tabular-nums tracking-tight">
+                    {orderFinancialStats.activeCount} Active
+                  </div>
+                  <div className="text-[11px] text-slate-500 tabular-nums">
+                    <span className="font-semibold text-amber-700">₹{orderFinancialStats.activeValue.toLocaleString('en-IN')}</span> in transit / packing
+                  </div>
+                </div>
+
+                <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-1">
+                  <div className="flex items-center justify-between text-[11px] font-medium text-slate-500">
+                    <span>Delivered &amp; Completed</span>
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                  </div>
+                  <div className="text-2xl font-bold text-slate-900 tabular-nums tracking-tight">
+                    {orderFinancialStats.deliveredCount} Delivered
+                  </div>
+                  <div className="text-[11px] text-slate-500 tabular-nums">
+                    <span className="font-semibold text-emerald-700">₹{orderFinancialStats.deliveredValue.toLocaleString('en-IN')}</span> completed
+                  </div>
+                </div>
+              </div>
+
+              {/* Clean Filter & Search Toolbar */}
+              <div className="bg-white border border-slate-200 rounded-xl p-3.5 space-y-3">
+                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                  <div className="relative flex-1 max-w-lg">
+                    <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="text"
+                      value={orderQuery}
+                      onChange={(e) => setOrderQuery(e.target.value)}
+                      placeholder="Search Order ID, customer name, city, phone, or garment..."
+                      className="w-full bg-slate-50 border border-slate-200 focus:bg-white rounded-lg pl-10 pr-8 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-900"
+                    />
+                    {orderQuery && (
+                      <button
+                        type="button"
+                        onClick={() => setOrderQuery('')}
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-800 cursor-pointer"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="flex items-center gap-2 text-xs bg-slate-50 border border-slate-200 rounded-lg px-3 py-1.5 self-start lg:self-auto">
+                    <span className="text-slate-500">Filtered Total:</span>
+                    <strong className="text-slate-900 tabular-nums">
+                      {filteredOrders.length} {filteredOrders.length === 1 ? 'Order' : 'Orders'}
+                    </strong>
+                    <span className="text-slate-300">|</span>
+                    <strong className="text-emerald-700 font-mono tabular-nums">
+                      ₹{filteredOrdersRevenue.toLocaleString('en-IN')}
+                    </strong>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-1.5 overflow-x-auto text-xs font-medium no-scrollbar">
                   {([
-                    { key: 'ALL', label: 'All' },
-                    { key: 'CONFIRMED', label: 'Confirmed' },
-                    { key: 'PACKED', label: 'Packed' },
-                    { key: 'DISPATCHED', label: 'On the Way' },
-                    { key: 'REACHING_SOON', label: 'Reaching Soon' },
-                    { key: 'DELIVERED', label: 'Delivered' }
+                    { key: 'ALL', label: 'All Orders', count: adminOrders.length },
+                    { key: 'CONFIRMED', label: 'Confirmed', count: adminOrders.filter((o) => o.status === 'CONFIRMED' || o.status === 'PLACED').length },
+                    { key: 'PACKED', label: 'Packed', count: adminOrders.filter((o) => o.status === 'PACKED').length },
+                    { key: 'DISPATCHED', label: 'On the Way', count: adminOrders.filter((o) => o.status === 'DISPATCHED').length },
+                    { key: 'REACHING_SOON', label: 'Reaching Soon', count: adminOrders.filter((o) => o.status === 'REACHING_SOON').length },
+                    { key: 'DELIVERED', label: 'Delivered', count: adminOrders.filter((o) => o.status === 'DELIVERED').length }
                   ] as const).map((st) => (
                     <button
                       key={st.key}
                       onClick={() => setOrderStatusFilter(st.key)}
-                      className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer whitespace-nowrap ${
+                      className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer whitespace-nowrap inline-flex items-center gap-1.5 ${
                         orderStatusFilter === st.key
                           ? 'bg-slate-900 text-white'
-                          : 'bg-white border border-slate-200 hover:bg-slate-50'
+                          : 'bg-slate-50 border border-slate-200 text-slate-600 hover:bg-slate-100 hover:text-slate-900'
                       }`}
                     >
-                      {st.label}
+                      <span>{st.label}</span>
+                      <span
+                        className={`text-[10px] px-1.5 py-0.2 rounded-full tabular-nums ${
+                          orderStatusFilter === st.key ? 'bg-white/20 text-white' : 'bg-white text-slate-600 border border-slate-200'
+                        }`}
+                      >
+                        {st.count}
+                      </span>
                     </button>
                   ))}
                 </div>
               </div>
 
-              <div className="relative max-w-md">
-                <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                <input
-                  type="text"
-                  value={orderQuery}
-                  onChange={(e) => setOrderQuery(e.target.value)}
-                  placeholder="Search by Order ID (e.g. OM-842910), phone, or customer..."
-                  className="w-full bg-white border border-slate-200 rounded-lg pl-10 pr-4 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-900"
-                />
-              </div>
+              {/* Spacious Enterprise Master-Detail Order & Amount Workspace */}
+              <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+                {/* LEFT COLUMN: Comfortable Order Ledger List (7 Cols) */}
+                <div className="xl:col-span-7 space-y-2.5">
+                  {filteredOrders.length === 0 ? (
+                    <div className="bg-white border border-slate-200 rounded-xl p-10 text-center space-y-2 text-xs text-slate-500">
+                      <Package className="w-8 h-8 text-slate-300 mx-auto" />
+                      <p className="font-semibold text-slate-800">No orders match this search or stage filter</p>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setOrderQuery('');
+                          setOrderStatusFilter('ALL');
+                        }}
+                        className="mt-1 px-4 py-1.5 rounded-lg bg-slate-900 text-white font-medium cursor-pointer"
+                      >
+                        Show All Orders
+                      </button>
+                    </div>
+                  ) : (
+                    filteredOrders.map((order) => {
+                      const stage = getOrderStageMeta(order.status);
+                      const isSelected = inspectedOrder?.id === order.id;
+                      const firstItem = order.items?.[0];
+                      const firstThumb = firstItem?.product?.images?.[0] || '/images/menswear/black-tie-tuxedo-portrait.jpg';
+                      const isCOD = (order.paymentMode || '').toUpperCase().includes('COD');
 
-              <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs">
-                    <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase tracking-wider font-medium text-[11px]">
-                      <tr>
-                        <th className="py-3 px-4">Order ID &amp; Date</th>
-                        <th className="py-3 px-4">Customer Details</th>
-                        <th className="py-3 px-4">Garments</th>
-                        <th className="py-3 px-4">Total</th>
-                        <th className="py-3 px-4">Stage &amp; Live Location</th>
-                        <th className="py-3 px-4 text-right">Manual Tracking</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100">
-                      {filteredOrders.map((order) => (
-                        <tr key={order.id} className="hover:bg-slate-50/70 transition-colors">
-                          <td className="py-3.5 px-4 font-mono">
-                            <strong className="text-slate-900 block font-semibold">#{order.id}</strong>
-                            <span className="text-[11px] text-slate-400">{order.date}</span>
-                          </td>
-                          <td className="py-3.5 px-4">
-                            <strong className="text-slate-900 block font-medium">{order.customerName}</strong>
-                            <span className="text-slate-500 font-mono text-[11px]">{order.phone}</span>
-                            <span className="text-slate-500 block text-[11px]">{order.city}</span>
-                          </td>
-                          <td className="py-3.5 px-4">
-                            <div className="space-y-1 max-w-xs">
-                              {order.items?.map((item: any, i: number) => (
-                                <div key={i} className="text-[11px] text-slate-600 truncate">
-                                  {item.quantity}x {item.product?.title || 'Garment'} ({item.selectedSize})
+                      return (
+                        <div
+                          key={order.id}
+                          onClick={() => setSelectedOrderDetailId(order.id)}
+                          className={`bg-white rounded-xl border p-4 cursor-pointer transition-all space-y-3 ${
+                            isSelected
+                              ? 'border-slate-900 ring-1 ring-slate-900 shadow-sm'
+                              : 'border-slate-200 hover:border-slate-400'
+                          }`}
+                        >
+                          {/* Top Row: ID + Date + Stage | Amount + Payment */}
+                          <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
+                            <div className="flex items-center gap-2.5 flex-wrap">
+                              <span className="font-mono text-xs font-bold text-slate-900 bg-slate-100 px-2 py-0.5 rounded">
+                                #{order.id}
+                              </span>
+                              <span className="text-[11px] text-slate-500">{order.date}</span>
+                              <span className={`inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${stage.pill}`}>
+                                <span className={`w-1.5 h-1.5 rounded-full ${stage.dot}`} />
+                                {stage.label}
+                              </span>
+                            </div>
+
+                            <div className="flex items-center gap-2">
+                              <span
+                                className={`text-[10px] font-semibold uppercase px-2 py-0.5 rounded border ${
+                                  isCOD
+                                    ? 'bg-amber-50 text-amber-800 border-amber-200'
+                                    : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                }`}
+                              >
+                                {order.paymentMode}
+                              </span>
+                              <span className="text-base font-bold text-slate-900 tabular-nums">
+                                ₹{order.totalAmount.toLocaleString('en-IN')}
+                              </span>
+                            </div>
+                          </div>
+
+                          {/* Middle Row: Thumbnail + Customer + Ordered Dress */}
+                          <div className="flex items-center gap-3.5">
+                            <div className="w-12 h-14 rounded-lg bg-[#FAF7F2] border border-[#E5DFD3] overflow-hidden shrink-0">
+                              <img src={firstThumb} alt={firstItem?.product?.title || 'Garment'} className="w-full h-full object-contain p-0.5" />
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
+                                <strong className="text-slate-900 font-semibold">{order.customerName}</strong>
+                                <span className="text-slate-400">&bull;</span>
+                                <span className="text-slate-600">{order.city}</span>
+                                <span className="text-slate-400">&bull;</span>
+                                <span className="text-slate-500 font-mono text-[11px]">{order.phone}</span>
+                              </div>
+                              <p className="text-xs text-slate-700 font-medium truncate mt-1">
+                                {firstItem
+                                  ? `${firstItem.quantity}x ${firstItem.product?.title || 'Garment'} (${firstItem.selectedSize})`
+                                  : `${order.itemsCount} Bespoke Item(s)`}
+                                {(order.items?.length || 0) > 1 && (
+                                  <span className="text-slate-400 font-normal"> + {(order.items?.length || 0) - 1} more item(s)</span>
+                                )}
+                              </p>
+                            </div>
+                          </div>
+
+                          {/* Bottom Row: Progress & Location | Quick Actions */}
+                          <div
+                            className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-[11px]"
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            <div className="flex items-center gap-2 text-slate-500 min-w-0">
+                              <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                              <span className="truncate max-w-[180px] text-slate-700 font-medium">
+                                {order.currentLocation || `${order.city} Hub`}
+                              </span>
+                              <div className="hidden sm:flex items-center gap-1.5">
+                                <div className="w-16 h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                                  <div
+                                    className="h-full bg-slate-900 rounded-full transition-all"
+                                    style={{ width: `${order.progressPercent ?? 45}%` }}
+                                  />
                                 </div>
-                              ))}
+                                <span className="font-mono text-[10px] text-slate-500">{order.progressPercent ?? 45}%</span>
+                              </div>
                             </div>
-                          </td>
-                          <td className="py-3.5 px-4">
-                            <strong className="text-slate-900 block font-semibold tabular-nums text-sm">
-                              ₹{order.totalAmount.toLocaleString('en-IN')}
-                            </strong>
-                            <span className="text-[10px] text-emerald-700 font-medium uppercase">{order.paymentMode}</span>
-                          </td>
-                          <td className="py-3.5 px-4">
-                            <select
-                              value={order.status}
-                              onChange={(e) => updateOrderStatus(order.id, e.target.value as any)}
-                              className="bg-white border border-slate-300 rounded-md px-2.5 py-1 text-xs font-medium text-slate-800 focus:outline-none focus:border-slate-900 cursor-pointer"
-                            >
-                              <option value="CONFIRMED">Confirmed</option>
-                              <option value="PACKED">Packed</option>
-                              <option value="DISPATCHED">On the Way</option>
-                              <option value="REACHING_SOON">Reaching Soon</option>
-                              <option value="DELIVERED">Delivered</option>
-                            </select>
-                            <div className="text-[11px] text-slate-600 mt-1 flex items-center gap-1">
-                              <MapPin className="w-3 h-3 text-slate-400 shrink-0" />
-                              <span className="truncate max-w-[180px]">{order.currentLocation || `${order.city} Hub`}</span>
-                              <span className="font-mono text-slate-400">({order.progressPercent ?? 45}%)</span>
-                            </div>
-                            <div className="flex items-center gap-1 text-[10px] text-slate-400 font-mono mt-0.5">
-                              <span>AWB: {order.awbNumber}</span>
-                              <button onClick={() => handleCopyAWB(order.awbNumber)} className="hover:text-slate-900 cursor-pointer">
-                                {copiedAWB === order.awbNumber ? <Check className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3" />}
-                              </button>
-                            </div>
-                          </td>
-                          <td className="py-3.5 px-4 text-right">
-                            <div className="inline-flex items-center gap-1.5">
+
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              <select
+                                value={order.status}
+                                onChange={(e) => updateOrderStatus(order.id, e.target.value as any)}
+                                className="bg-slate-50 hover:bg-white border border-slate-300 rounded-md px-2 py-1 text-[11px] font-medium text-slate-800 focus:outline-none focus:border-slate-900 cursor-pointer"
+                              >
+                                <option value="CONFIRMED">Confirmed</option>
+                                <option value="PACKED">Packed</option>
+                                <option value="DISPATCHED">On the Way</option>
+                                <option value="REACHING_SOON">Reaching Soon</option>
+                                <option value="DELIVERED">Delivered</option>
+                              </select>
                               <button
+                                type="button"
                                 onClick={() => {
                                   setSelectedTrackOrderId(order.id);
                                   setActiveModule('tracking-hub');
                                 }}
-                                className="bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 text-[11px] font-medium px-2.5 py-1.5 rounded-md transition-colors cursor-pointer inline-flex items-center gap-1"
+                                className="bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 text-[11px] font-medium px-2.5 py-1 rounded-md cursor-pointer whitespace-nowrap"
                               >
-                                <Navigation className="w-3 h-3 text-slate-600" />
-                                <span>Update Route</span>
+                                Edit Route
                               </button>
                               <button
+                                type="button"
                                 onClick={() => openTracking(order.id)}
-                                className="bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-medium px-2.5 py-1.5 rounded-md transition-colors cursor-pointer inline-flex items-center gap-1"
+                                className="bg-slate-900 hover:bg-black text-white text-[11px] font-medium px-2.5 py-1 rounded-md cursor-pointer inline-flex items-center gap-1 whitespace-nowrap"
                               >
                                 <Eye className="w-3 h-3 text-sky-400" />
-                                <span>Map</span>
+                                <span>View Map</span>
                               </button>
                             </div>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+
+                {/* RIGHT COLUMN: Enterprise Order & Amount Details Inspector (5 Cols) */}
+                <div className="xl:col-span-5 xl:sticky xl:top-20">
+                  {inspectedOrder ? (
+                    <div className="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden text-xs">
+                      {/* Inspector Header */}
+                      <div className="p-4 sm:p-5 bg-slate-900 text-white flex items-center justify-between gap-3">
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <span className="font-mono font-bold text-sm text-white">#{inspectedOrder.id}</span>
+                            <span className="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded bg-white/15 text-amber-300 font-semibold">
+                              {getOrderStageMeta(inspectedOrder.status).label}
+                            </span>
+                          </div>
+                          <p className="text-[11px] text-slate-300 mt-1">
+                            Placed {inspectedOrder.date} &bull; AWB:{' '}
+                            <span className="font-mono text-white">{inspectedOrder.awbNumber}</span>
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => handleCopyAWB(inspectedOrder.awbNumber)}
+                          className="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-[11px] font-medium inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+                        >
+                          {copiedAWB === inspectedOrder.awbNumber ? (
+                            <>
+                              <Check className="w-3.5 h-3.5 text-emerald-400" />
+                              <span>Copied</span>
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="w-3.5 h-3.5" />
+                              <span>Copy AWB</span>
+                            </>
+                          )}
+                        </button>
+                      </div>
+
+                      <div className="p-4 sm:p-5 space-y-4">
+                        {/* 1. Order Amount & Payment Breakdown */}
+                        <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                          <div className="flex items-center justify-between">
+                            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                              Amount &amp; Payment Breakdown
+                            </span>
+                            <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-800">
+                              {inspectedOrder.paymentMode}
+                            </span>
+                          </div>
+                          <div className="space-y-1.5 text-xs text-slate-600 pt-1">
+                            <div className="flex justify-between">
+                              <span>Garments Subtotal ({inspectedOrder.items?.length || inspectedOrder.itemsCount} item{(inspectedOrder.items?.length || inspectedOrder.itemsCount) === 1 ? '' : 's'})</span>
+                              <span className="font-mono tabular-nums text-slate-900">
+                                ₹{inspectedOrder.totalAmount.toLocaleString('en-IN')}
+                              </span>
+                            </div>
+                            <div className="flex justify-between">
+                              <span>Insured Express Shipping</span>
+                              <span className="text-emerald-700 font-semibold">Complimentary (₹0)</span>
+                            </div>
+                            <div className="flex justify-between items-baseline pt-2 border-t border-slate-200 text-sm font-bold text-slate-900">
+                              <span>Total Order Amount</span>
+                              <span className="text-lg font-mono tabular-nums text-slate-900">
+                                ₹{inspectedOrder.totalAmount.toLocaleString('en-IN')}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* 2. Ordered Garments List */}
+                        <div className="space-y-2">
+                          <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 block">
+                            Ordered Garments ({inspectedOrder.items?.length || 0})
+                          </span>
+                          <div className="space-y-2 max-h-52 overflow-y-auto pr-0.5">
+                            {(inspectedOrder.items || []).map((item: any, idx: number) => (
+                              <div
+                                key={idx}
+                                className="flex items-center gap-3 p-2.5 rounded-lg border border-slate-200 bg-white"
+                              >
+                                <div className="w-11 h-14 rounded bg-[#FAF7F2] border border-[#E5DFD3] overflow-hidden shrink-0">
+                                  <img
+                                    src={item.product?.images?.[0] || '/images/menswear/black-tie-tuxedo-portrait.jpg'}
+                                    alt={item.product?.title || 'Garment'}
+                                    className="w-full h-full object-contain p-0.5"
+                                  />
+                                </div>
+                                <div className="flex-1 min-w-0">
+                                  <p className="font-semibold text-slate-900 text-xs line-clamp-1">
+                                    {item.product?.title || 'Garment'}
+                                  </p>
+                                  <p className="text-[11px] text-slate-500 mt-0.5">
+                                    Size: <strong className="text-slate-800">{item.selectedSize}</strong> &bull; Qty:{' '}
+                                    <strong className="text-slate-800">{item.quantity}</strong>
+                                    {item.selectedColor ? ` • ${item.selectedColor}` : ''}
+                                  </p>
+                                </div>
+                                <span className="font-mono font-bold text-slate-900 shrink-0 tabular-nums">
+                                  ₹{((item.product?.price || 0) * (item.quantity || 1)).toLocaleString('en-IN')}
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+
+                        {/* 3. Customer & Delivery Address */}
+                        <div className="p-3.5 rounded-xl border border-slate-200 space-y-1.5">
+                          <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 block">
+                            Customer &amp; Delivery Destination
+                          </span>
+                          <div className="font-semibold text-slate-900">{inspectedOrder.customerName}</div>
+                          <div className="text-slate-600 flex items-center gap-3 text-[11px]">
+                            <span className="inline-flex items-center gap-1 font-mono">
+                              <Phone className="w-3 h-3 text-slate-400" />
+                              {inspectedOrder.phone}
+                            </span>
+                            {inspectedOrder.email && (
+                              <span className="font-mono text-slate-500 truncate">{inspectedOrder.email}</span>
+                            )}
+                          </div>
+                          <p className="text-slate-600 text-[11px] leading-relaxed">
+                            {inspectedOrder.address}, {inspectedOrder.city}
+                            {inspectedOrder.pincode ? ` - ${inspectedOrder.pincode}` : ''}
+                          </p>
+                        </div>
+
+                        {/* 4. Quick 1-Click Stage Pipeline Controls */}
+                        <div className="space-y-2">
+                          <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 block">
+                            1-Click Stage Update
+                          </span>
+                          <div className="grid grid-cols-5 gap-1">
+                            {(
+                              [
+                                { id: 'CONFIRMED', label: 'Confirmed' },
+                                { id: 'PACKED', label: 'Packed' },
+                                { id: 'DISPATCHED', label: 'On Way' },
+                                { id: 'REACHING_SOON', label: 'Soon' },
+                                { id: 'DELIVERED', label: 'Delivered' }
+                              ] as const
+                            ).map((st) => {
+                              const active =
+                                inspectedOrder.status === st.id ||
+                                (st.id === 'CONFIRMED' && inspectedOrder.status === 'PLACED');
+                              return (
+                                <button
+                                  key={st.id}
+                                  type="button"
+                                  onClick={() => updateOrderStatus(inspectedOrder.id, st.id)}
+                                  className={`py-1.5 px-1 rounded-md text-[10px] font-semibold transition-all cursor-pointer text-center ${
+                                    active
+                                      ? 'bg-slate-900 text-white shadow-xs'
+                                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900'
+                                  }`}
+                                >
+                                  {st.label}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+
+                        {/* 5. Route & Live Tracking Actions */}
+                        <div className="grid grid-cols-2 gap-2.5 pt-1">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelectedTrackOrderId(inspectedOrder.id);
+                              setActiveModule('tracking-hub');
+                            }}
+                            className="bg-white hover:bg-slate-50 border border-slate-300 text-slate-900 font-semibold py-2.5 rounded-lg inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                          >
+                            <Navigation className="w-3.5 h-3.5" />
+                            <span>Edit Hub &amp; Route</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => openTracking(inspectedOrder.id)}
+                            className="bg-slate-900 hover:bg-black text-white font-semibold py-2.5 rounded-lg inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                          >
+                            <Eye className="w-3.5 h-3.5 text-sky-400" />
+                            <span>Customer Map</span>
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="bg-white border border-slate-200 rounded-xl p-8 text-center text-xs text-slate-500">
+                      Select an order on the left to inspect its full amount breakdown and garments.
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
