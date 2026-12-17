@@ -33,7 +33,7 @@ const MainContent: React.FC = () => {
   }
 
   return (
-    <main className="min-h-screen">
+    <main className="flex-1 flex flex-col">
       {/* 4. Homepage View */}
       {currentView === 'home' && <HomePage />}
 
@@ -61,7 +61,7 @@ const AppShell: React.FC = () => {
     >
       {!isStandalonePage && <Header />}
       <MainContent />
-      {!isStandalonePage && <Footer />}
+      {!isStandalonePage && currentView !== 'home' && <Footer />}
 
       {/* Global Shopping Overlays (Cart, Wishlist, Search, Checkout) */}
       <CartDrawer />

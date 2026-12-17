@@ -193,7 +193,7 @@ interface ECommerceContextType {
   cart: CartItem[];
   isCartOpen: boolean;
   setIsCartOpen: (open: boolean) => void;
-  addToCart: (product: Product, size: string, color: string, quantity?: number) => void;
+  addToCart: (product: Product, size: string, color: string, quantity?: number, openDrawer?: boolean) => void;
   removeFromCart: (index: number) => void;
   updateQuantity: (index: number, quantity: number) => void;
   moveToWishlist: (index: number) => void;
@@ -1102,7 +1102,7 @@ export const ECommerceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   };
 
   // Cart Logic
-  const addToCart = (product: Product, size: string, color: string, quantity = 1) => {
+  const addToCart = (product: Product, size: string, color: string, quantity = 1, openDrawer = true) => {
     setCart((prev) => {
       const existingIndex = prev.findIndex(
         (item) => item.product.id === product.id && item.selectedSize === size && item.selectedColor === color
@@ -1114,7 +1114,9 @@ export const ECommerceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       }
       return [...prev, { product, selectedSize: size, selectedColor: color, quantity }];
     });
-    setIsCartOpen(true);
+    if (openDrawer) {
+      setIsCartOpen(true);
+    }
   };
 
   const removeFromCart = (index: number) => {

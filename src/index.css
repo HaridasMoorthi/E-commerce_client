@@ -54,3 +54,15 @@
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+@keyframes headerBadgePop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.45); }
+  100% { transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .header-badge-pop {
+    animation: headerBadgePop 0.5s cubic-bezier(0.3, 1.6, 0.5, 1);
+  }
+}

@@ -506,6 +506,7 @@ export const Header: React.FC = () => {
 
             {/* Shopping Bag / Cart */}
             <button
+              id="header-bag-btn"
               onClick={() => setIsCartOpen(true)}
               className="flex flex-col items-center text-[#26211D] hover:text-[#9A7738] transition-colors group cursor-pointer relative focus:outline-none flex-shrink-0"
               title="Shopping Bag"
@@ -513,7 +514,10 @@ export const Header: React.FC = () => {
               <div className="relative">
                 <ShoppingBag className="w-[18px] h-[18px]" />
                 {totalCartItems > 0 && (
-                  <span className="absolute -top-1.5 -right-2 bg-[#121316] text-white text-[9px] font-bold w-4 h-4 rounded-full flex items-center justify-center shadow-xs">
+                  <span
+                    key={totalCartItems}
+                    className="header-badge-pop absolute -top-1.5 -right-2 bg-[#121316] text-white text-[9px] font-bold w-4 h-4 rounded-full flex items-center justify-center shadow-xs"
+                  >
                     {totalCartItems}
                   </span>
                 )}
