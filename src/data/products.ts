@@ -19,9 +19,10 @@ export const PRODUCTS: Product[] = [
     isDealOfTheDay: true,
     isLuxe: true,
     isNewArrival: true,
+    railCutout: '/images/menswear/cutouts/tuxedo-black.png',
     images: [
       '/images/menswear/black-tie-tuxedo-portrait.jpg',
-      'https://images.unsplash.com/photo-1507679799987-c73779587ccf?w=900&auto=format&fit=crop&q=85'
+      '/images/menswear/lake-como-riviera-blazer.jpg'
     ],
     colors: [
       { name: 'Midnight Obsidian', hex: '#0a0a0a', imageIndex: 0 },
@@ -55,9 +56,10 @@ export const PRODUCTS: Product[] = [
     ratingCount: 185,
     isBestseller: true,
     isLuxe: true,
+    railCutout: '/images/menswear/cutouts/blazer-navy.png',
     images: [
-      'https://images.unsplash.com/photo-1507679799987-c73779587ccf?w=900&auto=format&fit=crop&q=85',
-      'https://images.unsplash.com/photo-1594938298603-c8148c4dae35?w=900&auto=format&fit=crop&q=85'
+      '/images/menswear/lake-como-riviera-blazer.jpg',
+      '/images/menswear/black-tie-tuxedo-portrait.jpg'
     ],
     colors: [
       { name: 'Midnight Navy Velvet', hex: '#172554', imageIndex: 0 },
@@ -92,6 +94,7 @@ export const PRODUCTS: Product[] = [
     isBestseller: true,
     isDealOfTheDay: true,
     isLuxe: true,
+    railCutout: '/images/menswear/cutouts/sweater-cashmere.png',
     images: [
       '/images/menswear/ivory-cashmere-sweater.jpg',
       '/images/menswear/navy-knit-polo.jpg'
@@ -128,8 +131,10 @@ export const PRODUCTS: Product[] = [
     ratingCount: 164,
     isBestseller: true,
     isLuxe: true,
+    railCutout: '/images/menswear/cutouts/trousers-ivory.png',
     images: [
-      '/images/menswear/ivory-gurkha-trousers.jpg'
+      '/images/menswear/ivory-gurkha-trousers.jpg',
+      '/images/menswear/khaki-pleated-chinos.jpg'
     ],
     colors: [
       { name: 'Ivory Chalk Flannel', hex: '#FAF8F4', imageIndex: 0 }
@@ -161,8 +166,10 @@ export const PRODUCTS: Product[] = [
     rating: 4.7,
     ratingCount: 195,
     isBestseller: true,
+    railCutout: '/images/menswear/cutouts/shirt-white.png',
     images: [
-      'https://images.unsplash.com/photo-1602810318383-e386cc2a3ccf?w=900&auto=format&fit=crop&q=85'
+      '/images/menswear/white-western-dress-shirt.jpg',
+      '/images/menswear/western-indigo-overshirt.jpg'
     ],
     colors: [
       { name: 'Crisp Optic White', hex: '#ffffff', imageIndex: 0 },
@@ -230,9 +237,10 @@ export const PRODUCTS: Product[] = [
     ratingCount: 178,
     isBestseller: true,
     isLuxe: true,
+    railCutout: '/images/menswear/cutouts/overcoat-camel.png',
     images: [
       '/images/menswear/camel-chesterfield-overcoat.jpg',
-      'https://images.unsplash.com/photo-1507679799987-c73779587ccf?w=900&auto=format&fit=crop&q=85'
+      '/images/menswear/lake-como-riviera-blazer.jpg'
     ],
     colors: [
       { name: 'Camel Melange', hex: '#c19a6b', imageIndex: 0 },
@@ -264,6 +272,7 @@ export const PRODUCTS: Product[] = [
     rating: 4.8,
     ratingCount: 142,
     isBestseller: false,
+    railCutout: '/images/menswear/cutouts/polo-navy.png',
     images: [
       '/images/menswear/navy-knit-polo.jpg',
       '/images/menswear/ivory-cashmere-sweater.jpg'
@@ -300,8 +309,10 @@ export const PRODUCTS: Product[] = [
     isBestseller: true,
     isDealOfTheDay: true,
     isLuxe: true,
+    railCutout: '/images/menswear/cutouts/trousers-charcoal.png',
     images: [
-      '/images/menswear/charcoal-flannel-trousers.jpg'
+      '/images/menswear/charcoal-flannel-trousers.jpg',
+      '/images/menswear/khaki-pleated-chinos.jpg'
     ],
     colors: [
       { name: 'Charcoal Flannel', hex: '#2f3337', imageIndex: 0 }
@@ -334,9 +345,10 @@ export const PRODUCTS: Product[] = [
     isBestseller: true,
     isLuxe: true,
     isNewArrival: true,
+    railCutout: '/images/menswear/cutouts/blazer-navy.png',
     images: [
       '/images/menswear/lake-como-riviera-blazer.jpg',
-      'https://images.unsplash.com/photo-1594938298603-c8148c4dae35?w=900&auto=format&fit=crop&q=85'
+      '/images/menswear/khaki-pleated-chinos.jpg'
     ],
     colors: [
       { name: 'Como Navy & Taupe', hex: '#1e293b', imageIndex: 0 },
@@ -369,8 +381,9 @@ export const PRODUCTS: Product[] = [
     ratingCount: 204,
     isBestseller: true,
     isLuxe: true,
+    railCutout: '/images/menswear/cutouts/tuxedo-black.png',
     images: [
-      'https://images.unsplash.com/photo-1594938298603-c8148c4dae35?w=900&auto=format&fit=crop&q=85',
+      '/images/menswear/black-tie-tuxedo-portrait.jpg',
       '/images/menswear/camel-chesterfield-overcoat.jpg'
     ],
     colors: [
@@ -386,5 +399,78 @@ export const PRODUCTS: Product[] = [
       'Origin': 'Savile Row, London'
     },
     tags: ['Three Piece Suit', 'Windowpane Wool', 'Savile Row']
+  },
+  {
+    id: 'prod-12',
+    title: 'Classic Western Brushed Indigo Chambray Overshirt',
+    slug: 'classic-western-indigo-chambray-overshirt',
+    brand: 'Ralph Lauren Purple Label',
+    brandId: 'b3',
+    gender: 'men',
+    category: 'Shirts & Polos',
+    subCategory: 'Dress Shirts',
+    mrp: 10999,
+    price: 5499,
+    discountPercentage: 50,
+    rating: 4.9,
+    ratingCount: 156,
+    isBestseller: true,
+    isLuxe: true,
+    isNewArrival: true,
+    railCutout: '/images/menswear/cutouts/shirt-western-indigo.png',
+    images: [
+      '/images/menswear/western-indigo-overshirt.jpg',
+      '/images/menswear/white-western-dress-shirt.jpg'
+    ],
+    colors: [
+      { name: 'Washed Heritage Indigo', hex: '#28415F', imageIndex: 0 },
+      { name: 'Chalk White Cotton', hex: '#FAF7F2', imageIndex: 1 }
+    ],
+    sizes: ['S', 'M', 'L', 'XL'],
+    stockPerSize: { 'S': 5, 'M': 12, 'L': 14, 'XL': 6 },
+    description: 'Tailored modern-western overshirt featuring articulated pointed shoulder yokes, genuine mother-of-pearl snaps, twin buttoned chest flap pockets, and soft Japanese brushed chambray weave.',
+    fabricCare: ['100% Japanese Brushed Cotton Chambray', 'Machine wash cold gentle'],
+    specifications: {
+      'Yoke': 'Classic Pointed Western Shoulder Yoke',
+      'Closure': 'Mother-of-Pearl Snaps',
+      'Origin': 'New York & Tokyo Tailoring'
+    },
+    tags: ['Western Shirt', 'Indigo Overshirt', 'Modern Classic', 'Men']
+  },
+  {
+    id: 'prod-13',
+    title: 'Tailored Warm Taupe Pleated Cotton-Twill Chinos',
+    slug: 'tailored-taupe-pleated-chinos',
+    brand: 'Canali 1934',
+    brandId: 'b7',
+    gender: 'men',
+    category: 'Trousers & Chinos',
+    subCategory: 'Tailored Trousers',
+    mrp: 11499,
+    price: 5799,
+    discountPercentage: 50,
+    rating: 4.8,
+    ratingCount: 134,
+    isBestseller: true,
+    isNewArrival: true,
+    railCutout: '/images/menswear/cutouts/trousers-khaki.png',
+    images: [
+      '/images/menswear/khaki-pleated-chinos.jpg',
+      '/images/menswear/ivory-gurkha-trousers.jpg'
+    ],
+    colors: [
+      { name: 'Sandstone Taupe', hex: '#B4A289', imageIndex: 0 },
+      { name: 'Ivory Cream', hex: '#FAF7F2', imageIndex: 1 }
+    ],
+    sizes: ['30', '32', '34', '36', '38'],
+    stockPerSize: { '30': 6, '32': 10, '34': 14, '36': 8, '38': 4 },
+    description: 'Crisp double-pleated classic western-tailored menswear pants cut from heavy brushed Italian cotton cavalry twill with buttoned extended tab waist and tailored cuff.',
+    fabricCare: ['100% Italian Brushed Cotton Cavalry Twill', 'Dry clean or cold wash'],
+    specifications: {
+      'Waist': 'Extended Button-Tab Dress Waistband',
+      'Front': 'Double Tailored Pleats',
+      'Hem': '1.75-Inch Tailored Turn-Up Cuff'
+    },
+    tags: ['Tailored Chinos', 'Pleated Pants', 'Classic Menswear', 'Taupe']
   }
 ];

@@ -8,6 +8,7 @@ interface RailSlot {
   product: Product;
   tiltDeg: number;
   heightFactor: number;
+  cutoutSrc: string;
 }
 
 const TILT_PATTERN = [-5, 4, -3, 6, -4, 3, -6, 4, -3, 5];
@@ -15,21 +16,45 @@ const TILT_PATTERN = [-5, 4, -3, 6, -4, 3, -6, 4, -3, 5];
 function getGarmentHeightFactor(product: Product): number {
   const cat = product.category.toLowerCase();
   const title = product.title.toLowerCase();
-  if (title.includes('overcoat') || title.includes('tuxedo') || cat.includes('suit')) {
-    return 1.06;
+  if (title.includes('overcoat') || title.includes('tuxedo')) {
+    return 1.08;
   }
-  if (cat.includes('trouser') || title.includes('trouser') || title.includes('flannel')) {
-    return 1.0;
+  if (cat.includes('trouser') || title.includes('trouser') || title.includes('chino') || title.includes('flannel')) {
+    return 1.04;
   }
-  if (cat.includes('shoe') || cat.includes('footwear') || title.includes('loafer')) {
-    return 0.78;
+  if (cat.includes('suit') || title.includes('blazer') || title.includes('jacket')) {
+    return 0.96;
   }
-  return 0.9;
+  if (title.includes('polo') && !title.includes('sweater')) {
+    return 0.86;
+  }
+  return 0.92;
+}
+
+function getFallbackCutout(product: Product): string {
+  if (product.railCutout) return product.railCutout;
+  return product.images[0] || '/images/menswear/cutouts/shirt-white.png';
 }
 
 function formatINR(price: number): string {
   return `₹${price.toLocaleString('en-IN')}`;
 }
+
+// Curated visual rhythm alternating Shirts -> Pants -> Coats -> Knitwear
+const PRIORITY_ORDER = [
+  'prod-5',  // Crisp White Western Dress Shirt
+  'prod-4',  // Ivory Pleated Gurkha Pants
+  'prod-12', // Classic Western Indigo Overshirt
+  'prod-9',  // Charcoal Wool Flannel Pants
+  'prod-7',  // Camel Cashmere Overcoat
+  'prod-13', // Tailored Taupe Pleated Chinos
+  'prod-2',  // Midnight Navy Blazer/Dinner Jacket
+  'prod-3',  // Oatmeal Cashmere Sweater
+  'prod-8',  // Navy Silk-Cotton Knit Polo
+  'prod-1',  // Black-Tie Double-Breasted Tuxedo
+  'prod-10', // Unlined Navy Linen-Wool Blazer
+  'prod-11', // Windowpane Bespoke Wool Coat
+];
 
 export const MenswearRailHero: React.FC = () => {
   const {
@@ -43,30 +68,43 @@ export const MenswearRailHero: React.FC = () => {
     isSearchOpen,
   } = useECommerce();
 
-  // Strictly menswear-only showcase (no women's garments ever appear on the rail)
-  const mensProducts = useMemo(() => {
-    const filtered = products.filter((p) => p.gender === 'men' || p.gender === 'unisex');
-    return filtered.length > 0 ? filtered : products;
+  // Strictly menswear hanging garments on the rail (no women's clothing, no boxed shoes on clothes hangers)
+  const mensRailProducts = useMemo(() => {
+    const hanging = products.filter(
+      (p) =>
+        (p.gender === 'men' || p.gender === 'unisex') &&
+        !p.category.toLowerCase().includes('shoe') &&
+        !p.category.toLowerCase().includes('footwear')
+    );
+    const ordered: Product[] = [];
+    PRIORITY_ORDER.forEach((id) => {
+      const found = hanging.find((p) => p.id === id);
+      if (found) ordered.push(found);
+    });
+    hanging.forEach((p) => {
+      if (!ordered.some((o) => o.id === p.id)) ordered.push(p);
+    });
+    return ordered.length > 0 ? ordered : products;
   }, [products]);
 
-  // Build an unbroken atelier rail sequence (at least 16 hanging garments so dragging & scrolling feel full)
+  // Populate a continuous boutique rack (~16 hangers across horizontal drag/wheel sweep)
   const railSlots = useMemo<RailSlot[]>(() => {
-    if (mensProducts.length === 0) return [];
-    const targetCount = Math.max(mensProducts.length, 16);
+    if (mensRailProducts.length === 0) return [];
+    const targetCount = Math.max(mensRailProducts.length, 16);
     const slots: RailSlot[] = [];
     for (let i = 0; i < targetCount; i++) {
-      const product = mensProducts[i % mensProducts.length];
+      const product = mensRailProducts[i % mensRailProducts.length];
       slots.push({
         slotIndex: i,
         product,
         tiltDeg: TILT_PATTERN[i % TILT_PATTERN.length],
         heightFactor: getGarmentHeightFactor(product),
+        cutoutSrc: getFallbackCutout(product),
       });
     }
     return slots;
-  }, [mensProducts]);
+  }, [mensRailProducts]);
 
-  // Refs for 60fps imperative DOM kinematics (mirrors boutique-rail.html zero-React-jitter loop)
   const pageRef = useRef<HTMLDivElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
   const zoneRef = useRef<HTMLDivElement | null>(null);
@@ -86,14 +124,12 @@ export const MenswearRailHero: React.FC = () => {
     el: HTMLDivElement | null;
     drop: HTMLDivElement | null;
     sway: HTMLDivElement | null;
-    side: HTMLDivElement | null;
-    front: HTMLDivElement | null;
+    garmentBody: HTMLDivElement | null;
   }>>([]);
 
-  // Mutable animation & physics state inside ref so rAF never restarts on React state updates
   const physRef = useRef({
     U: 1,
-    cfg: { top: 270, sag: 74, gap: 124, gs: 1, start: 113 },
+    cfg: { top: 248, sag: 70, gap: 124, gs: 1, start: 113 },
     cur: 0,
     target: 0,
     vel: 0,
@@ -109,7 +145,6 @@ export const MenswearRailHero: React.FC = () => {
     introPlayed: false,
   });
 
-  // React UI states (discrete interactions only)
   const [hoveredSlot, setHoveredSlot] = useState<RailSlot | null>(null);
   const [qvSlot, setQvSlot] = useState<RailSlot | null>(null);
   const [qvView, setQvView] = useState<'front' | 'back'>('front');
@@ -135,11 +170,9 @@ export const MenswearRailHero: React.FC = () => {
   }, [isCartOpen, isWishlistOpen, isSearchOpen]);
 
   useEffect(() => {
-    const touchMatch = window.matchMedia('(hover: none)').matches;
-    setIsTouchDevice(touchMatch);
+    setIsTouchDevice(window.matchMedia('(hover: none)').matches);
   }, []);
 
-  // Initialize array buffers when slot count changes
   useEffect(() => {
     const n = railSlots.length;
     physRef.current.off = new Array(n).fill(0);
@@ -149,8 +182,7 @@ export const MenswearRailHero: React.FC = () => {
       el: null,
       drop: null,
       sway: null,
-      side: null,
-      front: null,
+      garmentBody: null,
     });
   }, [railSlots]);
 
@@ -208,12 +240,10 @@ export const MenswearRailHero: React.FC = () => {
     drawRail();
   };
 
-  // Layout, Intro Drop Reveal & 60fps Pendulum/Scroll Frame Loop
   useEffect(() => {
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     updateBoundsAndScale();
 
-    // Play bespoke intro reveal once per mount
     if (!physRef.current.introPlayed) {
       physRef.current.introPlayed = true;
       if (!reduce) {
@@ -332,7 +362,6 @@ export const MenswearRailHero: React.FC = () => {
     };
   }, [railSlots]);
 
-  // Drag, Wheel & Keyboard Navigation on the Rail
   useEffect(() => {
     const page = pageRef.current;
     const zone = zoneRef.current;
@@ -382,7 +411,6 @@ export const MenswearRailHero: React.FC = () => {
       }
       physRef.current.drag = null;
       zone.classList.remove('dragging');
-      // Clear moved flag right after click phase completes
       window.setTimeout(() => {
         physRef.current.moved = false;
       }, 40);
@@ -440,14 +468,13 @@ export const MenswearRailHero: React.FC = () => {
     const U = physRef.current.U;
     const mob = W <= 820;
     if (!mob) {
-      return { cardW: 255 * U, cardH: 350 * U, hx: 440 * U, top: 46 * U };
+      return { cardH: 450 * U, hx: 420 * U, top: 38 * U };
     }
-    const top = 46 * U;
+    const top = 36 * U;
     const infoH = qvInfoRef.current?.offsetHeight || 280 * U;
-    const availH = Math.max(180 * U, H - infoH - top - 32 * U);
-    const cardH = Math.min(270 * U, availH);
-    const cardW = cardH * 0.72;
-    return { cardW, cardH, hx: W / 2, top };
+    const availH = Math.max(180 * U, H - infoH - top - 28 * U);
+    const cardH = Math.min(310 * U, availH);
+    return { cardH, hx: W / 2, top };
   };
 
   const openQV = (slot: RailSlot) => {
@@ -460,14 +487,10 @@ export const MenswearRailHero: React.FC = () => {
 
     const token = ++qvTokenRef.current;
     const srcRefs = slotRefs.current[idx];
-    const srcFace =
-      srcRefs?.el?.classList.contains('hov') && srcRefs.front
-        ? srcRefs.front
-        : srcRefs?.side || srcRefs?.el;
-    const srcRect = srcFace?.getBoundingClientRect();
+    const srcRect = srcRefs?.garmentBody?.getBoundingClientRect() || srcRefs?.el?.getBoundingClientRect();
     const hookFromX = srcRefs?.el?.getBoundingClientRect().left ?? srcRect?.left ?? 0;
     const hookFromY = srcRect?.top ?? 0;
-    const srcHeight = srcRect?.height ?? 200;
+    const srcHeight = srcRect?.height ?? 260;
 
     setQvView('front');
     setSelectedSize(slot.product.sizes[0] || 'Classic');
@@ -488,9 +511,7 @@ export const MenswearRailHero: React.FC = () => {
       const geom = getQuickViewGeometry();
       qvImg.style.left = `${geom.hx}px`;
       qvImg.style.top = `${geom.top}px`;
-      qvImg.style.width = `${geom.cardW}px`;
       qvImg.style.height = `${geom.cardH}px`;
-      qvImg.style.marginLeft = `${-geom.cardW / 2}px`;
       qvImg.style.transformOrigin = '50% 0';
 
       qvRod.style.left = `${geom.hx - 0.75}px`;
@@ -545,12 +566,11 @@ export const MenswearRailHero: React.FC = () => {
       return;
     }
 
-    if (qvImg && refs?.el && refs.side && !reduce) {
+    if (qvImg && refs?.el && refs.garmentBody && !reduce) {
       qvImg.getAnimations().forEach((a) => a.cancel());
       refs.el.style.visibility = '';
-      if (refs.front) refs.front.style.opacity = '0';
 
-      const r = refs.side.getBoundingClientRect();
+      const r = refs.garmentBody.getBoundingClientRect();
       const box = qvImg.getBoundingClientRect();
       const hk = parseFloat(qvImg.style.left || '0');
       const tp = parseFloat(qvImg.style.top || '0');
@@ -572,18 +592,13 @@ export const MenswearRailHero: React.FC = () => {
       );
 
       const finish = () => {
-        if (refs.front) refs.front.style.opacity = '';
         if (token !== qvTokenRef.current) return;
         an.cancel();
         after?.();
       };
       an.onfinish = finish;
-      an.oncancel = () => {
-        if (refs.front) refs.front.style.opacity = '';
-      };
     } else {
       if (refs?.el) refs.el.style.visibility = '';
-      if (refs?.front) refs.front.style.opacity = '';
       setQvSlot(null);
       after?.();
     }
@@ -596,33 +611,30 @@ export const MenswearRailHero: React.FC = () => {
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const sizeToAdd = selectedSize || slot.product.sizes[0] || 'Classic';
     const colorToAdd = slot.product.colors[0]?.name || 'Classic';
-    const imgUrl =
-      qvView === 'back' && slot.product.images[1]
-        ? slot.product.images[1]
-        : slot.product.images[0];
+    const imgUrl = slot.cutoutSrc;
 
     setIsAdding(true);
 
     window.setTimeout(() => {
       const qvImg = qvImgRef.current;
-      const fr = qvImg?.getBoundingClientRect();
+      const imgEl = qvImg?.querySelector('img');
+      const fr = imgEl?.getBoundingClientRect() || qvImg?.getBoundingClientRect();
       const bagBtn = document.getElementById('header-bag-btn');
       const br = bagBtn?.getBoundingClientRect();
 
-      let flyEl: HTMLDivElement | null = null;
+      let flyEl: HTMLImageElement | null = null;
       if (fr && br && !reduce) {
-        flyEl = document.createElement('div');
+        flyEl = document.createElement('img');
+        flyEl.src = imgUrl;
+        flyEl.alt = '';
         flyEl.className = 'rail-fly';
         Object.assign(flyEl.style, {
           left: `${fr.left}px`,
           top: `${fr.top}px`,
           width: `${fr.width}px`,
           height: `${fr.height}px`,
-          backgroundImage: `url("${imgUrl}")`,
-          backgroundSize: 'cover',
-          backgroundPosition: 'center top',
-          borderRadius: '4px',
-          boxShadow: '0 18px 36px rgba(26,23,22,0.22)',
+          objectFit: 'contain',
+          filter: 'drop-shadow(0 18px 32px rgba(26,23,22,0.22))',
         });
         document.body.appendChild(flyEl);
       }
@@ -673,28 +685,19 @@ export const MenswearRailHero: React.FC = () => {
     }, reduce ? 0 : 620);
   };
 
-  const activeImageSrc = qvSlot
-    ? qvView === 'back' && qvSlot.product.images[1]
-      ? qvSlot.product.images[1]
-      : qvSlot.product.images[0]
-    : '';
-
   return (
     <section
       ref={pageRef}
       className={`rail-page ${qvSlot ? 'qv-open' : ''}`}
       aria-label="Curated Menswear Rail"
     >
-      {/* Main Interactive Stage */}
       <div ref={stageRef} className="rail-stage">
-        {/* Eyebrow */}
         <div className="rail-eyebrow">
           <span>NEW COLLECTION</span>
           <i aria-hidden="true" />
           <span>{storeContent.heroTag ? `${storeContent.heroTag} · ` : ''}MENSWEAR ONLY</span>
         </div>
 
-        {/* Editorial Headline */}
         <h1 ref={headlineRef} className="rail-headline">
           <span className="rail-word w1">Silhouettes</span>
           <span className="rail-word w2">that</span>
@@ -702,7 +705,6 @@ export const MenswearRailHero: React.FC = () => {
           <span className="rail-word w4">right.</span>
         </h1>
 
-        {/* Curved Gold Rail & Hanging Garments */}
         <div ref={zoneRef} className="rail-zone">
           <svg ref={railSvgRef} className="rail-svg" aria-hidden="true">
             <defs>
@@ -720,19 +722,17 @@ export const MenswearRailHero: React.FC = () => {
           <div className="rail-items">
             {railSlots.map((slot, idx) => {
               const p = slot.product;
-              const imgUrl = p.images[0];
 
               return (
                 <div
                   key={`${p.id}-${idx}`}
                   ref={(el) => {
                     if (!slotRefs.current[idx]) {
-                      slotRefs.current[idx] = { el: null, drop: null, sway: null, side: null, front: null };
+                      slotRefs.current[idx] = { el: null, drop: null, sway: null, garmentBody: null };
                     }
                     slotRefs.current[idx].el = el;
                   }}
                   className="rail-garment"
-                  data-height-factor={slot.heightFactor}
                   style={{ '--hf': slot.heightFactor } as React.CSSProperties}
                 >
                   <div
@@ -748,60 +748,28 @@ export const MenswearRailHero: React.FC = () => {
                       className="rail-sway"
                     >
                       <div className="rail-lift">
-                        {/* Polished Brass Hook Gripping the Rail */}
-                        <svg className="rail-hook" viewBox="-12 -14 24 28" aria-hidden="true">
-                          <path
-                            d="M0,12 L0,2 C0,-5 -8,-8 -7,-2 C-6.5,2 0,3 0,3"
-                            fill="none"
-                            stroke="#8B6F47"
-                            strokeWidth="2.4"
-                            strokeLinecap="round"
-                          />
-                          <path
-                            d="M0,12 L0,2 C0,-5 -8,-8 -7,-2"
-                            fill="none"
-                            stroke="#F2E4C2"
-                            strokeWidth="0.9"
-                            strokeLinecap="round"
-                          />
-                        </svg>
-
-                        {/* Resting Narrow Profile on Rail (Side Silhouette) */}
+                        {/* Transparent Garment Cutout Directly Hanging via Its Brass Hook */}
                         <div
                           ref={(el) => {
-                            if (slotRefs.current[idx]) slotRefs.current[idx].side = el;
+                            if (slotRefs.current[idx]) slotRefs.current[idx].garmentBody = el;
                           }}
-                          className="rail-face rail-side"
+                          className="rail-cutout-wrap"
                         >
-                          <div className="hanger-bar-slim" aria-hidden="true" />
-                          <div className="garment-plate-slim">
-                            <img src={imgUrl} alt="" loading="eager" draggable={false} />
-                            <div className="garment-pleat-shade" />
-                          </div>
-                        </div>
+                          <img
+                            src={slot.cutoutSrc}
+                            alt={p.title}
+                            className="rail-cutout-img"
+                            loading="eager"
+                            draggable={false}
+                          />
 
-                        {/* Hover Full Front View (3D RotateY Flip) */}
-                        <div
-                          ref={(el) => {
-                            if (slotRefs.current[idx]) slotRefs.current[idx].front = el;
-                          }}
-                          className="rail-face rail-front"
-                        >
-                          <div className="hanger-bar-wide" aria-hidden="true">
-                            <span className="hanger-collar-dot" />
+                          {/* Pinned Tilted Parchment Hang-Tag */}
+                          <div
+                            className="rail-tag"
+                            style={{ transform: `rotate(${slot.tiltDeg}deg)` }}
+                          >
+                            {formatINR(p.price)}
                           </div>
-                          <div className="garment-plate-wide">
-                            <img src={imgUrl} alt={p.title} loading="eager" draggable={false} />
-                            <div className="garment-brand-ribbon">{p.brand}</div>
-                          </div>
-                        </div>
-
-                        {/* Pinned Tilted Parchment Price Tag */}
-                        <div
-                          className="rail-tag"
-                          style={{ transform: `rotate(${slot.tiltDeg}deg)` }}
-                        >
-                          {formatINR(p.price)}
                         </div>
                       </div>
                     </div>
@@ -854,7 +822,7 @@ export const MenswearRailHero: React.FC = () => {
           </div>
         </div>
 
-        {/* Bottom Center: Scroll Progress Bar (clickable scrub track) */}
+        {/* Bottom Center: Clickable Scroll Progress Bar */}
         <div
           ref={progressRef}
           className="rail-progress"
@@ -875,7 +843,7 @@ export const MenswearRailHero: React.FC = () => {
         {/* Bottom Right: Atelier Copy & Catalog CTA */}
         <div ref={footRightRef} className="rail-foot-right">
           <p>
-            Cut from Italian wool and cashmere.
+            Cut from Italian wool and cotton.
             <br />
             Tailored for men. Made to last.
           </p>
@@ -892,7 +860,7 @@ export const MenswearRailHero: React.FC = () => {
         </div>
       </div>
 
-      {/* Full-Screen Blurred Quick View Stage */}
+      {/* Full-Screen Blurred Quick View */}
       <div
         className="rail-qv"
         role="dialog"
@@ -908,30 +876,11 @@ export const MenswearRailHero: React.FC = () => {
         <div ref={qvImgRef} className="qv-img">
           {qvSlot && (
             <div className="qv-garment-stage">
-              <div className="qv-hanger-mount" aria-hidden="true">
-                <svg className="qv-hook-svg" viewBox="-12 -14 24 28">
-                  <path
-                    d="M0,12 L0,2 C0,-5 -8,-8 -7,-2 C-6.5,2 0,3 0,3"
-                    fill="none"
-                    stroke="#3B3631"
-                    strokeWidth="2.4"
-                    strokeLinecap="round"
-                  />
-                </svg>
-                <div className="hanger-bar-wide qv-hanger-bar" />
-              </div>
-              <div className="qv-photo-card">
-                <img
-                  src={activeImageSrc}
-                  alt={qvSlot.product.title}
-                  className={qvView === 'back' ? 'qv-img-detail' : ''}
-                />
-                {qvView === 'back' && (!qvSlot.product.images[1] || qvSlot.product.images[1] === qvSlot.product.images[0]) && (
-                  <div className="qv-tailor-badge">
-                    {qvSlot.product.specifications?.Fabric || 'Atelier Hand-Stitched Finish'}
-                  </div>
-                )}
-              </div>
+              <img
+                src={qvSlot.cutoutSrc}
+                alt={qvSlot.product.title}
+                className={`qv-cutout-img ${qvView === 'back' ? 'qv-img-detail' : ''}`}
+              />
             </div>
           )}
         </div>
@@ -974,7 +923,7 @@ export const MenswearRailHero: React.FC = () => {
               className={qvView === 'front' ? 'on' : ''}
               onClick={() => setQvView('front')}
             >
-              Front
+              Front View
             </button>
             <button
               type="button"
@@ -982,9 +931,7 @@ export const MenswearRailHero: React.FC = () => {
               className={qvView === 'back' ? 'on' : ''}
               onClick={() => setQvView('back')}
             >
-              {qvSlot?.product.images[1] && qvSlot.product.images[1] !== qvSlot.product.images[0]
-                ? 'Alternate View'
-                : 'Craft Detail'}
+              Fabric &amp; Weave Zoom
             </button>
           </div>
 

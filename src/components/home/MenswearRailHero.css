@@ -126,7 +126,7 @@
   height: 100%;
 }
 
-/* Hanging Garment Unit */
+/* Hanging Garment Unit — Transparent Cutouts with Natural Hanger Hook Alignment */
 .rail-garment {
   position: absolute;
   left: 0;
@@ -135,7 +135,7 @@
 }
 
 .rail-garment.hov {
-  z-index: 12;
+  z-index: 15;
 }
 
 .rail-drop,
@@ -148,171 +148,48 @@
   position: relative;
   transform-origin: 0 0;
   transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
-  perspective: calc(700 * var(--u));
+  perspective: calc(900 * var(--u));
 }
 
 .rail-garment.hov .rail-lift {
-  transform: translateY(calc(12 * var(--u))) scale(1.18);
+  transform: translateY(calc(10 * var(--u))) scale(1.22);
 }
 
-.rail-hook {
-  position: absolute;
-  left: calc(-10 * var(--u));
-  top: calc(-11 * var(--u));
-  width: calc(20 * var(--u));
-  height: calc(24 * var(--u));
-  z-index: 4;
-  pointer-events: none;
-}
-
-/* 3D Garment Faces */
-.rail-face {
-  position: absolute;
-  top: calc(11 * var(--u));
-  backface-visibility: hidden;
-  transform-origin: 50% 0;
-  pointer-events: none;
-}
-
-.rail-side {
-  left: calc(-34 * var(--u));
-  width: calc(68 * var(--u));
-  height: calc(258 * var(--u) * var(--hf, 1));
-  transform: rotateY(0deg);
-  transition: transform 0.16s cubic-bezier(0, 0, 0.3, 1) 0.15s;
-}
-
-.rail-front {
-  left: calc(-74 * var(--u));
-  width: calc(148 * var(--u));
-  height: calc(258 * var(--u) * var(--hf, 1));
-  transform: rotateY(90deg);
-  transition: transform 0.16s cubic-bezier(0.5, 0, 1, 1);
-}
-
-.rail-garment.hov .rail-side {
-  transform: rotateY(-90deg);
-  transition: transform 0.16s cubic-bezier(0.5, 0, 1, 1);
-}
-
-.rail-garment.hov .rail-front {
-  transform: rotateY(0deg);
-  transition: transform 0.16s cubic-bezier(0, 0, 0.3, 1) 0.15s;
-}
-
-/* Sculpted Walnut Wood & Brass Yoke Hanger */
-.hanger-bar-slim {
-  height: calc(12 * var(--u));
-  width: calc(54 * var(--u));
-  margin: 0 auto;
-  background: linear-gradient(180deg, #523E2F 0%, #312319 100%);
-  clip-path: polygon(50% 0%, 100% 72%, 94% 100%, 50% 60%, 6% 100%, 0% 72%);
-  border-radius: calc(2 * var(--u));
-}
-
-.garment-plate-slim {
+.rail-cutout-wrap {
   position: relative;
-  width: 100%;
-  height: calc(100% - 10 * var(--u));
-  margin-top: calc(-2 * var(--u));
-  border-radius: calc(4 * var(--u));
-  overflow: hidden;
-  border: 1px solid rgba(194, 168, 119, 0.35);
-  background: #EAE3D5;
-  box-shadow:
-    inset -8px 0 14px rgba(26, 23, 22, 0.2),
-    4px 10px 18px rgba(42, 32, 20, 0.14);
+  top: calc(-4 * var(--u));
+  height: calc(300 * var(--u) * var(--hf, 1));
+  width: max-content;
+  transform: translateX(-50%) perspective(calc(900 * var(--u))) rotateY(42deg) scaleX(0.84);
+  transform-origin: 50% calc(6 * var(--u));
+  transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), filter 0.34s ease;
+  filter: drop-shadow(3px 8px 12px rgba(42, 30, 18, 0.14));
+  pointer-events: none;
 }
 
-.garment-plate-slim img {
-  width: 100%;
+.rail-garment.hov .rail-cutout-wrap {
+  transform: translateX(-50%) perspective(calc(900 * var(--u))) rotateY(0deg) scaleX(1);
+  filter: drop-shadow(0 18px 28px rgba(32, 22, 12, 0.22));
+}
+
+.rail-cutout-img {
   height: 100%;
-  object-fit: cover;
-  object-position: center top;
+  width: auto;
+  max-width: none;
   display: block;
+  background: transparent;
 }
 
-.garment-pleat-shade {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(90deg, rgba(255, 255, 255, 0.12) 0%, transparent 28%, rgba(20, 16, 12, 0.18) 100%);
-  pointer-events: none;
-}
-
-.hanger-bar-wide {
-  position: relative;
-  height: calc(16 * var(--u));
-  width: calc(116 * var(--u));
-  margin: 0 auto;
-  background: linear-gradient(180deg, #5B4535 0%, #32241A 100%);
-  clip-path: polygon(50% 0%, 100% 74%, 95% 100%, 50% 62%, 5% 100%, 0% 74%);
-  box-shadow: 0 calc(2 * var(--u)) calc(6 * var(--u)) rgba(30, 20, 10, 0.25);
-}
-
-.hanger-collar-dot {
-  position: absolute;
-  left: 50%;
-  top: calc(4 * var(--u));
-  width: calc(4 * var(--u));
-  height: calc(4 * var(--u));
-  margin-left: calc(-2 * var(--u));
-  border-radius: 50%;
-  background: #E9DCBC;
-}
-
-.garment-plate-wide {
-  position: relative;
-  width: 100%;
-  height: calc(100% - 14 * var(--u));
-  margin-top: calc(-2 * var(--u));
-  border-radius: calc(5 * var(--u));
-  overflow: hidden;
-  border: 1px solid rgba(221, 213, 201, 0.9);
-  background: #F4EFE6;
-  box-shadow:
-    0 calc(16 * var(--u)) calc(32 * var(--u)) rgba(32, 24, 16, 0.18),
-    0 calc(2 * var(--u)) calc(6 * var(--u)) rgba(32, 24, 16, 0.08);
-}
-
-.garment-plate-wide img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center top;
-  display: block;
-}
-
-.garment-brand-ribbon {
-  position: absolute;
-  left: calc(6 * var(--u));
-  right: calc(6 * var(--u));
-  bottom: calc(6 * var(--u));
-  padding: calc(3 * var(--u)) calc(6 * var(--u));
-  background: rgba(250, 247, 242, 0.92);
-  backdrop-filter: blur(4px);
-  border: 1px solid rgba(194, 168, 119, 0.45);
-  border-radius: calc(2 * var(--u));
-  font-size: calc(8.5 * var(--u));
-  font-weight: 600;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  text-align: center;
-  color: #1A1716;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-/* Tilted Stitched Paper Tag */
+/* Tilted Parchment Hang-Tag Pinned Near Shoulder/Waist */
 .rail-tag {
   position: absolute;
-  left: calc(-22 * var(--u));
-  top: calc(46 * var(--u));
+  left: calc(50% - 40 * var(--u));
+  top: calc(74 * var(--u));
   min-width: calc(44 * var(--u));
   padding: 0 calc(6 * var(--u));
   height: calc(20 * var(--u));
   background: var(--rail-tag);
-  border: 0.5px solid rgba(185, 174, 156, 0.45);
+  border: 0.5px solid rgba(185, 174, 156, 0.55);
   border-radius: calc(2 * var(--u));
   box-shadow: 0 calc(1.5 * var(--u)) calc(4 * var(--u)) rgba(60, 45, 30, 0.18);
   font-size: calc(9.2 * var(--u));
@@ -340,7 +217,7 @@
 .rail-shadow {
   position: absolute;
   left: calc(-55 * var(--u));
-  top: calc(278 * var(--u) * var(--hf, 1));
+  top: calc(296 * var(--u) * var(--hf, 1));
   width: calc(110 * var(--u));
   height: calc(16 * var(--u));
   border-radius: 50%;
@@ -352,7 +229,7 @@
   position: absolute;
   left: calc(-56 * var(--u));
   width: calc(112 * var(--u));
-  height: calc(276 * var(--u) * var(--hf, 1));
+  height: calc(294 * var(--u) * var(--hf, 1));
   top: 0;
   cursor: pointer;
   background: transparent;
@@ -484,7 +361,7 @@
   height: calc(10 * var(--u));
 }
 
-/* Quick View Full-Stage Overlay */
+/* Quick View Full-Stage Overlay — Borderless Transparent Garment Cutout Suspended on Rod */
 .rail-qv {
   position: absolute;
   inset: 0;
@@ -515,69 +392,26 @@
 }
 
 .qv-garment-stage {
-  width: 100%;
   height: 100%;
+  width: max-content;
+  transform: translateX(-50%);
   display: flex;
-  flex-direction: column;
-  align-items: center;
+  align-items: flex-start;
+  justify-content: center;
 }
 
-.qv-hanger-mount {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  z-index: 2;
-}
-
-.qv-hook-svg {
-  width: calc(20 * var(--u));
-  height: calc(20 * var(--u));
-  margin-bottom: calc(-4 * var(--u));
-}
-
-.qv-hanger-bar {
-  width: calc(148 * var(--u));
-  height: calc(18 * var(--u));
-}
-
-.qv-photo-card {
-  position: relative;
-  flex: 1;
-  width: 100%;
-  margin-top: calc(-2 * var(--u));
-  border-radius: calc(6 * var(--u));
-  overflow: hidden;
-  border: 1px solid #DDD5C9;
-  background: #F4EFE6;
-  box-shadow: 0 calc(24 * var(--u)) calc(48 * var(--u)) rgba(26, 23, 22, 0.16);
-}
-
-.qv-photo-card img {
-  width: 100%;
+.qv-cutout-img {
   height: 100%;
-  object-fit: cover;
-  object-position: center top;
+  width: auto;
+  max-width: calc(420 * var(--u));
   display: block;
+  background: transparent;
+  filter: drop-shadow(0 calc(22 * var(--u)) calc(38 * var(--u)) rgba(30, 22, 14, 0.2));
   transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.qv-photo-card img.qv-img-detail {
-  transform: scale(1.18);
-}
-
-.qv-tailor-badge {
-  position: absolute;
-  left: calc(12 * var(--u));
-  right: calc(12 * var(--u));
-  bottom: calc(12 * var(--u));
-  padding: calc(8 * var(--u)) calc(12 * var(--u));
-  background: rgba(250, 247, 242, 0.94);
-  border: 1px solid #DDD5C9;
-  border-radius: calc(3 * var(--u));
-  font-size: calc(11.5 * var(--u));
-  font-weight: 500;
-  color: #1A1716;
-  text-align: center;
+.qv-cutout-img.qv-img-detail {
+  transform: scale(1.16);
 }
 
 .qv-close {
@@ -604,7 +438,7 @@
 
 .qv-info {
   position: absolute;
-  left: calc(760 * var(--u));
+  left: calc(740 * var(--u));
   width: calc(440 * var(--u));
   top: 50%;
   transform: translateY(-48%);
@@ -747,7 +581,6 @@
   pointer-events: none;
 }
 
-/* Native accessible indeterminate progress spinner per modern-web-guidance */
 @property --arc-start {
   syntax: "<angle>";
   inherits: false;
@@ -855,36 +688,23 @@ progress.rail-loading-spinner:indeterminate {
     bottom: calc(132 * var(--u));
   }
 
-  .rail-side {
-    left: calc(-26 * var(--u));
-    width: calc(52 * var(--u));
-    height: calc(185 * var(--u) * var(--hf, 1));
+  .rail-cutout-wrap {
+    height: calc(210 * var(--u) * var(--hf, 1));
   }
 
-  .rail-front {
-    left: calc(-56 * var(--u));
-    width: calc(112 * var(--u));
-    height: calc(185 * var(--u) * var(--hf, 1));
-  }
-
-  .hanger-bar-slim {
-    width: calc(40 * var(--u));
-    height: calc(9 * var(--u));
-  }
-
-  .hanger-bar-wide {
-    width: calc(86 * var(--u));
-    height: calc(12 * var(--u));
+  .rail-tag {
+    left: calc(50% - 28 * var(--u));
+    top: calc(52 * var(--u));
   }
 
   .rail-hit {
     left: calc(-38 * var(--u));
     width: calc(76 * var(--u));
-    height: calc(200 * var(--u) * var(--hf, 1));
+    height: calc(210 * var(--u) * var(--hf, 1));
   }
 
   .rail-shadow {
-    top: calc(202 * var(--u) * var(--hf, 1));
+    top: calc(212 * var(--u) * var(--hf, 1));
   }
 
   .rail-foot-left {

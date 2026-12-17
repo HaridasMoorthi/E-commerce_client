@@ -527,11 +527,22 @@ export const ECommerceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const [currentUser, setCurrentUser] = useState<AdminUser | null>(null);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
 
-  // Dynamic Products, Brands, Categories State
+  // Dynamic Products, Brands, Categories State (v3 loads fresh classic-western menswear photography & rail cutouts)
   const [products, setProducts] = useState<Product[]>(() => {
     try {
-      const saved = localStorage.getItem('om_products_v2');
-      if (saved) return JSON.parse(saved);
+      const savedV3 = localStorage.getItem('om_products_v3');
+      if (savedV3) {
+        const parsed: Product[] = JSON.parse(savedV3);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+      const savedV2 = localStorage.getItem('om_products_v2');
+      if (savedV2) {
+        const parsedV2: Product[] = JSON.parse(savedV2);
+        const customAdminAdded = Array.isArray(parsedV2)
+          ? parsedV2.filter((p) => !PRODUCTS.some((dp) => dp.id === p.id))
+          : [];
+        return [...customAdminAdded, ...PRODUCTS];
+      }
     } catch {}
     return PRODUCTS;
   });
@@ -541,7 +552,7 @@ export const ECommerceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   // Dynamic Banners & Ticker State
   const [banners, setBanners] = useState<HeroBanner[]>(() => {
     try {
-      const saved = localStorage.getItem('om_banners_v2');
+      const saved = localStorage.getItem('om_banners_v3');
       if (saved) return JSON.parse(saved);
     } catch {}
     return HERO_BANNERS;
@@ -563,13 +574,13 @@ export const ECommerceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   useEffect(() => {
     try {
-      localStorage.setItem('om_products_v2', JSON.stringify(products));
+      localStorage.setItem('om_products_v3', JSON.stringify(products));
     } catch {}
   }, [products]);
 
   useEffect(() => {
     try {
-      localStorage.setItem('om_banners_v2', JSON.stringify(banners));
+      localStorage.setItem('om_banners_v3', JSON.stringify(banners));
     } catch {}
   }, [banners]);
 
