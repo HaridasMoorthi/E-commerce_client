@@ -1,6 +1,8 @@
 import os
+import sys
 from pathlib import Path
 from datetime import timedelta
+from django.core.exceptions import ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -10,12 +12,13 @@ try:
 except ImportError:
     pass
 
-SECRET_KEY = os.environ.get(
-    'DJANGO_SECRET_KEY',
-    'django-insecure-old-money-luxury-jwt-secret-key-production-grade-2026'
-)
-
 DEBUG = os.environ.get('DJANGO_DEBUG', 'True').lower() in ('1', 'true', 'yes')
+IS_TESTING = 'test' in sys.argv
+_DEV_FALLBACK_KEY = 'django-insecure-old-money-luxury-jwt-secret-key-production-grade-2026'
+
+SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', _DEV_FALLBACK_KEY)
+if not DEBUG and not IS_TESTING and (SECRET_KEY == _DEV_FALLBACK_KEY or len(SECRET_KEY) < 32):
+    raise ImproperlyConfigured('DJANGO_SECRET_KEY must be set to a strong 32+ char secret in production.')
 
 ALLOWED_HOSTS = [
     h.strip() for h in os.environ.get('DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1').split(',') if h.strip()
@@ -70,7 +73,7 @@ TEMPLATES = [
 
 WSGI_APPLICATION = 'core.wsgi.application'
 
-# PostgreSQL Database Configuration
+# PostgreSQL Database Configuration with Persistent Connection Pooling (10K+ scale)
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.postgresql',
@@ -79,19 +82,43 @@ DATABASES = {
         'PASSWORD': os.environ.get('DB_PASSWORD', ''),
         'HOST': os.environ.get('DB_HOST', 'localhost'),
         'PORT': os.environ.get('DB_PORT', '5432'),
+        'CONN_MAX_AGE': int(os.environ.get('DB_CONN_MAX_AGE', '60')),
+        'CONN_HEALTH_CHECKS': True,
     }
 }
+
+# Caching Backend (Redis when REDIS_URL is set, otherwise fast in-memory LRU cache)
+_REDIS_URL = (os.environ.get('REDIS_URL') or '').strip()
+if _REDIS_URL:
+    CACHES = {
+        'default': {
+            'BACKEND': 'django.core.cache.backends.redis.RedisCache',
+            'LOCATION': _REDIS_URL,
+            'TIMEOUT': 120,
+        }
+    }
+else:
+    CACHES = {
+        'default': {
+            'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
+            'LOCATION': 'oldmoney-atelier-cache',
+            'TIMEOUT': 120,
+            'OPTIONS': {'MAX_ENTRIES': 5000},
+        }
+    }
 
 AUTH_USER_MODEL = 'accounts.User'
 
 AUTH_PASSWORD_VALIDATORS = [
+    {'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator'},
     {
         'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator',
         'OPTIONS': {'min_length': 6}
     },
+    {'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator'},
 ]
 
-# REST Framework Configuration with JWT
+# REST Framework Configuration with JWT + Global & Scoped Rate Limiting
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': (
         'rest_framework_simplejwt.authentication.JWTAuthentication',
@@ -99,9 +126,17 @@ REST_FRAMEWORK = {
     'DEFAULT_PERMISSION_CLASSES': (
         'rest_framework.permissions.AllowAny',
     ),
+    'DEFAULT_THROTTLE_CLASSES': (
+        'rest_framework.throttling.AnonRateThrottle',
+        'rest_framework.throttling.UserRateThrottle',
+    ),
     'DEFAULT_THROTTLE_RATES': {
-        'auth': '30/minute',
-        'payments': '40/minute',
+        'anon': '120/minute',
+        'user': '300/minute',
+        'auth': '20/minute',
+        'payments': '25/minute',
+        'orders': '30/minute',
+        'tracking': '60/minute',
     },
 }
 
@@ -150,6 +185,24 @@ CSRF_TRUSTED_ORIGINS = [
     if o.strip()
 ]
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+
+# Enterprise Security Headers & Cookie / CSRF Hardening
+X_FRAME_OPTIONS = 'DENY'
+SECURE_CONTENT_TYPE_NOSNIFF = True
+SECURE_REFERRER_POLICY = 'same-origin'
+CROSS_ORIGIN_OPENER_POLICY = 'same-origin-allow-popups'
+CSRF_COOKIE_SAMESITE = 'Lax'
+SESSION_COOKIE_SAMESITE = 'Lax'
+SESSION_COOKIE_HTTPONLY = True
+DATA_UPLOAD_MAX_MEMORY_SIZE = 5242880  # 5 MB request payload DoS guard
+
+if not DEBUG and not IS_TESTING:
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_HSTS_SECONDS = 31536000
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+    SECURE_HSTS_PRELOAD = True
+    SECURE_SSL_REDIRECT = os.environ.get('DJANGO_SECURE_SSL_REDIRECT', 'False').lower() in ('1', 'true', 'yes')
 
 LANGUAGE_CODE = 'en-us'
 TIME_ZONE = 'UTC'

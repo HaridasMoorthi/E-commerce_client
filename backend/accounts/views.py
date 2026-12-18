@@ -1,40 +1,50 @@
+import os
 import json
 import urllib.parse
 import urllib.request
 from django.conf import settings
+from django.core.cache import cache
 from rest_framework import status
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.permissions import AllowAny, IsAuthenticated
-from rest_framework.throttling import ScopedRateThrottle
+from rest_framework.throttling import AnonRateThrottle, ScopedRateThrottle, UserRateThrottle
 from django.contrib.auth import authenticate
-from django.db.models import Q, Sum
+from django.db.models import Q
+from django.db.models.functions import Lower
 from .models import User
 from .serializers import UserSerializer, RegisterSerializer, get_tokens_for_user
 from orders.models import Order
 
+
+def _no_store(response: Response) -> Response:
+    response['Cache-Control'] = 'no-store, no-cache, must-revalidate, private'
+    return response
+
+
 class RegisterView(APIView):
     permission_classes = [AllowAny]
-    throttle_classes = [ScopedRateThrottle]
+    throttle_classes = [AnonRateThrottle, UserRateThrottle, ScopedRateThrottle]
     throttle_scope = 'auth'
 
     def post(self, request):
         serializer = RegisterSerializer(data=request.data)
         if serializer.is_valid():
             user = serializer.save()
+            cache.delete('admin:users_list:default')
             tokens = get_tokens_for_user(user)
-            return Response({
+            return _no_store(Response({
                 'message': 'Account created successfully',
                 'user': UserSerializer(user).data,
                 'tokens': tokens
-            }, status=status.HTTP_201_CREATED)
-        return Response({
+            }, status=status.HTTP_201_CREATED))
+        return _no_store(Response({
             'error': list(serializer.errors.values())[0][0] if serializer.errors else 'Registration failed'
-        }, status=status.HTTP_400_BAD_REQUEST)
+        }, status=status.HTTP_400_BAD_REQUEST))
 
 class LoginView(APIView):
     permission_classes = [AllowAny]
-    throttle_classes = [ScopedRateThrottle]
+    throttle_classes = [AnonRateThrottle, UserRateThrottle, ScopedRateThrottle]
     throttle_scope = 'auth'
 
     def post(self, request):
@@ -69,14 +79,15 @@ class ProfileView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        return Response({
+        return _no_store(Response({
             'user': UserSerializer(request.user).data
-        }, status=status.HTTP_200_OK)
+        }, status=status.HTTP_200_OK))
 
 def _verify_google_id_token(id_token: str) -> dict | None:
-    """Verify Google/Firebase OAuth ID token against Google's tokeninfo endpoint."""
+    """Verify Google OAuth ID token against Google's tokeninfo endpoint with optional aud check."""
     if not id_token or len(id_token) < 20:
         return None
+    expected_aud = (os.environ.get('GOOGLE_OAUTH_CLIENT_ID') or '').strip()
     try:
         req = urllib.request.Request(
             f"https://oauth2.googleapis.com/tokeninfo?id_token={urllib.parse.quote(id_token)}"
@@ -84,6 +95,8 @@ def _verify_google_id_token(id_token: str) -> dict | None:
         with urllib.request.urlopen(req, timeout=4) as resp:
             if resp.status == 200:
                 payload = json.loads(resp.read().decode('utf-8'))
+                if expected_aud and payload.get('aud') != expected_aud:
+                    return None
                 if payload.get('email_verified') in (True, 'true', 'True') and payload.get('email'):
                     return payload
     except Exception:
@@ -93,11 +106,10 @@ def _verify_google_id_token(id_token: str) -> dict | None:
 
 class GoogleAuthView(APIView):
     permission_classes = [AllowAny]
-    throttle_classes = [ScopedRateThrottle]
+    throttle_classes = [AnonRateThrottle, UserRateThrottle, ScopedRateThrottle]
     throttle_scope = 'auth'
 
     def post(self, request):
-        import urllib.parse
         email = request.data.get('email', '').strip().lower()
         name = request.data.get('name', 'Valued Client').strip()
         phone = request.data.get('phone', '').strip()
@@ -162,23 +174,60 @@ class GoogleAuthView(APIView):
 
 
 class UsersListView(APIView):
-    """Strictly Admin-Only endpoint returning all registered accounts & order stats."""
+    """Strictly Admin-Only endpoint returning bounded accounts & order stats in O(1) SQL queries."""
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
         if not (request.user.is_staff or getattr(request.user, 'role', '') == 'admin'):
-            return Response(
+            return _no_store(Response(
                 {'error': 'Admin authorization required to view client directory.'},
                 status=status.HTTP_403_FORBIDDEN
-            )
+            ))
 
-        users = User.objects.all().order_by('-created_at')
+        search_q = (request.query_params.get('q') or '').strip()
+        try:
+            limit = max(1, min(500, int(request.query_params.get('limit', 200))))
+        except (TypeError, ValueError):
+            limit = 200
+
+        users_qs = User.objects.all().order_by('-created_at')
+        if search_q:
+            users_qs = users_qs.filter(
+                Q(email__icontains=search_q) | Q(name__icontains=search_q) | Q(phone__icontains=search_q)
+            )
+        users = list(users_qs[:limit])
+
+        user_ids = [u.id for u in users]
+        emails_lower = [u.email.lower() for u in users if u.email]
+
+        stats_by_user: dict = {u.id: {'count': 0, 'spend': 0.0, 'seen_orders': set()} for u in users}
+        email_to_uids: dict[str, list] = {}
+        for u in users:
+            if u.email:
+                email_to_uids.setdefault(u.email.lower(), []).append(u.id)
+
+        if user_ids or emails_lower:
+            matching_orders = (
+                Order.objects.annotate(email_norm=Lower('customer_email'))
+                .filter(Q(user_id__in=user_ids) | Q(email_norm__in=emails_lower))
+                .values('id', 'user_id', 'email_norm', 'total_amount')
+            )
+            for row in matching_orders:
+                target_uids = set()
+                if row['user_id'] in stats_by_user:
+                    target_uids.add(row['user_id'])
+                for uid in email_to_uids.get(row['email_norm'] or '', []):
+                    target_uids.add(uid)
+                for uid in target_uids:
+                    bucket = stats_by_user[uid]
+                    if row['id'] not in bucket['seen_orders']:
+                        bucket['seen_orders'].add(row['id'])
+                        bucket['count'] += 1
+                        bucket['spend'] += float(row['total_amount'] or 0)
+
         results = []
         for u in users:
-            user_orders = Order.objects.filter(
-                Q(user=u) | Q(customer_email__iexact=u.email)
-            ).distinct()
-            total_spend = user_orders.aggregate(total=Sum('total_amount'))['total'] or 0
+            bucket = stats_by_user[u.id]
             results.append({
                 'id': str(u.id),
                 'email': u.email,
@@ -187,8 +236,8 @@ class UsersListView(APIView):
                 'role': u.role,
                 'is_staff': u.is_staff,
                 'created_at': u.created_at.isoformat() if u.created_at else None,
-                'orders_count': user_orders.count(),
-                'total_spend': float(total_spend),
+                'orders_count': bucket['count'],
+                'total_spend': bucket['spend'],
             })
 
-        return Response({'users': results}, status=status.HTTP_200_OK)
+        return _no_store(Response({'users': results}, status=status.HTTP_200_OK))

@@ -66,19 +66,19 @@ class PaymentTransaction(models.Model):
     order = models.ForeignKey(Order, on_delete=models.SET_NULL, null=True, blank=True, related_name='payment_transactions')
     user = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='payment_transactions')
     customer_name = models.CharField(max_length=255, blank=True, default='')
-    customer_email = models.EmailField(blank=True, default='')
+    customer_email = models.EmailField(blank=True, default='', db_index=True)
     customer_phone = models.CharField(max_length=30, blank=True, default='')
 
     amount = models.DecimalField(max_digits=12, decimal_places=2)
     currency = models.CharField(max_length=10, default='INR')
-    gateway_mode = models.CharField(max_length=24, choices=GATEWAY_CHOICES, default='UPI_QR')
+    gateway_mode = models.CharField(max_length=24, choices=GATEWAY_CHOICES, default='UPI_QR', db_index=True)
     status = models.CharField(max_length=32, choices=STATUS_CHOICES, default='CREATED', db_index=True)
 
     # Anti-tamper cryptographic lock & anti-replay guards
     nonce = models.CharField(max_length=64, default=default_nonce)
     hmac_signature = models.CharField(max_length=128)
-    idempotency_key = models.CharField(max_length=100, unique=True, null=True, blank=True)
-    expires_at = models.DateTimeField(default=default_expiry)
+    idempotency_key = models.CharField(max_length=140, unique=True, null=True, blank=True)
+    expires_at = models.DateTimeField(default=default_expiry, db_index=True)
 
     # Settlement proofs (unique UTR prevents double-spending a single UPI transfer)
     upi_utr = models.CharField(max_length=40, unique=True, null=True, blank=True, db_index=True)
@@ -87,12 +87,18 @@ class PaymentTransaction(models.Model):
     verified_at = models.DateTimeField(null=True, blank=True)
     settled_by_admin = models.CharField(max_length=150, blank=True, default='')
     audit_note = models.TextField(blank=True, default='')
+    encrypted_audit_payload = models.TextField(blank=True, default='')
 
-    created_at = models.DateTimeField(auto_now_add=True)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
         ordering = ['-created_at']
+        indexes = [
+            models.Index(fields=['status', '-created_at'], name='pay_status_created_idx'),
+            models.Index(fields=['gateway_mode', 'status'], name='pay_gw_status_idx'),
+            models.Index(fields=['customer_email', '-created_at'], name='pay_email_created_idx'),
+        ]
 
     def __str__(self):
         return f"{self.intent_id} [{self.gateway_mode}] ₹{self.amount} - {self.status}"

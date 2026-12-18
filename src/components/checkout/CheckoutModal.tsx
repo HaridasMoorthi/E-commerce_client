@@ -51,6 +51,7 @@ export const CheckoutModal: React.FC = () => {
   const [copiedVpa, setCopiedVpa] = useState(false);
   const [publicConfig, setPublicConfig] = useState<PublicPaymentConfig | null>(null);
   const [activeIntent, setActiveIntent] = useState<PaymentIntentResponse | null>(null);
+  const [checkoutSessionNonce, setCheckoutSessionNonce] = useState<string>('');
   const [qrDataUrl, setQrDataUrl] = useState<string>('');
   const [intentLoading, setIntentLoading] = useState(false);
   const [verifyingPayment, setVerifyingPayment] = useState(false);
@@ -63,6 +64,11 @@ export const CheckoutModal: React.FC = () => {
       setActiveIntent(null);
       setQrDataUrl('');
       setUpiUtr('');
+      const randNonce =
+        typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+          ? crypto.randomUUID().slice(0, 12)
+          : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+      setCheckoutSessionNonce(randNonce);
       const userDigits = currentUser?.phone ? currentUser.phone.replace(/\D/g, '').slice(-10) : '';
       setAddress((prev) => ({
         ...prev,
@@ -96,7 +102,9 @@ export const CheckoutModal: React.FC = () => {
       const gatewayMode = mapMode(mode);
       const idemKey = forceFresh
         ? undefined
-        : `${gatewayMode}-${cartTotals.finalTotal}-${cart.map((c) => `${c.product.id}:${c.quantity}`).join(',')}`;
+        : `${checkoutSessionNonce || 'sess'}-${gatewayMode}-${cartTotals.finalTotal}-${cart
+            .map((c) => `${c.product.id}:${c.quantity}`)
+            .join(',')}`.slice(0, 96);
 
       const res = await apiCreatePaymentIntent({
         gateway_mode: gatewayMode,
@@ -134,7 +142,7 @@ export const CheckoutModal: React.FC = () => {
       }
       return res.data;
     },
-    [cart, cartTotals, currentUser?.email, customerEmail, address.fullName, address.phone]
+    [cart, cartTotals, currentUser?.email, customerEmail, address.fullName, address.phone, checkoutSessionNonce]
   );
 
   // Auto-generate encrypted QR & HMAC session when arriving at payment step or switching to UPI

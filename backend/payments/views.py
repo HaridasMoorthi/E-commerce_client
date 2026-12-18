@@ -1,9 +1,12 @@
+import hashlib
 from decimal import Decimal, InvalidOperation
+from django.core.cache import cache
+from django.db import IntegrityError
 from django.utils import timezone
 from rest_framework import status
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
-from rest_framework.throttling import ScopedRateThrottle
+from rest_framework.throttling import AnonRateThrottle, ScopedRateThrottle, UserRateThrottle
 from rest_framework.views import APIView
 
 from .models import MerchantPaymentSettings, PaymentTransaction, default_expiry, default_intent_id, default_nonce
@@ -12,6 +15,7 @@ from .security import (
     build_upi_intent_uri,
     compute_intent_hmac,
     create_razorpay_order_remote,
+    encrypt_sensitive_payload,
     get_razorpay_credentials,
     is_valid_utr,
     normalize_utr,
@@ -19,34 +23,54 @@ from .security import (
     verify_razorpay_signature,
 )
 
+PUBLIC_PAYMENT_CACHE_KEY = 'payments:public_config:v1'
+
 
 def is_admin_user(user) -> bool:
     return bool(user and user.is_authenticated and (user.is_staff or getattr(user, 'role', '') == 'admin'))
 
 
+def _client_ip(request) -> str:
+    xff = request.META.get('HTTP_X_FORWARDED_FOR')
+    if xff:
+        return xff.split(',')[0].strip()[:64]
+    return (request.META.get('REMOTE_ADDR') or '')[:64]
+
+
+def _no_store(response: Response) -> Response:
+    response['Cache-Control'] = 'no-store, no-cache, must-revalidate, private'
+    return response
+
+
 class PublicPaymentConfigView(APIView):
     """
-    Publicly readable safe checkout metadata.
+    Publicly readable safe checkout metadata (cached cleanly in memory / Redis).
     Never exposes API secrets, raw bank account numbers, IFSC codes, or admin audit notes.
     """
     permission_classes = [AllowAny]
 
     def get(self, request):
-        cfg = MerchantPaymentSettings.get_solo()
-        key_id, key_secret = get_razorpay_credentials()
-        razorpay_configured = bool(key_id and key_secret)
-        return Response({
-            'merchant_name': cfg.merchant_name,
-            'upi_vpa': cfg.upi_vpa if cfg.enable_upi_qr else '',
-            'settlement_bank_name': cfg.settlement_bank_name,
-            'settlement_account_mask': cfg.settlement_account_mask,
-            'enable_upi_qr': cfg.enable_upi_qr,
-            'enable_razorpay': cfg.enable_razorpay,
-            'enable_cod': cfg.enable_cod,
-            'razorpay_configured': razorpay_configured,
-            'razorpay_key_id': key_id if (cfg.enable_razorpay and razorpay_configured) else '',
-            'security_protocol': 'HMAC-SHA256 + Single-Use Nonce + UTR Anti-Replay',
-        })
+        payload = cache.get(PUBLIC_PAYMENT_CACHE_KEY)
+        if payload is None:
+            cfg = MerchantPaymentSettings.get_solo()
+            key_id, key_secret = get_razorpay_credentials()
+            razorpay_configured = bool(key_id and key_secret)
+            payload = {
+                'merchant_name': cfg.merchant_name,
+                'upi_vpa': cfg.upi_vpa if cfg.enable_upi_qr else '',
+                'settlement_bank_name': cfg.settlement_bank_name,
+                'settlement_account_mask': cfg.settlement_account_mask,
+                'enable_upi_qr': cfg.enable_upi_qr,
+                'enable_razorpay': cfg.enable_razorpay,
+                'enable_cod': cfg.enable_cod,
+                'razorpay_configured': razorpay_configured,
+                'razorpay_key_id': key_id if (cfg.enable_razorpay and razorpay_configured) else '',
+                'security_protocol': 'HMAC-SHA256 + AES-Fernet Audit + UTR Anti-Replay',
+            }
+            cache.set(PUBLIC_PAYMENT_CACHE_KEY, payload, timeout=120)
+        resp = Response(payload)
+        resp['Cache-Control'] = 'public, max-age=30'
+        return resp
 
 
 class AdminPaymentConfigView(APIView):
@@ -55,19 +79,20 @@ class AdminPaymentConfigView(APIView):
 
     def get(self, request):
         if not is_admin_user(request.user):
-            return Response({'error': 'Admin authorization required.'}, status=status.HTTP_403_FORBIDDEN)
+            return _no_store(Response({'error': 'Admin authorization required.'}, status=status.HTTP_403_FORBIDDEN))
         cfg = MerchantPaymentSettings.get_solo()
-        return Response(MerchantPaymentAdminSerializer(cfg).data)
+        return _no_store(Response(MerchantPaymentAdminSerializer(cfg).data))
 
     def patch(self, request):
         if not is_admin_user(request.user):
-            return Response({'error': 'Admin authorization required.'}, status=status.HTTP_403_FORBIDDEN)
+            return _no_store(Response({'error': 'Admin authorization required.'}, status=status.HTTP_403_FORBIDDEN))
         cfg = MerchantPaymentSettings.get_solo()
         serializer = MerchantPaymentAdminSerializer(cfg, data=request.data, partial=True)
         if serializer.is_valid():
             serializer.save()
-            return Response(serializer.data, status=status.HTTP_200_OK)
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+            cache.delete(PUBLIC_PAYMENT_CACHE_KEY)
+            return _no_store(Response(serializer.data, status=status.HTTP_200_OK))
+        return _no_store(Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST))
 
 
 class CreatePaymentIntentView(APIView):
@@ -76,7 +101,7 @@ class CreatePaymentIntentView(APIView):
     Prevents client-side amount tampering and generates single-use nonces + expiry windows.
     """
     permission_classes = [AllowAny]
-    throttle_classes = [ScopedRateThrottle]
+    throttle_classes = [AnonRateThrottle, UserRateThrottle, ScopedRateThrottle]
     throttle_scope = 'payments'
 
     def post(self, request):
@@ -139,8 +164,13 @@ class CreatePaymentIntentView(APIView):
             customer_name = customer_name or (request.user.name or '')
             customer_phone = customer_phone or (request.user.phone or '')
 
-        idempotency_key = (request.data.get('idempotency_key') or '').strip() or None
-        if idempotency_key:
+        raw_idem = (request.data.get('idempotency_key') or '').strip()
+        idempotency_key = None
+        if raw_idem:
+            actor_tag = hashlib.sha256(
+                f"{customer_email or _client_ip(request)}".encode('utf-8')
+            ).hexdigest()[:16]
+            idempotency_key = f"{actor_tag}:{raw_idem}"[:140]
             existing = PaymentTransaction.objects.filter(idempotency_key=idempotency_key).first()
             if existing and existing.status == 'CREATED' and existing.expires_at > timezone.now():
                 if existing.amount == submitted_amount and existing.gateway_mode == gateway_mode:
@@ -150,7 +180,7 @@ class CreatePaymentIntentView(APIView):
                         else ''
                     )
                     key_id, key_secret = get_razorpay_credentials()
-                    return Response({
+                    return _no_store(Response({
                         'intent_id': existing.intent_id,
                         'amount': str(existing.amount),
                         'currency': existing.currency,
@@ -162,7 +192,9 @@ class CreatePaymentIntentView(APIView):
                         'merchant_name': cfg.merchant_name,
                         'razorpay_order_id': existing.razorpay_order_id,
                         'razorpay_key_id': key_id if (key_id and key_secret) else '',
-                    })
+                    }))
+            elif existing:
+                idempotency_key = f"{idempotency_key}:{default_nonce()[:8]}"[:140]
 
         intent_id = default_intent_id()
         nonce = default_nonce()
@@ -190,22 +222,40 @@ class CreatePaymentIntentView(APIView):
             if remote and remote.get('id'):
                 rzp_order_id = remote['id']
 
-        tx = PaymentTransaction.objects.create(
-            intent_id=intent_id,
-            user=request.user if request.user.is_authenticated else None,
-            customer_name=customer_name,
-            customer_email=customer_email,
-            customer_phone=customer_phone,
-            amount=submitted_amount,
-            currency='INR',
-            gateway_mode=gateway_mode,
-            status='CREATED',
-            nonce=nonce,
-            hmac_signature=signature,
-            idempotency_key=idempotency_key,
-            expires_at=expires_at,
-            razorpay_order_id=rzp_order_id,
-        )
+        try:
+            tx = PaymentTransaction.objects.create(
+                intent_id=intent_id,
+                user=request.user if request.user.is_authenticated else None,
+                customer_name=customer_name,
+                customer_email=customer_email,
+                customer_phone=customer_phone,
+                amount=submitted_amount,
+                currency='INR',
+                gateway_mode=gateway_mode,
+                status='CREATED',
+                nonce=nonce,
+                hmac_signature=signature,
+                idempotency_key=idempotency_key,
+                expires_at=expires_at,
+                razorpay_order_id=rzp_order_id,
+            )
+        except IntegrityError:
+            tx = PaymentTransaction.objects.create(
+                intent_id=default_intent_id(),
+                user=request.user if request.user.is_authenticated else None,
+                customer_name=customer_name,
+                customer_email=customer_email,
+                customer_phone=customer_phone,
+                amount=submitted_amount,
+                currency='INR',
+                gateway_mode=gateway_mode,
+                status='CREATED',
+                nonce=nonce,
+                hmac_signature=signature,
+                idempotency_key=None,
+                expires_at=expires_at,
+                razorpay_order_id=rzp_order_id,
+            )
 
         upi_uri = (
             build_upi_intent_uri(cfg.upi_vpa, cfg.merchant_name, tx.amount, tx.intent_id)
@@ -213,7 +263,7 @@ class CreatePaymentIntentView(APIView):
             else ''
         )
 
-        return Response({
+        return _no_store(Response({
             'intent_id': tx.intent_id,
             'amount': str(tx.amount),
             'currency': tx.currency,
@@ -225,7 +275,7 @@ class CreatePaymentIntentView(APIView):
             'merchant_name': cfg.merchant_name,
             'razorpay_order_id': tx.razorpay_order_id,
             'razorpay_key_id': key_id if (gateway_mode == 'RAZORPAY' and key_id and key_secret) else '',
-        }, status=status.HTTP_201_CREATED)
+        }, status=status.HTTP_201_CREATED))
 
 
 class VerifyPaymentView(APIView):
@@ -234,7 +284,7 @@ class VerifyPaymentView(APIView):
     Enforces HMAC-SHA256 verification, expiry window, replay guard, and unique UTR validation.
     """
     permission_classes = [AllowAny]
-    throttle_classes = [ScopedRateThrottle]
+    throttle_classes = [AnonRateThrottle, UserRateThrottle, ScopedRateThrottle]
     throttle_scope = 'payments'
 
     def post(self, request):
@@ -291,15 +341,23 @@ class VerifyPaymentView(APIView):
                 tx.status = 'VERIFIED_PAID'
                 order_payment_status = 'PAID'
                 tx.audit_note = f'Auto-authorized with unique UPI UTR {utr}.'
+            tx.encrypted_audit_payload = encrypt_sensitive_payload({
+                'intent_id': tx.intent_id,
+                'gateway_mode': tx.gateway_mode,
+                'upi_utr': utr,
+                'client_ip': _client_ip(request),
+                'verified_at': tx.verified_at.isoformat(),
+                'amount': str(tx.amount),
+            })
             tx.save()
-            return Response({
+            return _no_store(Response({
                 'verified': True,
                 'intent_id': tx.intent_id,
                 'status': tx.status,
                 'order_payment_status': order_payment_status,
                 'payment_reference': tx.upi_utr,
                 'message': 'UPI UTR locked securely and attached to your order.',
-            })
+            }))
 
         if tx.gateway_mode == 'RAZORPAY':
             rzp_order_id = (request.data.get('razorpay_order_id') or tx.razorpay_order_id or '').strip()
@@ -331,29 +389,45 @@ class VerifyPaymentView(APIView):
             tx.status = 'VERIFIED_PAID'
             tx.verified_at = timezone.now()
             tx.audit_note = 'Verified via Razorpay HMAC-SHA256 signature.'
+            tx.encrypted_audit_payload = encrypt_sensitive_payload({
+                'intent_id': tx.intent_id,
+                'gateway_mode': tx.gateway_mode,
+                'razorpay_order_id': rzp_order_id,
+                'razorpay_payment_id': rzp_payment_id,
+                'client_ip': _client_ip(request),
+                'verified_at': tx.verified_at.isoformat(),
+                'amount': str(tx.amount),
+            })
             tx.save()
-            return Response({
+            return _no_store(Response({
                 'verified': True,
                 'intent_id': tx.intent_id,
                 'status': tx.status,
                 'order_payment_status': 'PAID',
                 'payment_reference': tx.razorpay_payment_id,
                 'message': 'Razorpay payment cryptographically verified.',
-            })
+            }))
 
         # COD authorization
         tx.status = 'COD_DUE'
         tx.verified_at = timezone.now()
         tx.audit_note = 'Cash on Delivery authorized via HMAC-signed intent.'
+        tx.encrypted_audit_payload = encrypt_sensitive_payload({
+            'intent_id': tx.intent_id,
+            'gateway_mode': tx.gateway_mode,
+            'client_ip': _client_ip(request),
+            'verified_at': tx.verified_at.isoformat(),
+            'amount': str(tx.amount),
+        })
         tx.save()
-        return Response({
+        return _no_store(Response({
             'verified': True,
             'intent_id': tx.intent_id,
             'status': tx.status,
             'order_payment_status': 'COD_DUE',
             'payment_reference': tx.intent_id,
             'message': 'Cash on Delivery payment intent authorized.',
-        })
+        }))
 
 
 class AdminPaymentTransactionListView(APIView):
@@ -362,9 +436,9 @@ class AdminPaymentTransactionListView(APIView):
 
     def get(self, request):
         if not is_admin_user(request.user):
-            return Response({'error': 'Admin authorization required.'}, status=status.HTTP_403_FORBIDDEN)
+            return _no_store(Response({'error': 'Admin authorization required.'}, status=status.HTTP_403_FORBIDDEN))
         txs = PaymentTransaction.objects.select_related('order').all()[:200]
-        return Response(PaymentTransactionAdminSerializer(txs, many=True).data)
+        return _no_store(Response(PaymentTransactionAdminSerializer(txs, many=True).data))
 
 
 class AdminSettlePaymentView(APIView):
@@ -373,15 +447,15 @@ class AdminSettlePaymentView(APIView):
 
     def post(self, request, intent_id):
         if not is_admin_user(request.user):
-            return Response({'error': 'Admin authorization required.'}, status=status.HTTP_403_FORBIDDEN)
+            return _no_store(Response({'error': 'Admin authorization required.'}, status=status.HTTP_403_FORBIDDEN))
 
         tx = PaymentTransaction.objects.select_related('order').filter(intent_id=intent_id.strip()).first()
         if not tx:
-            return Response({'error': 'Transaction not found.'}, status=status.HTTP_404_NOT_FOUND)
+            return _no_store(Response({'error': 'Transaction not found.'}, status=status.HTTP_404_NOT_FOUND))
 
         action = (request.data.get('action') or 'APPROVE').strip().upper()
         if action not in ('APPROVE', 'REJECT'):
-            return Response({'error': 'Action must be APPROVE or REJECT.'}, status=status.HTTP_400_BAD_REQUEST)
+            return _no_store(Response({'error': 'Action must be APPROVE or REJECT.'}, status=status.HTTP_400_BAD_REQUEST))
 
         admin_email = getattr(request.user, 'email', 'admin')
         note = (request.data.get('note') or '').strip()
@@ -391,6 +465,14 @@ class AdminSettlePaymentView(APIView):
             tx.settled_by_admin = admin_email
             tx.verified_at = tx.verified_at or timezone.now()
             tx.audit_note = note or f'Bank settlement confirmed by {admin_email}.'
+            tx.encrypted_audit_payload = encrypt_sensitive_payload({
+                'intent_id': tx.intent_id,
+                'action': 'APPROVE',
+                'settled_by': admin_email,
+                'upi_utr': tx.upi_utr,
+                'amount': str(tx.amount),
+                'settled_at': timezone.now().isoformat(),
+            })
             tx.save()
             if tx.order:
                 tx.order.payment_status = 'PAID'
@@ -399,9 +481,17 @@ class AdminSettlePaymentView(APIView):
             tx.status = 'FAILED'
             tx.settled_by_admin = admin_email
             tx.audit_note = note or f'Marked unverified / rejected by {admin_email}.'
+            tx.encrypted_audit_payload = encrypt_sensitive_payload({
+                'intent_id': tx.intent_id,
+                'action': 'REJECT',
+                'settled_by': admin_email,
+                'upi_utr': tx.upi_utr,
+                'amount': str(tx.amount),
+                'settled_at': timezone.now().isoformat(),
+            })
             tx.save()
             if tx.order:
                 tx.order.payment_status = 'FAILED'
                 tx.order.save(update_fields=['payment_status', 'updated_at'])
 
-        return Response(PaymentTransactionAdminSerializer(tx).data, status=status.HTTP_200_OK)
+        return _no_store(Response(PaymentTransactionAdminSerializer(tx).data, status=status.HTTP_200_OK))

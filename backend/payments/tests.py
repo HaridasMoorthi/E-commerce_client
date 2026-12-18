@@ -2,15 +2,18 @@ import hashlib
 import hmac
 import os
 from unittest.mock import patch
+from django.core.cache import cache
 from django.test import TestCase
 from rest_framework.test import APIClient
 from accounts.models import User
 from orders.models import Order
 from .models import MerchantPaymentSettings, PaymentTransaction
+from .security import decrypt_sensitive_payload
 
 
 class PaymentSecurityGatewayTests(TestCase):
     def setUp(self):
+        cache.clear()
         self.client = APIClient()
         self.admin = User.objects.create_superuser(
             email='admin@oldmoney.luxury',
@@ -279,3 +282,113 @@ class PaymentSecurityGatewayTests(TestCase):
             )
             self.assertEqual(verified.status_code, 200)
             self.assertEqual(verified.json()['order_payment_status'], 'PAID')
+
+    def test_at_rest_aes_fernet_encryption_and_tamper_rejection(self):
+        intent = self.client.post(
+            '/api/payments/create-intent/',
+            {
+                'gateway_mode': 'UPI_QR',
+                'amount': 4999,
+                'items': [{'price': 4999, 'quantity': 1}],
+                'customer_email': 'cipher@example.com',
+            },
+            format='json',
+        ).json()
+        resp = self.client.post(
+            '/api/payments/verify/',
+            {
+                'intent_id': intent['intent_id'],
+                'hmac_signature': intent['hmac_signature'],
+                'upi_utr': '510928374651',
+            },
+            format='json',
+        )
+        self.assertEqual(resp.status_code, 200)
+        self.assertIn('no-store', resp.headers.get('Cache-Control', ''))
+
+        tx = PaymentTransaction.objects.get(intent_id=intent['intent_id'])
+        self.assertTrue(tx.encrypted_audit_payload.startswith('enc:v1:'))
+        self.assertNotIn('510928374651', tx.encrypted_audit_payload)
+
+        decrypted = decrypt_sensitive_payload(tx.encrypted_audit_payload)
+        self.assertIsNotNone(decrypted)
+        self.assertEqual(decrypted['upi_utr'], '510928374651')
+
+        # Tampered ciphertext returns None cleanly
+        tampered = tx.encrypted_audit_payload[:-4] + 'XXXX'
+        self.assertIsNone(decrypt_sensitive_payload(tampered))
+
+    def test_public_config_caching_invalidation_and_multi_user_idempotency(self):
+        r1 = self.client.get('/api/payments/public-config/')
+        self.assertEqual(r1.status_code, 200)
+        self.assertIn('max-age=30', r1.headers.get('Cache-Control', ''))
+
+        # Updating config via Admin invalidates cache immediately
+        self.client.force_authenticate(user=self.admin)
+        self.client.patch('/api/payments/admin-config/', {'upi_vpa': 'hosuratelier@okaxis'}, format='json')
+        self.client.force_authenticate(user=None)
+        r2 = self.client.get('/api/payments/public-config/')
+        self.assertEqual(r2.json()['upi_vpa'], 'hosuratelier@okaxis')
+
+        # Two separate users submitting the exact same idempotency_key never collide
+        i1 = self.client.post(
+            '/api/payments/create-intent/',
+            {
+                'gateway_mode': 'UPI_QR',
+                'amount': 5999,
+                'customer_email': 'buyer1@example.com',
+                'idempotency_key': 'same-cart-key',
+            },
+            format='json',
+        )
+        i2 = self.client.post(
+            '/api/payments/create-intent/',
+            {
+                'gateway_mode': 'UPI_QR',
+                'amount': 5999,
+                'customer_email': 'buyer2@example.com',
+                'idempotency_key': 'same-cart-key',
+            },
+            format='json',
+        )
+        self.assertEqual(i1.status_code, 201)
+        self.assertEqual(i2.status_code, 201)
+        self.assertNotEqual(i1.json()['intent_id'], i2.json()['intent_id'])
+
+    def test_rate_limiting_o1_users_query_and_order_serializer_validation(self):
+        # 1. Verify AdminUsersList uses constant <= 5 SQL queries regardless of multiple users/orders
+        for idx in range(5):
+            u = User.objects.create_user(email=f'bulk{idx}@example.com', password='ClientPassword1!', name=f'Bulk {idx}')
+            Order.objects.create(
+                order_id=f'OM-9900{idx}',
+                user=u,
+                customer_name=u.name,
+                customer_phone=f'980000000{idx}',
+                customer_email=u.email,
+                street_address='1 Main St',
+                city='Hosur',
+                pincode='635109',
+                total_amount=5000,
+                status='CONFIRMED',
+            )
+        self.client.force_authenticate(user=self.admin)
+        with self.assertNumQueries(2):
+            res_users = self.client.get('/api/auth/users/')
+        self.assertEqual(res_users.status_code, 200)
+        self.assertIn('no-store', res_users.headers.get('Cache-Control', ''))
+        self.assertGreaterEqual(len(res_users.data['users']), 6)
+
+        # 2. Verify OrderDetailUpdateView rejects invalid enum status cleanly via serializer
+        bad_patch = self.client.patch('/api/orders/OM-99000/', {'status': 'INVALID_STAGE'}, format='json')
+        self.assertEqual(bad_patch.status_code, 400)
+
+        # 3. Verify scoped rate limiting triggers HTTP 429 on excessive bursts
+        self.client.force_authenticate(user=None)
+        cache.clear()
+        got_429 = False
+        for _ in range(25):
+            r = self.client.post('/api/auth/login/', {'email': 'nobody@example.com', 'password': 'wrong'}, format='json')
+            if r.status_code == 429:
+                got_429 = True
+                break
+        self.assertTrue(got_429, 'Expected 429 Too Many Requests after exceeding 20/min auth rate limit')

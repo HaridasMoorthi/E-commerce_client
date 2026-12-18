@@ -98,7 +98,8 @@ export const signInWithGoogle = async (): Promise<AuthResult> => {
       return { success: false, error: 'Google account did not return an email address.' };
     }
 
-    const idToken = await cred.user.getIdToken();
+    const oauthCred = GoogleAuthProvider.credentialFromResult(cred);
+    const idToken = oauthCred?.idToken || (await cred.user.getIdToken());
 
     return {
       success: true,

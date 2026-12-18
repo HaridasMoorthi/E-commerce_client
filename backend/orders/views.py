@@ -4,34 +4,48 @@ from rest_framework import status
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework.throttling import AnonRateThrottle, ScopedRateThrottle, UserRateThrottle
 from django.db import transaction
 from django.db.models import Q
 from .models import Order
 from .serializers import OrderSerializer
 from payments.models import PaymentTransaction
 
+
+def _no_store(response: Response) -> Response:
+    response['Cache-Control'] = 'no-store, no-cache, must-revalidate, private'
+    return response
+
+
 class OrderListCreateView(APIView):
     permission_classes = [AllowAny]
+    throttle_classes = [AnonRateThrottle, UserRateThrottle, ScopedRateThrottle]
+    throttle_scope = 'orders'
 
     def get(self, request):
         user = request.user if request.user.is_authenticated else None
 
         # Only authenticated users or admins can query orders
         if not user:
-            return Response([])
+            return _no_store(Response([]))
 
-        # If admin, return all atelier orders
+        try:
+            limit = max(1, min(500, int(request.query_params.get('limit', 200))))
+        except (TypeError, ValueError):
+            limit = 200
+
+        # If admin, return bounded atelier orders with single select_related join
         if user.is_staff or getattr(user, 'role', '') == 'admin':
-            orders = Order.objects.all()
-            return Response(OrderSerializer(orders, many=True).data)
+            orders = Order.objects.select_related('user').all()[:limit]
+            return _no_store(Response(OrderSerializer(orders, many=True).data))
 
         # Authenticated customer: strictly return ONLY this customer's own orders (matched by user or exact account email)
         q = Q(user=user)
         if user.email:
             q |= Q(customer_email__iexact=user.email)
 
-        orders = Order.objects.filter(q).distinct()
-        return Response(OrderSerializer(orders, many=True).data)
+        orders = Order.objects.select_related('user').filter(q).distinct()[:limit]
+        return _no_store(Response(OrderSerializer(orders, many=True).data))
 
     def post(self, request):
         data = request.data.copy()
@@ -61,6 +75,9 @@ class OrderListCreateView(APIView):
                 return Response({'error': 'Payment intent has already been bound to an order.'}, status=status.HTTP_409_CONFLICT)
             if linked_tx.status not in ('VERIFIED_PAID', 'PENDING_VERIFICATION', 'COD_DUE'):
                 return Response({'error': 'Payment intent must be verified before placing the order.'}, status=status.HTTP_400_BAD_REQUEST)
+            if request.user.is_authenticated and linked_tx.customer_email:
+                if linked_tx.customer_email.lower() != (request.user.email or '').lower():
+                    return Response({'error': 'Payment intent belongs to another account.'}, status=status.HTTP_403_FORBIDDEN)
             if abs(linked_tx.amount - amount_dec) > Decimal('1.00'):
                 return Response({'error': 'Order total mismatch against verified payment intent.'}, status=status.HTTP_400_BAD_REQUEST)
 
@@ -110,20 +127,22 @@ class OrderListCreateView(APIView):
 
 class OrderTrackingView(APIView):
     permission_classes = [AllowAny]
+    throttle_classes = [AnonRateThrottle, UserRateThrottle, ScopedRateThrottle]
+    throttle_scope = 'tracking'
 
     def get(self, request, identifier):
         user = request.user if request.user.is_authenticated else None
         if not user:
-            return Response({'error': 'Sign in required to track orders.'}, status=status.HTTP_401_UNAUTHORIZED)
+            return _no_store(Response({'error': 'Sign in required to track orders.'}, status=status.HTTP_401_UNAUTHORIZED))
 
         clean_id = identifier.strip()
-        order = Order.objects.filter(
+        order = Order.objects.select_related('user').filter(
             Q(order_id__iexact=clean_id) |
             Q(awb_number__iexact=clean_id)
         ).first()
 
         if not order:
-            return Response({'error': f'No order found matching "{identifier}"'}, status=status.HTTP_404_NOT_FOUND)
+            return _no_store(Response({'error': f'No order found matching "{identifier}"'}, status=status.HTTP_404_NOT_FOUND))
 
         is_admin = user.is_staff or getattr(user, 'role', '') == 'admin'
         is_owner = (
@@ -132,31 +151,29 @@ class OrderTrackingView(APIView):
         )
 
         if is_admin or is_owner:
-            return Response(OrderSerializer(order).data, status=status.HTTP_200_OK)
+            return _no_store(Response(OrderSerializer(order).data, status=status.HTTP_200_OK))
 
-        return Response({'error': f'No order found matching "{identifier}"'}, status=status.HTTP_404_NOT_FOUND)
+        return _no_store(Response({'error': f'No order found matching "{identifier}"'}, status=status.HTTP_404_NOT_FOUND))
 
 
 class OrderDetailUpdateView(APIView):
-    """Strictly Admin-Only endpoint to update shipment status / carrier / AWB."""
+    """Strictly Admin-Only endpoint to update shipment status / carrier / AWB with full serializer validation."""
     permission_classes = [IsAuthenticated]
 
     def patch(self, request, identifier):
         if not (request.user.is_staff or getattr(request.user, 'role', '') == 'admin'):
-            return Response({'error': 'Admin authorization required.'}, status=status.HTTP_403_FORBIDDEN)
+            return _no_store(Response({'error': 'Admin authorization required.'}, status=status.HTTP_403_FORBIDDEN))
 
         order = Order.objects.filter(order_id__iexact=identifier.strip()).first()
         if not order:
-            return Response({'error': 'Order not found.'}, status=status.HTTP_404_NOT_FOUND)
+            return _no_store(Response({'error': 'Order not found.'}, status=status.HTTP_404_NOT_FOUND))
 
-        allowed_fields = ['status', 'awb_number', 'carrier']
-        updated = False
-        for field in allowed_fields:
-            if field in request.data:
-                setattr(order, field, request.data[field])
-                updated = True
+        allowed_fields = ('status', 'awb_number', 'carrier')
+        patch_data = {k: request.data[k] for k in allowed_fields if k in request.data}
+        if patch_data:
+            serializer = OrderSerializer(order, data=patch_data, partial=True)
+            if not serializer.is_valid():
+                return _no_store(Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST))
+            order = serializer.save()
 
-        if updated:
-            order.save()
-
-        return Response(OrderSerializer(order).data, status=status.HTTP_200_OK)
+        return _no_store(Response(OrderSerializer(order).data, status=status.HTTP_200_OK))

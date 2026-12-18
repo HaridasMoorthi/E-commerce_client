@@ -9,6 +9,7 @@ import urllib.parse
 import urllib.request
 from decimal import Decimal
 from django.conf import settings
+from cryptography.fernet import Fernet, InvalidToken
 
 
 VPA_PATTERN = re.compile(r'^[a-zA-Z0-9.\-_]{2,128}@[a-zA-Z0-9]{2,64}$')
@@ -20,6 +21,39 @@ def get_payment_hmac_secret() -> bytes:
     """Return dedicated PAYMENT_HMAC_SECRET from env, falling back to Django SECRET_KEY."""
     secret = os.environ.get('PAYMENT_HMAC_SECRET') or settings.SECRET_KEY
     return secret.encode('utf-8')
+
+
+def _get_fernet_cipher() -> Fernet:
+    """
+    Derive an authenticated AES-128-CBC + HMAC-SHA256 Fernet cipher key for at-rest field encryption.
+    Prefers dedicated PAYMENT_ENCRYPTION_KEY in env and falls back safely with domain separation.
+    """
+    raw_secret = (
+        os.environ.get('PAYMENT_ENCRYPTION_KEY')
+        or os.environ.get('PAYMENT_HMAC_SECRET')
+        or settings.SECRET_KEY
+    )
+    digest = hashlib.sha256(f"oldmoney-at-rest-v1|{raw_secret}".encode('utf-8')).digest()
+    return Fernet(base64.urlsafe_b64encode(digest))
+
+
+def encrypt_sensitive_payload(payload: dict) -> str:
+    """Encrypt structured payment audit metadata at rest with Fernet (authenticated AES + HMAC)."""
+    plaintext = json.dumps(payload, separators=(',', ':'), sort_keys=True).encode('utf-8')
+    token = _get_fernet_cipher().encrypt(plaintext).decode('ascii')
+    return f"enc:v1:{token}"
+
+
+def decrypt_sensitive_payload(stored: str) -> dict | None:
+    """Decrypt enc:v1: ciphertext; returns None cleanly if invalid or tampered."""
+    if not stored or not stored.startswith('enc:v1:'):
+        return None
+    token = stored[len('enc:v1:'):].encode('ascii')
+    try:
+        plaintext = _get_fernet_cipher().decrypt(token)
+        return json.loads(plaintext.decode('utf-8'))
+    except (InvalidToken, json.JSONDecodeError, ValueError):
+        return None
 
 
 def mask_sensitive_digits(value: str) -> str:
