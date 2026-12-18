@@ -22,7 +22,7 @@ export const WishlistDrawer: React.FC = () => {
             <div className="flex items-center gap-2">
               <Heart className="w-5 h-5 text-gray-900 fill-gray-900" />
               <h2 className="font-bold text-base text-gray-900">
-                Curated Wishlist ({wishlist.length})
+                Saved Wishlist ({wishlist.length})
               </h2>
             </div>
             <button

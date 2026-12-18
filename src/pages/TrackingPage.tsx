@@ -21,7 +21,11 @@ import { GoogleRouteMap } from '../components/tracking/GoogleRouteMap';
 type StageFilter = 'ALL' | 'CONFIRMED' | 'PACKED' | 'DISPATCHED' | 'REACHING_SOON' | 'DELIVERED';
 type DetailTab = 'map' | 'items' | 'timeline';
 
+import { Receipt as InvoiceReceiptIcon } from 'lucide-react';
+import { OrderInvoiceModal } from '../components/invoice/OrderInvoiceModal';
+
 export const TrackingPage: React.FC = () => {
+  const [isInvoiceOpen, setIsInvoiceOpen] = React.useState(false);
   const {
     activeTrackingId,
     adminOrders,
@@ -378,7 +382,31 @@ export const TrackingPage: React.FC = () => {
                       <span className="text-xl font-bold text-stone-900 tabular-nums">
                         ₹{activeOrder.totalAmount?.toLocaleString('en-IN')}
                       </span>
+                      <div className="mt-2">
+                        <button
+                          type="button"
+                          onClick={() => setIsInvoiceOpen(true)}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-stone-900 hover:bg-black text-white text-[11px] font-semibold uppercase tracking-wider rounded-md transition-colors cursor-pointer"
+                        >
+                          <InvoiceReceiptIcon className="w-3.5 h-3.5 text-amber-300" />
+                          <span>Tax Invoice / Bill</span>
+                        </button>
+                      </div>
                     </div>
+                    <OrderInvoiceModal
+                      order={
+                        isInvoiceOpen
+                          ? {
+                              ...activeOrder,
+                              orderId: activeOrder.id,
+                              orderDate: activeOrder.date,
+                              paymentMethod: activeOrder.paymentMode
+                            }
+                          : null
+                      }
+                      isOpen={isInvoiceOpen}
+                      onClose={() => setIsInvoiceOpen(false)}
+                    />
                   </div>
 
                   {/* Single Clean 5-Step Progress Bar (Admin can click directly to update!) */}

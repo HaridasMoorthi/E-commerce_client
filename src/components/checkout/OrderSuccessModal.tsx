@@ -2,8 +2,12 @@ import React from 'react';
 import { CheckCircle2, Truck, ArrowRight, ShieldCheck } from 'lucide-react';
 import { useECommerce } from '../../context/ECommerceContext';
 
+import { Receipt } from 'lucide-react';
+import { OrderInvoiceModal } from '../invoice/OrderInvoiceModal';
+
 export const OrderSuccessModal: React.FC = () => {
   const { isOrderSuccessOpen, setIsOrderSuccessOpen, lastOrderDetails, goHome, openTracking } = useECommerce();
+  const [isInvoiceOpen, setIsInvoiceOpen] = React.useState(false);
 
   if (!isOrderSuccessOpen || !lastOrderDetails) return null;
 
@@ -24,8 +28,8 @@ export const OrderSuccessModal: React.FC = () => {
           <h2 className="text-2xl font-serif font-bold text-gray-900">
             Thank you for choosing OLD MONEY.
           </h2>
-          <p className="text-xs text-gray-500 font-serif italic">
-            "Wear Your Legacy."
+          <p className="text-xs text-gray-500">
+            Thank you for shopping with OLD MONEY.
           </p>
           <p className="text-xs text-gray-500">
             Order Reference: <strong className="text-gray-900 font-mono">{lastOrderDetails.orderId}</strong>
@@ -55,6 +59,15 @@ export const OrderSuccessModal: React.FC = () => {
         {/* Action Buttons */}
         <div className="flex flex-col sm:flex-row gap-3">
           <button
+            type="button"
+            onClick={() => setIsInvoiceOpen(true)}
+            className="flex-1 bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs uppercase tracking-wider py-3.5 rounded shadow transition-colors flex items-center justify-center gap-2 cursor-pointer"
+          >
+            <Receipt className="w-4 h-4" />
+            <span>VIEW &amp; PRINT BILL</span>
+          </button>
+
+          <button
             onClick={() => {
               setIsOrderSuccessOpen(false);
               openTracking(lastOrderDetails.orderId);
@@ -75,6 +88,14 @@ export const OrderSuccessModal: React.FC = () => {
             <span>CONTINUE SHOPPING</span>
             <ArrowRight className="w-4 h-4" />
           </button>
+        </div>
+
+        <div onClick={(e) => e.stopPropagation()}>
+          <OrderInvoiceModal
+            order={lastOrderDetails}
+            isOpen={isInvoiceOpen}
+            onClose={() => setIsInvoiceOpen(false)}
+          />
         </div>
 
       </div>

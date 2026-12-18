@@ -67,10 +67,10 @@ export const StylistsPicks: React.FC = () => {
             className="text-[10px] font-medium uppercase tracking-[0.22em] text-[#9A7738] block mb-1"
             style={{ color: storeContent.themeAccentColor || '#9A7738' }}
           >
-            {storeContent.stylistsEyebrow || 'SARTORIAL CURATION'}
+            {storeContent.stylistsEyebrow || 'SEASONAL HIGHLIGHTS'}
           </span>
           <h2 className="text-2xl sm:text-3xl font-serif font-semibold text-[#121316] tracking-tight">
-            {storeContent.stylistsTitle || "Stylists' Picks"}
+            {storeContent.stylistsTitle || 'Recommended Styles'}
           </h2>
         </div>
 

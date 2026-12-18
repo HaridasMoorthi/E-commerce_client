@@ -53,14 +53,14 @@ export const FlashDeals: React.FC = () => {
               className="text-[10px] font-medium uppercase tracking-[0.24em] text-[#9A7738] block mb-1"
               style={{ color: storeContent.themeAccentColor || '#9A7738' }}
             >
-              {storeContent.vaultEyebrow || 'CURATED COLLECTION · MENSWEAR'}
+              {storeContent.vaultEyebrow || 'MENSWEAR STORE · ALL DEPARTMENTS'}
             </span>
             <h2 className="text-3xl sm:text-4xl font-serif font-medium text-[#121316] tracking-tight">
-              {storeContent.vaultTitle || 'Shirts, Trousers, Suits & Tailoring'}
+              {storeContent.vaultTitle || 'Shirts, T-Shirts, Trousers & Suits'}
             </h2>
             <p className="text-xs sm:text-sm text-[#645E56] mt-1">
               {storeContent.vaultSubtitle ||
-                'Switch department tabs below to explore shirts, pleated pants, blazers, knitwear, and footwear without clutter.'}
+                'Switch tabs below to browse shirts, T-shirts, pleated pants, blazers, sweaters, and footwear.'}
             </p>
           </div>
 

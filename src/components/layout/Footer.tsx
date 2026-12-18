@@ -61,7 +61,7 @@ export const Footer: React.FC = () => {
             <div className="flex items-center gap-3">
               <img
                 src="/old-money-horizontal-dark.png"
-                alt="OLD MONEY - Wear Your Legacy."
+                alt="OLD MONEY Menswear"
                 className="h-10 w-auto object-contain"
               />
             </div>
@@ -86,9 +86,9 @@ export const Footer: React.FC = () => {
             </div>
           </div>
 
-          {/* Menswear Collections (Live from Admin Categories) */}
+          {/* Menswear Categories (Live from Admin Categories) */}
           <div className="space-y-3">
-            <h5 className="text-xs font-bold uppercase tracking-wider text-gray-900">Menswear Atelier</h5>
+            <h5 className="text-xs font-bold uppercase tracking-wider text-gray-900">Menswear Store</h5>
             <ul className="space-y-2 text-xs text-gray-600">
               {categories.map((cat) => (
                 <li key={cat.id}>
@@ -105,7 +105,7 @@ export const Footer: React.FC = () => {
                   onClick={() => openCategory('All', 'men')}
                   className="hover:text-amber-800 font-semibold cursor-pointer text-left"
                 >
-                  All Bespoke Menswear
+                  All Menswear
                 </button>
               </li>
             </ul>
@@ -196,7 +196,7 @@ export const Footer: React.FC = () => {
 
         {/* Bottom Copyright */}
         <div className="mt-12 pt-6 border-t border-gray-100 flex flex-col sm:flex-row items-center justify-between text-xs text-gray-500 gap-4">
-          <p>{storeContent?.copyrightText || '© 2026 OLD MONEY. Wear Your Legacy. All Rights Reserved.'}</p>
+          <p>{storeContent?.copyrightText || '© 2026 OLD MONEY Menswear. All Rights Reserved.'}</p>
           <div className="flex items-center gap-4 text-[11px] font-semibold text-gray-600">
             <span>Visa</span>
             <span>MasterCard</span>

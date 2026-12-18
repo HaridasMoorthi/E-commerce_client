@@ -56,7 +56,7 @@ export const LuxeEditSection: React.FC = () => {
             {/* Background Model Image */}
             <img
               src={storeContent.luxeBannerImage || '/images/menswear/camel-chesterfield-overcoat.jpg'}
-              alt="Luxe Bespoke Runway"
+              alt="Signature Menswear Collection"
               className="absolute inset-0 w-full h-full object-cover object-top group-hover:scale-[1.03] transition-transform duration-1000 ease-out"
               loading="lazy"
             />
@@ -68,15 +68,15 @@ export const LuxeEditSection: React.FC = () => {
             <div className="relative z-10 space-y-2">
               <span className="inline-flex items-center gap-1.5 text-[10px] uppercase tracking-[0.24em] font-medium text-[#D8BD82]">
                 <Crown className="w-3.5 h-3.5 text-[#D8BD82]" />
-                <span>ATELIER EXCLUSIVE</span>
+                <span>SIGNATURE COLLECTION</span>
               </span>
               
               <h2 className="text-4xl sm:text-5xl font-serif font-semibold text-white tracking-wide drop-shadow-lg leading-tight">
-                {storeContent.luxeTitle || 'Luxe Bespoke'}
+                {storeContent.luxeTitle || 'Signature Line'}
               </h2>
               
               <p className="text-xs sm:text-sm text-stone-200 font-normal max-w-md drop-shadow">
-                {storeContent.luxeSubtitle || 'Immaculate Savile Row tailoring, Chesterfield coats, pleated wool trousers & pure cashmere'}
+                {storeContent.luxeSubtitle || 'Fine wool suiting, Chesterfield coats, pleated wool trousers & pure cashmere'}
               </p>
 
               <div className="pt-3">

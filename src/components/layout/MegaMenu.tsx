@@ -56,11 +56,11 @@ export const MegaMenu: React.FC<MegaMenuProps> = ({ categoryId, onClose }) => {
                 {storeContent.megaMenuBadge || 'MENSWEAR COLLECTION'}
               </span>
               <h4 className="text-lg font-serif font-bold text-white leading-snug">
-                {storeContent.megaMenuHeadline || 'Savile Row & Italian Sartorial Gentlemen Edit'}
+                {storeContent.megaMenuHeadline || "Classic Men's Suits, Shirts & Tailored Trousers"}
               </h4>
               <p className="text-xs text-gray-400 font-light">
                 {storeContent.megaMenuDescription ||
-                  'Hand-tailored wool suits, crisp dress shirts, pleated trousers, pure cashmere & leather loafers.'}
+                  'Wool suits, Egyptian cotton dress shirts, T-shirts, pleated trousers, knitwear & leather loafers.'}
               </p>
             </div>
 

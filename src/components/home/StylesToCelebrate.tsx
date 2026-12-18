@@ -18,8 +18,8 @@ const CELEBRATE_ITEMS: CelebrateCard[] = [
     id: 'cel-1',
     oneWord: 'Tuxedo',
     subtitle: 'Black-Tie Silk Grosgrain Tuxedos',
-    tag: 'Black Tie Gala',
-    badge: 'Luxe Bespoke',
+    tag: 'Eveningwear',
+    badge: 'Signature',
     image: '/images/menswear/black-tie-tuxedo-portrait.jpg',
     discount: 'Up to 50% off',
     category: 'Suits & Tuxedos'
@@ -27,8 +27,8 @@ const CELEBRATE_ITEMS: CelebrateCard[] = [
   {
     id: 'cel-2',
     oneWord: 'Suiting',
-    subtitle: 'Savile Row Super 150s Wool Blazers',
-    tag: 'Bespoke Tailoring',
+    subtitle: 'Super 150s Wool Blazers & Suits',
+    tag: 'Formal Tailoring',
     badge: 'Bestseller',
     image: '/images/menswear/lake-como-riviera-blazer.jpg',
     discount: 'Min 45% off',
@@ -38,7 +38,7 @@ const CELEBRATE_ITEMS: CelebrateCard[] = [
     id: 'cel-3',
     oneWord: 'Overcoats',
     subtitle: 'Double-Breasted Camel Chesterfields',
-    tag: 'Sartorial Club',
+    tag: 'Winter Coat',
     badge: 'New Season',
     image: '/images/menswear/camel-chesterfield-overcoat.jpg',
     discount: 'Up to 50% off',
@@ -47,9 +47,9 @@ const CELEBRATE_ITEMS: CelebrateCard[] = [
   {
     id: 'cel-4',
     oneWord: 'Cashmere',
-    subtitle: 'Grade-A Mongolian Cable Knits',
-    tag: 'Quiet Luxury',
-    badge: 'Loro Piana',
+    subtitle: 'Two-Ply Cable Knit Sweaters',
+    tag: 'Knitwear',
+    badge: 'Popular',
     image: '/images/menswear/ivory-cashmere-sweater.jpg',
     discount: 'Min 40% off',
     category: 'Knitwear & Sweaters'
@@ -58,7 +58,7 @@ const CELEBRATE_ITEMS: CelebrateCard[] = [
     id: 'cel-5',
     oneWord: 'Trousers',
     subtitle: 'Charcoal & Ivory Pleated Pants',
-    tag: 'Sartorial Trousers',
+    tag: 'Formal Trousers',
     badge: 'Trending',
     image: '/images/menswear/charcoal-flannel-trousers.jpg',
     discount: 'Min 35% off',
@@ -94,10 +94,10 @@ export const StylesToCelebrate: React.FC = () => {
               {storeContent.stylesEyebrow || 'OCCASION EDIT'}
             </span>
             <h2 className="text-2xl sm:text-3xl font-serif font-semibold text-[#121316] tracking-tight">
-              {storeContent.stylesTitle || 'Styles To Celebrate In'}
+              {storeContent.stylesTitle || 'Styles For Every Occasion'}
             </h2>
             <p className="text-xs sm:text-sm text-[#645E56] mt-1">
-              {storeContent.stylesSubtitle || 'Curated Savile Row suiting, Chesterfield coats, pleated flannel trousers & black-tie eveningwear.'}
+              {storeContent.stylesSubtitle || 'Tailored wool suits, Chesterfield coats, pleated flannel trousers & black-tie eveningwear.'}
             </p>
           </div>
 

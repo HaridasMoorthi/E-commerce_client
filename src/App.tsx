@@ -29,7 +29,7 @@ const LegalModal = lazy(() =>
 
 const ViewFallback: React.FC = () => (
   <div className="min-h-[60vh] flex items-center justify-center bg-[#FAF8F4] text-xs tracking-widest uppercase text-[#746A5E]">
-    Loading Atelier View...
+    Loading Store...
   </div>
 );
 

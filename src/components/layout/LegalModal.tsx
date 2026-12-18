@@ -46,8 +46,8 @@ export const LegalModal: React.FC = () => {
       return {
         title: 'Shipping & Express Dispatch Timelines',
         paragraphs: [
-          '1. Atelier Inspection & Boxing: All Savile Row tailored suits, dress shirts, trousers, knitwear, and Goodyear-welted shoes undergo quality inspection before leaving our Mumbai flagship dispatch vault.',
-          '2. Complimentary Insured Delivery: Express domestic courier delivery is complimentary on all orders above ₹999 across India via Blue Dart Priority Air Express and Delhivery Luxury Express.',
+          '1. Quality Check & Packing: All tailored suits, dress shirts, T-shirts, trousers, knitwear, and leather shoes undergo quality inspection before leaving our Hosur flagship dispatch store.',
+          '2. Complimentary Insured Delivery: Express domestic courier delivery is complimentary on all orders above ₹999 across India via Blue Dart and Delhivery.',
           '3. Live Waybill Tracking: Every order receives a unique Air Waybill (AWB) and 5-stage milestone tracker (Confirmed, Packed, On the Way, Reaching Soon, Delivered) visible strictly inside your private account.'
         ]
       };
@@ -55,8 +55,8 @@ export const LegalModal: React.FC = () => {
     return {
       title: '15-Day Returns & Exchanges Policy',
       paragraphs: [
-        '1. Return Eligibility: Unworn garments with original tags, cedar hangers, and woven seals may be exchanged or returned within 15 calendar days of delivery.',
-        '2. Complimentary Size Exchange: Need a different collar, waist, or chest fit? Request a pickup from your signed-in order concierge and a replacement size is dispatched immediately upon quality check.',
+        '1. Return Eligibility: Unworn garments with original store tags and labels may be exchanged or returned within 15 calendar days of delivery.',
+        '2. Complimentary Size Exchange: Need a different collar, waist, or chest size? Request an exchange from your signed-in order tracking page and a replacement size is dispatched immediately upon check.',
         '3. Refunds: Approved returns are credited back to the original payment method (UPI, Card, or bank account) within 5–7 business days.'
       ]
     };
@@ -77,7 +77,7 @@ export const LegalModal: React.FC = () => {
         <div className="px-5 py-4 border-b border-[#E5DFD3] bg-[#FAF8F4] flex items-center justify-between">
           <div>
             <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#9A7738] block">
-              OLD MONEY ATELIER &bull; CLIENT CHARTER
+              OLD MONEY STORE &bull; TERMS &amp; POLICIES
             </span>
             <h2 className="font-serif text-xl sm:text-2xl font-semibold text-[#121316]">
               {doc.title}

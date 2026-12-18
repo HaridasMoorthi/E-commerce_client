@@ -150,7 +150,7 @@ export const FilterSidebar: React.FC = () => {
               className="w-full flex items-center justify-between text-left cursor-pointer"
             >
               <span className="text-[11px] font-semibold text-stone-700">
-                {storeContent.plpBrandFilterTitle || 'Atelier / Brand'}
+                {storeContent.plpBrandFilterTitle || 'Brand'}
                 {filters.brands.length > 0 && (
                   <span className="ml-1.5 text-[10px] font-semibold text-[#9A7738]">
                     ({filters.brands.length})
@@ -244,7 +244,7 @@ export const FilterSidebar: React.FC = () => {
             >
               <span className="inline-flex items-center gap-1.5">
                 <Crown className="w-3.5 h-3.5" />
-                <span>{storeContent.plpLuxeToggleLabel || 'Atelier Luxe Only'}</span>
+                <span>{storeContent.plpLuxeToggleLabel || 'Signature Collection Only'}</span>
               </span>
               <span className="text-[10px] opacity-80">{filters.isLuxeOnly ? 'ON' : 'OFF'}</span>
             </button>

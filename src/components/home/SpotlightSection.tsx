@@ -15,8 +15,8 @@ interface SpotlightBrand {
 const SPOTLIGHT_BRANDS: SpotlightBrand[] = [
   {
     id: 'sp-1',
-    brandName: 'Savile Row Bespoke',
-    logoText: 'SAVILE ROW',
+    brandName: 'Old Money Tailoring',
+    logoText: 'OLD MONEY TAILORING',
     image: '/images/menswear/camel-chesterfield-overcoat.jpg',
     discount: 'Up to 50% off',
     subtitle: 'Camel Chesterfield Overcoats & Three-Piece Suits',

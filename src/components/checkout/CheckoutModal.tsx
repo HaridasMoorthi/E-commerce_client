@@ -302,7 +302,7 @@ export const CheckoutModal: React.FC = () => {
         key: intent.razorpay_key_id,
         amount: Math.round(Number(intent.amount) * 100),
         currency: 'INR',
-        name: intent.merchant_name || 'Old Money Atelier',
+        name: intent.merchant_name || 'Old Money Store',
         description: `Order Session ${intent.intent_id}`,
         order_id: intent.razorpay_order_id,
         prefill: {
@@ -647,7 +647,7 @@ export const CheckoutModal: React.FC = () => {
                           <Smartphone className="w-4 h-4 text-emerald-600" />
                         </div>
                         <p className="text-[11px] text-gray-500 mt-0.5">
-                          Pay securely via GPay, PhonePe, Paytm, BHIM directly to {publicConfig?.merchant_name || 'Old Money Atelier'}
+                          Pay securely via GPay, PhonePe, Paytm, BHIM directly to {publicConfig?.merchant_name || 'Old Money Store'}
                         </p>
                       </div>
                     </label>

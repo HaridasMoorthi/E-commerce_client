@@ -149,7 +149,7 @@ export const ProductGrid: React.FC = () => {
               onClick={() => setFilters((prev) => ({ ...prev, isLuxeOnly: false }))}
               className="inline-flex items-center gap-1 bg-amber-50 border border-amber-300 px-2.5 py-1 rounded-full text-amber-900 cursor-pointer"
             >
-              <span>Atelier Luxe</span>
+              <span>Signature Only</span>
               <X className="w-3 h-3" />
             </button>
           )}

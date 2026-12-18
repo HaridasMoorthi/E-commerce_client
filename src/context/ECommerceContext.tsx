@@ -135,53 +135,53 @@ export const DEFAULT_NAV_ITEMS: NavMenuItem[] = [
 
 export const DEFAULT_STORE_CONTENT: StoreContent = {
   showAnnouncementBar: false,
-  announcementTicker: 'OLD MONEY ATELIER: COMPLIMENTARY EXPRESS DELIVERY ON ORDERS ABOVE ₹999',
-  brandTagline: 'Wear Your Legacy.',
+  announcementTicker: 'OLD MONEY MENSWEAR: FREE EXPRESS DELIVERY ON ORDERS ABOVE ₹999',
+  brandTagline: 'Classic Menswear.',
   themeBgColor: '#FAF8F4',
   themeAccentColor: '#9A7738',
   navItems: DEFAULT_NAV_ITEMS,
-  megaMenuBadge: 'HERITAGE CURATION',
-  megaMenuHeadline: 'Savile Row & Italian Sartorial Gentlemen Edit',
-  megaMenuDescription: 'Hand-tailored wool suits, crisp dress shirts, pleated trousers, pure cashmere & leather loafers.',
+  megaMenuBadge: 'NEW SEASON',
+  megaMenuHeadline: "Classic Men's Suits, Shirts & Tailored Trousers",
+  megaMenuDescription: 'Wool suits, Egyptian cotton dress shirts, T-shirts, pleated trousers, knitwear & leather loafers.',
   showHeroRail: true,
-  railHeroEyebrowLeft: 'NEW COLLECTION',
-  railHeroHeadline: 'Silhouettes that hang right.',
-  railHeroHint: 'Drag or arrow to browse · click to inspect',
-  railHeroManifestoLine1: 'Cut from Italian wool and cotton.',
-  railHeroManifestoLine2: 'Tailored for men. Made to last.',
+  railHeroEyebrowLeft: 'NEW ARRIVALS',
+  railHeroHeadline: 'Classic Menswear, Crafted Right.',
+  railHeroHint: 'Drag or use arrows to browse · click any piece',
+  railHeroManifestoLine1: 'Pure Italian wool & Supima cotton.',
+  railHeroManifestoLine2: 'Tailored fits for everyday wear.',
   heroHeadline: 'The Black-Tie Evening Edit',
-  heroSubheadline: 'Hand-tailored Savile Row Super 150s wool dinner tuxedos, double-breasted suits & camel Chesterfield coats',
-  heroTag: 'SAVILE ROW ATELIER · MENSWEAR ONLY',
-  heroButtonText: 'Shop the Collection',
+  heroSubheadline: 'Fine Super 150s wool dinner tuxedos, double-breasted suits & camel Chesterfield coats',
+  heroTag: "MEN'S SHIRTS, TROUSERS & SUITS",
+  heroButtonText: 'Shop Menswear',
   heroImage: '/images/menswear/hero-black-tie-tuxedo.jpg',
   showCategoryStrip: true,
   categoryStripEyebrow: 'MENSWEAR DEPARTMENTS',
   categoryStripTitle: 'Shop by Garment Category',
   showSpotlight: false,
-  spotlightEyebrow: 'HERITAGE HOUSES',
+  spotlightEyebrow: 'MENSWEAR BRANDS',
   spotlightTitle: 'In the Spotlight',
-  spotlightSubtitle: 'Heritage Menswear Houses & Private Sartorial Guilds',
+  spotlightSubtitle: 'Signature Menswear Brands & Tailoring',
   showStyles: false,
   stylesEyebrow: 'OCCASION EDIT',
-  stylesTitle: 'Styles To Celebrate In',
-  stylesSubtitle: 'Curated Savile Row suiting, Chesterfield coats, pleated flannel trousers & black-tie eveningwear.',
+  stylesTitle: 'Styles For Every Occasion',
+  stylesSubtitle: 'Tailored wool suits, Chesterfield coats, pleated flannel trousers & black-tie eveningwear.',
   showStylists: false,
-  stylistsEyebrow: 'SARTORIAL CURATION',
-  stylistsTitle: "Stylists' Picks",
+  stylistsEyebrow: 'SEASONAL HIGHLIGHTS',
+  stylistsTitle: "Recommended Styles",
   showLuxe: false,
-  luxeTitle: 'Luxe Bespoke',
-  luxeSubtitle: 'Immaculate Savile Row tailoring, Chesterfield coats, pleated wool trousers & pure cashmere',
-  luxeButtonText: 'DISCOVER THE COLLECTION',
+  luxeTitle: 'Signature Line',
+  luxeSubtitle: 'Fine wool suiting, Chesterfield coats, pleated wool trousers & pure cashmere',
+  luxeButtonText: 'VIEW COLLECTION',
   luxeBannerImage: '/images/menswear/camel-chesterfield-overcoat.jpg',
   showVault: true,
   showVaultTimer: false,
-  vaultEyebrow: 'CURATED COLLECTION · MENSWEAR',
-  vaultTitle: 'Shirts, Trousers, Suits & Tailoring',
-  vaultSubtitle: 'Switch department tabs below to explore shirts, pleated pants, blazers, knitwear, and footwear without clutter.',
+  vaultEyebrow: 'MENSWEAR STORE · ALL DEPARTMENTS',
+  vaultTitle: 'Shirts, T-Shirts, Trousers & Suits',
+  vaultSubtitle: 'Switch tabs below to browse shirts, T-shirts, pleated pants, blazers, sweaters, and footwear.',
   showAteliers: false,
-  ateliersEyebrow: 'HERITAGE HOUSES & SAVILE ROW',
-  ateliersTitle: 'The Designer Atelier Showcase',
-  ateliersSubtitle: "Direct from the legendary tailoring houses of London's Savile Row, Milan, and Biella.",
+  ateliersEyebrow: 'MENSWEAR BRANDS',
+  ateliersTitle: 'Featured Menswear Brands',
+  ateliersSubtitle: 'Tailored shirts, suits, trousers, and knitwear crafted with fine fabrics.',
   plpBackLabel: 'Back',
   plpReturnHomeLabel: 'Back to Home Page',
   plpAllTitle: 'All Menswear Collections',
@@ -200,30 +200,30 @@ export const DEFAULT_STORE_CONTENT: StoreContent = {
   plpDiscountFilterTitle: 'Discount',
   plpDiscountTiers: [30, 40, 50, 60],
   showFilterLuxeOnly: true,
-  plpLuxeToggleLabel: 'Old Money Luxe Only',
+  plpLuxeToggleLabel: 'Signature Collection Only',
   showPlpQuickTabs: true,
   plpSortLabel: 'Sort By:',
-  plpLuxeBadgeLabel: 'ATELIER LUXE',
+  plpLuxeBadgeLabel: 'SIGNATURE',
   plpBestsellerBadgeLabel: 'BESTSELLER',
-  plpVaultBadgeLabel: 'PRIVATE VAULT',
+  plpVaultBadgeLabel: 'FEATURED OFFER',
   plpCardViewLabel: 'View',
   showPlpPromoTile: true,
-  plpPromoBadge: 'PRIVILEGE REWARD',
-  plpPromoHeadline: 'Enjoy Extra ₹1,000 OFF with Privilege Code LEGACY1000',
-  plpPromoSubtext: 'Valid on bespoke tailoring & luxury orders above ₹3,999. Apply coupon in bag.',
+  plpPromoBadge: 'SPECIAL OFFER',
+  plpPromoHeadline: 'Enjoy Extra ₹1,000 OFF with Coupon Code LEGACY1000',
+  plpPromoSubtext: 'Valid on orders above ₹3,999. Apply coupon at checkout.',
   plpPromoCode: 'CODE: LEGACY1000',
-  footerDescription: 'Classic menswear tailoring, trousers, knitwear, and footwear from our Hosur flagship store.',
+  footerDescription: 'Classic menswear shirts, T-shirts, trousers, suits, knitwear, and footwear from our Hosur flagship store.',
   contactPhone: '+91 1800-267-4444 (Toll Free)',
   contactEmail: 'concierge@oldmoney.luxury',
-  contactAddress: 'Old Money Flagship Atelier, Bagalur Road, Hosur, Tamil Nadu - 635109',
+  contactAddress: 'Old Money Flagship Store, Bagalur Road, Hosur, Tamil Nadu - 635109',
   defaultShopLocation: 'Hosur, Tamil Nadu',
-  copyrightText: '© 2026 OLD MONEY. Wear Your Legacy. All Rights Reserved.',
+  copyrightText: '© 2026 OLD MONEY Menswear. All Rights Reserved.',
   termsTitle: 'Terms of Service',
   termsContent:
-    '1. Atelier Client Accounts: By creating an account or signing in with Google on OLD MONEY, you agree to provide accurate contact and delivery information and maintain the confidentiality of your password.\n\n2. Orders, Pricing & Offers: All menswear suits, shirts, trousers, knitwear, and footwear prices are listed in Indian Rupees (INR). Applicable markdowns and promo codes (such as LEGACY1000) are calculated transparently before checkout confirmation.\n\n3. Delivery & Private Order Access: Each client can only inspect, track, and manage orders placed under their own account email. Administrative staff access is strictly restricted to authorized personnel.\n\n4. Returns & Exchanges: Unworn garments with original atelier seals and tags qualify for 15-day complimentary returns or size exchanges.\n\n5. Intellectual Property: All garment photography, tailoring specifications, and brand marks belong exclusively to OLD MONEY Atelier.',
+    '1. Customer Accounts: By creating an account or signing in with Google on OLD MONEY, you agree to provide accurate contact and delivery information and keep your account credentials secure.\n\n2. Orders, Pricing & Offers: All menswear suits, shirts, T-shirts, trousers, knitwear, and footwear prices are listed in Indian Rupees (INR). Applicable markdowns and promo codes (such as LEGACY1000) are calculated transparently before checkout confirmation.\n\n3. Delivery & Private Order Access: Each customer can only view, track, and manage orders placed under their own account email. Administrative staff access is strictly restricted to authorized store staff.\n\n4. Returns & Exchanges: Unworn garments with original store tags qualify for 15-day complimentary returns or size exchanges.\n\n5. Intellectual Property: All garment photography, product descriptions, and brand marks belong exclusively to OLD MONEY.',
   privacyTitle: 'Privacy Policy',
   privacyContent:
-    '1. Data Collection: We collect only the information required to fulfill and deliver your menswear orders—including your full name, email address, delivery street address, pincode, and phone number for courier dispatch.\n\n2. Strictly Scoped Order Privacy: Customer accounts only display orders associated with that signed-in email address. Other clients cannot view your order history, garments, phone number, or shipping destination.\n\n3. Authentication Security: Passwords are encrypted and hashed on our Django/PostgreSQL backend with JSON Web Token (JWT) session verification and server-side rate limiting. Google OAuth credentials do not expose your password.\n\n4. Payment Protection: Checkout payments via UPI, Cards, or Cash on Delivery are processed cleanly without storing sensitive card numbers in client browser storage.\n\n5. Account & Deletion Requests: To update or erase your personal profile details, contact concierge@oldmoney.luxury.'
+    '1. Data Collection: We collect only the information required to fulfill and deliver your menswear orders—including your full name, email address, delivery street address, pincode, and phone number for courier dispatch.\n\n2. Strictly Scoped Order Privacy: Customer accounts only display orders associated with that signed-in email address. Other shoppers cannot view your order history, garments, phone number, or shipping destination.\n\n3. Authentication Security: Passwords are encrypted and hashed on our backend with secure session token verification and server-side rate limiting. Google OAuth sign-in never exposes your password.\n\n4. Payment Protection: Checkout payments via UPI, Cards, or Cash on Delivery are processed safely without storing raw card numbers in your browser.\n\n5. Account & Deletion Requests: To update or erase your personal profile details, contact concierge@oldmoney.luxury.'
 };
 
 export interface AdminUser {
@@ -421,261 +421,26 @@ const initialFilters: FilterState = {
   sortBy: 'relevance'
 };
 
-const INITIAL_ORDERS: AdminOrder[] = [
-  {
-    id: 'OM-842910',
-    customerName: 'Vikramaditya Oberoi',
-    phone: '+91 98765 43210',
-    email: 'v.oberoi@mayfair.co.in',
-    address: 'A-42 Connaught Place, Block B',
-    city: 'New Delhi',
-    pincode: '110001',
-    itemsCount: 2,
-    items: [
-      {
-        product: PRODUCTS[0], // Savile Row Double-Breasted Super 150s Wool Tuxedo Suit
-        selectedSize: '40R',
-        selectedColor: 'Midnight Obsidian',
-        quantity: 1
-      },
-      {
-        product: PRODUCTS[4], // Egyptian Giza Cotton French-Cuff Dress Shirt
-        selectedSize: '40 (15.75)',
-        selectedColor: 'Crisp Optic White',
-        quantity: 1
-      }
-    ],
-    totalAmount: 23998,
-    paymentMode: 'UPI Instant',
-    status: 'DISPATCHED',
-    awbNumber: 'OM-948210384',
-    carrier: 'Blue Dart Priority Express',
-    date: 'Nov 22, 2026',
-    originCity: 'Hosur, Tamil Nadu',
-    currentLocation: 'Jaipur Air Transit Hub',
-    etaText: 'Reaching Soon · Tomorrow by 2:00 PM',
-    progressPercent: 64,
-    trackingUpdates: [
-      {
-        id: 'cp-101',
-        title: 'Order Confirmed & Tailoring Verified',
-        location: 'Hosur Flagship Store, Tamil Nadu',
-        note: 'Garment measurements and fabric lot authenticated by master tailor.',
-        timestamp: 'Nov 22, 10:24 AM'
-      },
-      {
-        id: 'cp-102',
-        title: 'Packed & Quality Checked',
-        location: 'Hosur Dispatch Desk, Tamil Nadu',
-        note: 'Quality inspection passed; parcel sealed for courier pickup.',
-        timestamp: 'Nov 22, 03:45 PM'
-      },
-      {
-        id: 'cp-103',
-        title: 'On the Way · Line-Haul Air Cargo',
-        location: 'Jaipur Air Transit Hub',
-        note: 'Cleared intermediate transit hub, en route to New Delhi Flagship Hub.',
-        timestamp: 'Nov 23, 08:15 AM'
-      }
-    ]
-  },
-  {
-    id: 'OM-751924',
-    customerName: 'Aarav Malhotra',
-    phone: '+91 99887 76655',
-    email: 'aarav.m@outlook.com',
-    address: 'Penthouse 12, Altamount Road',
-    city: 'Mumbai',
-    pincode: '400026',
-    itemsCount: 1,
-    items: [
-      {
-        product: PRODUCTS[1], // Midnight Navy Silk Velvet Peak-Lapel Dinner Jacket
-        selectedSize: '42R',
-        selectedColor: 'Midnight Navy Velvet',
-        quantity: 1
-      }
-    ],
-    totalAmount: 14999,
-    paymentMode: 'HDFC Luxury Card',
-    status: 'PACKED',
-    awbNumber: 'OM-837261942',
-    carrier: 'Delhivery Luxury Express',
-    date: 'Nov 21, 2026',
-    originCity: 'Hosur, Tamil Nadu',
-    currentLocation: 'Hosur Flagship Store, Tamil Nadu',
-    etaText: 'Scheduled Handover · Tomorrow 11:00 AM',
-    progressPercent: 35,
-    trackingUpdates: [
-      {
-        id: 'cp-201',
-        title: 'Order Confirmed',
-        location: 'Hosur Flagship Store, Tamil Nadu',
-        note: 'Dinner jacket reserved from limited batch.',
-        timestamp: 'Nov 21, 11:10 AM'
-      },
-      {
-        id: 'cp-202',
-        title: 'Packed & Ready for Courier Pickup',
-        location: 'Hosur Dispatch Desk, Tamil Nadu',
-        note: 'Pressed, steamed, and sealed in protective suit carrier.',
-        timestamp: 'Nov 21, 04:20 PM'
-      }
-    ]
-  },
-  {
-    id: 'OM-629401',
-    customerName: 'Kabir Singhania',
-    phone: '+91 91234 56789',
-    email: 'kabir.singhania@heritage.org',
-    address: 'Bungalow 7, Jubilee Hills',
-    city: 'Hyderabad',
-    pincode: '500033',
-    itemsCount: 2,
-    items: [
-      {
-        product: PRODUCTS[2], // Pure Mongolian Cashmere Cable-Knit Polo Sweater
-        selectedSize: 'L',
-        selectedColor: 'Ivory Cream',
-        quantity: 1
-      },
-      {
-        product: PRODUCTS[3], // High-Waisted Double-Pleated Wool Flannel Gurkha Trousers
-        selectedSize: '34',
-        selectedColor: 'Charcoal Melange Flannel',
-        quantity: 1
-      }
-    ],
-    totalAmount: 15998,
-    paymentMode: 'UPI Instant',
-    status: 'DELIVERED',
-    awbNumber: 'OM-729103845',
-    carrier: 'Blue Dart Priority Express',
-    date: 'Nov 19, 2026',
-    originCity: 'Hosur, Tamil Nadu',
-    currentLocation: 'Jubilee Hills, Hyderabad',
-    etaText: 'Delivered & Signed',
-    progressPercent: 100,
-    trackingUpdates: [
-      {
-        id: 'cp-301',
-        title: 'Order Confirmed',
-        location: 'Hosur Flagship Store, Tamil Nadu',
-        note: 'Items pulled from private vault.',
-        timestamp: 'Nov 19, 09:00 AM'
-      },
-      {
-        id: 'cp-302',
-        title: 'On the Way · Regional Air Express',
-        location: 'Hyderabad Air Cargo Hub',
-        note: 'Arrived in destination city.',
-        timestamp: 'Nov 20, 07:30 AM'
-      },
-      {
-        id: 'cp-303',
-        title: 'Delivered to Recipient',
-        location: 'Jubilee Hills, Hyderabad',
-        note: 'Signed at Bungalow 7 concierge desk.',
-        timestamp: 'Nov 20, 02:18 PM'
-      }
-    ]
-  },
-  {
-    id: 'OM-512039',
-    customerName: 'Rohan Varma',
-    phone: '+91 98450 12345',
-    email: 'rohan.varma@techbangalore.in',
-    address: '42/1 100ft Road, Indiranagar',
-    city: 'Bengaluru',
-    pincode: '560038',
-    itemsCount: 1,
-    items: [
-      {
-        product: PRODUCTS[5], // Hand-Burnished Goodyear-Welted Leather Penny Loafers
-        selectedSize: '9 UK',
-        selectedColor: 'Oxblood Cordovan',
-        quantity: 1
-      }
-    ],
-    totalAmount: 12499,
-    paymentMode: 'UPI Instant',
-    status: 'REACHING_SOON',
-    awbNumber: 'OM-581920482',
-    carrier: 'Blue Dart Priority Express',
-    date: 'Nov 23, 2026',
-    originCity: 'Hosur, Tamil Nadu',
-    currentLocation: 'Indiranagar Local Hub, Bengaluru',
-    etaText: 'Reaching Soon · Within 3 Hours',
-    progressPercent: 88,
-    trackingUpdates: [
-      {
-        id: 'cp-401',
-        title: 'Order Confirmed & Packed',
-        location: 'Hosur Flagship Store, Tamil Nadu',
-        note: 'Hand-burnished pair inspected with cedar shoe trees.',
-        timestamp: 'Nov 22, 01:15 PM'
-      },
-      {
-        id: 'cp-402',
-        title: 'On the Way · Express Air Transit',
-        location: 'Kempegowda Cargo Terminal, Bengaluru',
-        note: 'Dispatched via priority air freight.',
-        timestamp: 'Nov 23, 06:00 AM'
-      },
-      {
-        id: 'cp-403',
-        title: 'Reaching Soon · Out for Delivery',
-        location: 'Indiranagar Local Hub, Bengaluru',
-        note: 'Courier en route to 100ft Road; OTP verification ready.',
-        timestamp: 'Nov 23, 11:05 AM'
-      }
-    ]
-  },
-  {
-    id: 'OM-394812',
-    customerName: 'Devendra Rao',
-    phone: '+91 94440 98765',
-    email: 'devendra.rao@chennaiclub.com',
-    address: '14 Poes Garden',
-    city: 'Chennai',
-    pincode: '600086',
-    itemsCount: 1,
-    items: [
-      {
-        product: PRODUCTS[6], // Double-Breasted Pure Cashmere Camel Chesterfield Overcoat
-        selectedSize: '42R',
-        selectedColor: 'Camel Melange',
-        quantity: 1
-      }
-    ],
-    totalAmount: 21499,
-    paymentMode: 'Amex Centurion',
-    status: 'DELIVERED',
-    awbNumber: 'OM-392817459',
-    carrier: 'Blue Dart Priority Express',
-    date: 'Nov 18, 2026',
-    originCity: 'Hosur, Tamil Nadu',
-    currentLocation: 'Poes Garden, Chennai',
-    etaText: 'Delivered & Signed',
-    progressPercent: 100,
-    trackingUpdates: [
-      {
-        id: 'cp-501',
-        title: 'Order Confirmed & Dispatched',
-        location: 'Hosur Flagship Store, Tamil Nadu',
-        note: 'Chesterfield coat packed in archival box.',
-        timestamp: 'Nov 18, 12:00 PM'
-      },
-      {
-        id: 'cp-502',
-        title: 'Delivered to Residence',
-        location: 'Poes Garden, Chennai',
-        note: 'Handed over in person with concierge receipt.',
-        timestamp: 'Nov 19, 04:40 PM'
-      }
-    ]
-  }
-];
+// Demo seed orders removed — only real placed & database orders are shown
+const INITIAL_ORDERS: AdminOrder[] = [];
+const DEMO_ORDER_IDS = new Set([
+  'OM-842910',
+  'OM-751924',
+  'OM-629401',
+  'OM-512039',
+  'OM-394812',
+  'OM-410367',
+  'OM-459033'
+]);
+const DEMO_USER_EMAILS = new Set([
+  'v.oberoi@mayfair.co.in',
+  'aarav.m@outlook.com',
+  'kabir.singhania@heritage.org',
+  'rohan.varma@techbangalore.in',
+  'devendra.rao@chennaiclub.com',
+  'royal.client@luxury.com',
+  'verifyclient@oldmoney.luxury'
+]);
 
 const ECommerceContext = createContext<ECommerceContextType | undefined>(undefined);
 
@@ -702,19 +467,35 @@ export const ECommerceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   // Dynamic Products, Brands, Categories State (v3 loads fresh classic-western menswear photography & rail cutouts)
   const [products, setProducts] = useState<Product[]>(() => {
     try {
-      const savedV3 = localStorage.getItem('om_products_v3');
+      const savedV3 = localStorage.getItem('om_products_v4') || localStorage.getItem('om_products_v3');
       if (savedV3) {
         const parsed: Product[] = JSON.parse(savedV3);
         if (Array.isArray(parsed) && parsed.length > 0) {
-          let normalized = parsed.map((p) =>
-            p.id === 'prod-11' && p.images?.[0] === '/images/menswear/black-tie-tuxedo-portrait.jpg'
-              ? {
-                  ...p,
-                  railCutout: '/images/menswear/cutouts/blazer-navy.png',
-                  images: ['/images/menswear/lake-como-riviera-blazer.jpg', ...(p.images.slice(1))]
-                }
-              : p
-          );
+          let normalized = parsed.map((p) => {
+            if (p.id === 'prod-11' && p.images?.[0] === '/images/menswear/black-tie-tuxedo-portrait.jpg') {
+              return {
+                ...p,
+                railCutout: '/images/menswear/cutouts/blazer-navy.png',
+                images: ['/images/menswear/lake-como-riviera-blazer.jpg', ...(p.images.slice(1))]
+              };
+            }
+            if (p.id === 'prod-14' && (!p.railCutout || p.railCutout === '/images/menswear/supima-crew-tshirt.jpg')) {
+              return {
+                ...p,
+                brand: p.brand === 'Loro Piana Atelier' ? 'Old Money Essentials' : p.brand,
+                railCutout: '/images/menswear/cutouts/tshirt-supima.png'
+              };
+            }
+            const cleanBrand =
+              p.brand === 'Savile Row Bespoke'
+                ? 'Old Money Tailoring'
+                : p.brand === 'Loro Piana Atelier'
+                  ? 'Old Money Essentials'
+                  : p.brand === 'Huntsman Savile Row'
+                    ? 'Huntsman London'
+                    : p.brand;
+            return cleanBrand !== p.brand ? { ...p, brand: cleanBrand } : p;
+          });
           const seedTee = PRODUCTS.find((p) => p.id === 'prod-14');
           if (seedTee && !normalized.some((p) => p.id === 'prod-14') && !localStorage.getItem('om_tshirts_migrated_v1')) {
             normalized = [...normalized, seedTee];
@@ -735,7 +516,7 @@ export const ECommerceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   });
   const [brands, setBrands] = useState<Brand[]>(() => {
     try {
-      const saved = localStorage.getItem('om_brands_v3');
+      const saved = localStorage.getItem('om_brands_v4');
       if (saved) {
         const parsed: Brand[] = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) return parsed;
@@ -745,12 +526,13 @@ export const ECommerceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   });
   const [registeredUsers, setRegisteredUsers] = useState<RegisteredCustomerRecord[]>(() => {
     try {
-      const saved = localStorage.getItem('om_registered_users_v1');
-      if (saved) {
-        const parsed: any[] = JSON.parse(saved);
+      const savedV2 = localStorage.getItem('om_registered_users_v2') || localStorage.getItem('om_registered_users_v1');
+      if (savedV2) {
+        const parsed: any[] = JSON.parse(savedV2);
         if (Array.isArray(parsed) && parsed.length > 0) {
-          // Strip any legacy plaintext password field from localStorage on load
-          return parsed.map(({ password: _stripped, ...rest }) => rest as RegisteredCustomerRecord);
+          return parsed
+            .filter((u) => !DEMO_USER_EMAILS.has(String(u.email || '').trim().toLowerCase()))
+            .map(({ password: _stripped, ...rest }) => rest as RegisteredCustomerRecord);
         }
       }
     } catch {}
@@ -762,22 +544,13 @@ export const ECommerceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         phone: '+91 1800-267-4444',
         role: 'admin',
         provider: 'email',
-        createdAt: 'Nov 2026'
-      },
-      {
-        id: 'seed-cust-1',
-        name: 'Vikramaditya Oberoi',
-        email: 'v.oberoi@mayfair.co.in',
-        phone: '+91 98765 43210',
-        role: 'customer',
-        provider: 'email',
-        createdAt: 'Nov 22, 2026'
+        createdAt: 'Dec 2026'
       }
     ];
   });
   const [categories, setCategories] = useState<Category[]>(() => {
     try {
-      const saved = localStorage.getItem('om_categories_v3');
+      const saved = localStorage.getItem('om_categories_v4') || localStorage.getItem('om_categories_v3');
       if (saved) {
         const parsed: Category[] = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) {
@@ -802,19 +575,19 @@ export const ECommerceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   // Dynamic Banners & Ticker State
   const [banners, setBanners] = useState<HeroBanner[]>(() => {
     try {
-      const saved = localStorage.getItem('om_banners_v3');
+      const saved = localStorage.getItem('om_banners_v4');
       if (saved) return JSON.parse(saved);
     } catch {}
     return HERO_BANNERS;
   });
   const [tickerText, setTickerText] = useState(
-    '✦ OLD MONEY SARTORIAL MENSWEAR: SAVILE ROW SUITS, VELVET TUXEDOS & PURE CASHMERE • COMPLIMENTARY EXPRESS DELIVERY ✦'
+    'OLD MONEY MENSWEAR: FREE EXPRESS DELIVERY ON ORDERS ABOVE ₹999'
   );
 
-  // Dynamic Storefront Content (v3 refreshes cleaner non-repetitive homepage defaults + custom nav)
+  // Dynamic Storefront Content (v4 replaces generic template copy cleanly)
   const [storeContent, setStoreContent] = useState<StoreContent>(() => {
     try {
-      const saved = localStorage.getItem('om_store_content_v3');
+      const saved = localStorage.getItem('om_store_content_v4');
       if (saved) {
         const parsed = JSON.parse(saved);
         const merged = { ...DEFAULT_STORE_CONTENT, ...parsed };
@@ -842,31 +615,32 @@ export const ECommerceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   useEffect(() => {
     try {
       localStorage.setItem('om_tshirts_migrated_v1', '1');
-      localStorage.setItem('om_categories_v3', JSON.stringify(categories));
+      localStorage.setItem('om_categories_v4', JSON.stringify(categories));
     } catch {}
   }, [categories]);
 
   useEffect(() => {
     try {
-      localStorage.setItem('om_brands_v3', JSON.stringify(brands));
+      localStorage.setItem('om_brands_v4', JSON.stringify(brands));
     } catch {}
   }, [brands]);
 
   useEffect(() => {
     try {
-      localStorage.setItem('om_registered_users_v1', JSON.stringify(registeredUsers));
+      localStorage.setItem('om_registered_users_v2', JSON.stringify(registeredUsers));
+      localStorage.removeItem('om_registered_users_v1');
     } catch {}
   }, [registeredUsers]);
 
   useEffect(() => {
     try {
-      localStorage.setItem('om_products_v3', JSON.stringify(products));
+      localStorage.setItem('om_products_v4', JSON.stringify(products));
     } catch {}
   }, [products]);
 
   useEffect(() => {
     try {
-      localStorage.setItem('om_banners_v3', JSON.stringify(banners));
+      localStorage.setItem('om_banners_v4', JSON.stringify(banners));
     } catch {}
   }, [banners]);
 
@@ -874,9 +648,8 @@ export const ECommerceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     setStoreContent((prev) => {
       const updated = { ...prev, ...updates };
       try {
+        localStorage.setItem('om_store_content_v4', JSON.stringify(updated));
         localStorage.setItem('om_store_content_v3', JSON.stringify(updated));
-        localStorage.setItem('om_store_content_v2', JSON.stringify(updated));
-        localStorage.setItem('om_store_content', JSON.stringify(updated));
       } catch (e) {
         console.warn('Error saving storeContent:', e);
       }
@@ -913,11 +686,15 @@ export const ECommerceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     setBanners(HERO_BANNERS);
     setTickerText(DEFAULT_STORE_CONTENT.announcementTicker);
     try {
+      localStorage.removeItem('om_store_content_v4');
       localStorage.removeItem('om_store_content_v3');
       localStorage.removeItem('om_store_content_v2');
       localStorage.removeItem('om_store_content');
+      localStorage.removeItem('om_categories_v4');
       localStorage.removeItem('om_categories_v3');
+      localStorage.removeItem('om_brands_v4');
       localStorage.removeItem('om_brands_v3');
+      localStorage.removeItem('om_banners_v4');
       localStorage.removeItem('om_banners_v3');
     } catch {}
   };
@@ -925,16 +702,16 @@ export const ECommerceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   // Dynamic Coupons State
   const [coupons, setCoupons] = useState<Coupon[]>(COUPONS);
 
-  // Dynamic Orders State
+  // Real Orders State (no demo seed orders — syncs from database)
   const [adminOrders, setAdminOrders] = useState<AdminOrder[]>(() => {
     try {
-      const saved = localStorage.getItem('om_admin_orders_v2');
+      const saved = localStorage.getItem('om_admin_orders_v3') || localStorage.getItem('om_admin_orders_v2');
+      localStorage.removeItem('om_admin_orders_v2');
       if (saved) {
         const parsed: AdminOrder[] = JSON.parse(saved);
-        return parsed.map((order) => {
-          const seed = INITIAL_ORDERS.find((i) => i.id === order.id);
-          return {
-            ...seed,
+        return parsed
+          .filter((order) => order?.id && !DEMO_ORDER_IDS.has(order.id))
+          .map((order) => ({
             ...order,
             originCity:
               storeContent.defaultShopLocation ||
@@ -944,23 +721,22 @@ export const ECommerceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
             currentLocation:
               order.currentLocation && !order.currentLocation.toLowerCase().includes('mumbai')
                 ? order.currentLocation
-                : seed?.currentLocation || `${order.city}`,
-            etaText: order.etaText || seed?.etaText || '2–3 Business Days',
-            progressPercent: order.progressPercent ?? seed?.progressPercent ?? 25,
-            trackingUpdates: (order.trackingUpdates || seed?.trackingUpdates || []).map((cp) => ({
+                : `${order.city}`,
+            etaText: order.etaText || '2–3 Business Days',
+            progressPercent: order.progressPercent ?? 25,
+            trackingUpdates: (order.trackingUpdates || []).map((cp) => ({
               ...cp,
               note: (cp.note || '').replace(/white-glove\s*/gi, 'express ')
             }))
-          };
-        });
+          }));
       }
     } catch {}
-    return INITIAL_ORDERS;
+    return [];
   });
 
   useEffect(() => {
     try {
-      localStorage.setItem('om_admin_orders_v2', JSON.stringify(adminOrders));
+      localStorage.setItem('om_admin_orders_v3', JSON.stringify(adminOrders));
     } catch {}
   }, [adminOrders]);
 
@@ -1071,26 +847,27 @@ export const ECommerceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       const res = await apiGetUsers();
       if (res.success && res.data?.users) {
         setRegisteredUsers((prev) => {
-          const map = new Map<string, RegisteredCustomerRecord>();
-          prev.forEach((u) => map.set(u.email.trim().toLowerCase(), u));
-          res.data!.users.forEach((bu) => {
-            const key = bu.email.trim().toLowerCase();
-            const existing = map.get(key);
-            map.set(key, {
-              id: bu.id,
-              name: bu.name,
-              email: key,
-              phone: bu.phone || existing?.phone || '',
-              role: bu.role,
-              provider: existing?.provider || 'email',
-              createdAt: bu.created_at
-                ? new Date(bu.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
-                : existing?.createdAt || 'Active',
-              ordersCount: bu.orders_count,
-              totalSpend: bu.total_spend
+          const prevMap = new Map<string, RegisteredCustomerRecord>();
+          prev.forEach((u) => prevMap.set(u.email.trim().toLowerCase(), u));
+          return res.data!.users
+            .filter((bu) => !DEMO_USER_EMAILS.has(bu.email.trim().toLowerCase()))
+            .map((bu) => {
+              const key = bu.email.trim().toLowerCase();
+              const existing = prevMap.get(key);
+              return {
+                id: bu.id,
+                name: bu.name,
+                email: key,
+                phone: bu.phone || existing?.phone || '',
+                role: bu.role,
+                provider: existing?.provider || 'email',
+                createdAt: bu.created_at
+                  ? new Date(bu.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
+                  : existing?.createdAt || 'Active',
+                ordersCount: bu.orders_count,
+                totalSpend: bu.total_spend
+              };
             });
-          });
-          return Array.from(map.values());
         });
       }
     } catch {}
@@ -1110,6 +887,7 @@ export const ECommerceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const logout = (redirectTo: 'home' | 'login' = 'home') => {
     clearAuthTokens();
     setCurrentUser(null);
+    setAdminOrders([]);
     setLastOrderDetails(null);
     setActiveTrackingId('');
     if (redirectTo === 'login') {
@@ -1140,48 +918,71 @@ export const ECommerceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     }
   }, []);
 
-  // Load persisted orders from PostgreSQL for the signed-in Admin or Customer
+  // Load persisted orders & users from database for the signed-in Admin or Customer
   useEffect(() => {
     if (!currentUser) return;
     const isAdminUser = currentUser.role === 'admin';
+    if (isAdminUser) {
+      refreshAdminUsers();
+    }
     apiGetOrders(
       isAdminUser ? undefined : currentUser.email,
       isAdminUser ? undefined : currentUser.phone
     ).then((res) => {
-      if (res.success && res.data && res.data.length > 0) {
-        const postgresOrders: AdminOrder[] = res.data.map((o) => ({
-          id: o.order_id,
-          customerName: o.customer_name,
-          phone: o.customer_phone,
-          email: o.customer_email,
-          accountEmail: o.customer_email || currentUser.email,
-          address: o.street_address,
-          city: o.city,
-          pincode: o.pincode,
-          itemsCount: o.items ? o.items.length : 1,
-          items: o.items || [],
-          totalAmount: Number(o.total_amount),
-          paymentMode: o.payment_mode,
-          paymentStatus: o.payment_status,
-          paymentReference: o.payment_reference,
-          paymentIntentId: o.payment_intent_id,
-          status: o.status,
-          awbNumber: o.awb_number,
-          carrier: o.carrier,
-          date: 'Recent',
-          originCity: storeContent.defaultShopLocation || 'Hosur, Tamil Nadu',
-          currentLocation: o.status === 'DELIVERED' ? `${o.street_address}, ${o.city}` : o.status === 'DISPATCHED' ? `In Transit to ${o.city}` : storeContent.defaultShopLocation || 'Hosur, Tamil Nadu',
-          etaText: o.status === 'DELIVERED' ? 'Delivered & Signed' : '2–3 Business Days',
-          progressPercent: o.status === 'DELIVERED' ? 100 : o.status === 'DISPATCHED' ? 60 : o.status === 'PACKED' ? 35 : 15,
-          trackingUpdates: []
-        }));
+      if (res.success && Array.isArray(res.data)) {
         setAdminOrders((prev) => {
-          const existingIds = new Set(prev.map(p => p.id));
-          const newOrders = postgresOrders.filter(po => !existingIds.has(po.id));
-          return newOrders.length > 0 ? [...newOrders, ...prev] : prev;
+          const prevMap = new Map(prev.map((p) => [p.id, p]));
+          const dbOrders: AdminOrder[] = res.data!.map((o) => {
+            const existing = prevMap.get(o.order_id);
+            const formattedDate = o.created_at
+              ? new Date(o.created_at).toLocaleDateString('en-IN', {
+                  day: 'numeric',
+                  month: 'short',
+                  year: 'numeric'
+                })
+              : existing?.date || 'Recent';
+
+            return {
+              id: o.order_id,
+              customerName: o.customer_name,
+              phone: o.customer_phone,
+              email: o.customer_email,
+              accountEmail: o.customer_email || currentUser.email,
+              address: o.street_address,
+              city: o.city,
+              pincode: o.pincode,
+              itemsCount: o.items ? o.items.length : 1,
+              items: o.items || [],
+              totalAmount: Number(o.total_amount),
+              paymentMode: o.payment_mode,
+              paymentStatus: existing?.paymentStatus || o.payment_status,
+              paymentReference: o.payment_reference,
+              paymentIntentId: o.payment_intent_id,
+              status: existing?.status || o.status,
+              awbNumber: o.awb_number,
+              carrier: o.carrier,
+              date: formattedDate,
+              originCity: storeContent.defaultShopLocation || existing?.originCity || 'Hosur, Tamil Nadu',
+              currentLocation:
+                existing?.currentLocation ||
+                (o.status === 'DELIVERED'
+                  ? `${o.street_address}, ${o.city}`
+                  : o.status === 'DISPATCHED'
+                  ? `In Transit to ${o.city}`
+                  : `${o.city}`),
+              etaText:
+                existing?.etaText ||
+                (o.status === 'DELIVERED' ? 'Delivered & Signed' : '2–3 Business Days'),
+              progressPercent:
+                existing?.progressPercent ??
+                (o.status === 'DELIVERED' ? 100 : o.status === 'DISPATCHED' ? 60 : o.status === 'PACKED' ? 35 : 18),
+              trackingUpdates: existing?.trackingUpdates || []
+            };
+          });
+          return dbOrders;
         });
       }
-    }).catch(err => console.warn('PostgreSQL orders sync notice:', err));
+    }).catch(err => console.warn('Database orders sync notice:', err));
   }, [currentUser?.id, currentUser?.role, currentUser?.email]);
 
   useEffect(() => {
@@ -1804,7 +1605,14 @@ export const ECommerceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     }).catch(err => console.warn('PostgreSQL order persist notice:', err));
 
     setActiveTrackingId(newOrderId);
-    setLastOrderDetails(orderData);
+    setLastOrderDetails({
+      ...orderData,
+      awbNumber: newAdminOrder.awbNumber,
+      carrier: newAdminOrder.carrier,
+      paymentStatus: newAdminOrder.paymentStatus,
+      paymentReference: newAdminOrder.paymentReference,
+      contactEmail: ownerEmail
+    });
     setCart([]);
     setIsCheckoutOpen(false);
     setIsOrderSuccessOpen(true);

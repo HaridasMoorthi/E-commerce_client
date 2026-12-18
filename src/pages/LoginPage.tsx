@@ -595,7 +595,7 @@ export const LoginPage: React.FC = () => {
             Privacy Policy
           </button>
         </div>
-        <span>&copy; 2026 Old Money Atelier</span>
+        <span>&copy; 2026 OLD MONEY Menswear</span>
       </div>
 
     </div>

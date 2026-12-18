@@ -14,8 +14,8 @@ export const HERO_BANNERS: HeroBanner[] = [
   {
     id: 'hb-1',
     title: 'The Black-Tie Evening Edit',
-    subtitle: 'Hand-tailored Savile Row Super 150s wool dinner tuxedos with broad silk grosgrain lapels and French cuffs.',
-    tag: 'Savile Row Atelier',
+    subtitle: 'Fine Super 150s wool dinner tuxedos with broad silk grosgrain lapels and French cuffs.',
+    tag: 'Signature Menswear',
     desktopImage: '/images/menswear/hero-black-tie-tuxedo.jpg',
     mobileImage: '/images/menswear/hero-black-tie-tuxedo.jpg',
     linkText: 'Explore Tuxedos & Suits',
@@ -24,9 +24,9 @@ export const HERO_BANNERS: HeroBanner[] = [
   },
   {
     id: 'hb-2',
-    title: 'Quiet Luxury Cashmere & Tailoring',
-    subtitle: 'Grade-A Mongolian oatmeal cable-knit polos layered beneath espresso cashmere sport coats and pleated flannels.',
-    tag: 'Autumn / Winter Heritage',
+    title: 'Cashmere Sweaters & Winter Tailoring',
+    subtitle: 'Pure wool knitwear layered beneath structured blazers and pleated flannel trousers.',
+    tag: 'Autumn / Winter Store',
     desktopImage: '/images/menswear/hero-cashmere-library.jpg',
     mobileImage: '/images/menswear/hero-cashmere-library.jpg',
     linkText: 'Shop Cashmere & Knits',
@@ -36,8 +36,8 @@ export const HERO_BANNERS: HeroBanner[] = [
   {
     id: 'hb-3',
     title: 'Gurkha & Pleated Wool Trousers',
-    subtitle: 'High-waisted twin-buckle ivory Gurkhas, British charcoal flannel side-tabs, and Northampton penny loafers.',
-    tag: 'Sartorial Foundations',
+    subtitle: 'High-waisted twin-buckle ivory Gurkhas, charcoal flannel side-tabs, and leather penny loafers.',
+    tag: 'Tailored Trousers',
     desktopImage: '/images/menswear/ivory-gurkha-trousers.jpg',
     mobileImage: '/images/menswear/ivory-gurkha-trousers.jpg',
     linkText: 'Shop Tailored Trousers',
@@ -47,10 +47,10 @@ export const HERO_BANNERS: HeroBanner[] = [
 ];
 
 export const BANK_OFFERS = [
-  'HDFC Bank: Flat ₹1,500 instant discount on Luxury Credit Cards',
-  'Amex Sartorial: Extra 15% off on orders above ₹9,999 with code OLDMONEY15',
-  'Instant UPI: Assured ₹250 instant cashback on bespoke menswear',
-  'Free Express Courier Delivery on all orders'
+  'HDFC Bank: Flat ₹1,500 instant discount on Credit Cards',
+  'Amex Offer: Extra 15% off on orders above ₹9,999 with code OLDMONEY15',
+  'Instant UPI: Assured ₹250 instant cashback on online menswear orders',
+  'Free Express Courier Delivery on all orders above ₹999'
 ];
 
 export interface Moodboard {

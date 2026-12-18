@@ -14,8 +14,8 @@ interface FeaturedAtelier {
 const FEATURED_ATELIERS: FeaturedAtelier[] = [
   {
     id: 'at-1',
-    name: 'Savile Row Bespoke',
-    tag: 'BRITISH BESPOKE TAILORING',
+    name: 'Old Money Tailoring',
+    tag: 'FORMAL MENSWEAR',
     description: 'Double-breasted camel Chesterfield coats & three-piece wool suits',
     image: '/images/menswear/camel-chesterfield-overcoat.jpg',
     category: 'Suits & Tuxedos'
@@ -23,7 +23,7 @@ const FEATURED_ATELIERS: FeaturedAtelier[] = [
   {
     id: 'at-2',
     name: 'Brioni Milano',
-    tag: 'ITALIAN SARTORIAL EXCELLENCE',
+    tag: 'ITALIAN TAILORING',
     description: 'Lake Como unlined blazers, Giza dress shirts & tailored pants',
     image: '/images/menswear/lake-como-riviera-blazer.jpg',
     category: 'Suits & Tuxedos'
@@ -31,7 +31,7 @@ const FEATURED_ATELIERS: FeaturedAtelier[] = [
   {
     id: 'at-3',
     name: 'Ralph Lauren Purple Label',
-    tag: 'HERITAGE GENTLEMAN',
+    tag: 'CLASSIC AMERICAN MENSWEAR',
     description: 'High-waisted ivory Gurkha pants & pleated British wool flannels',
     image: '/images/menswear/ivory-gurkha-trousers.jpg',
     category: 'Trousers & Chinos'
@@ -46,25 +46,25 @@ const FEATURED_ATELIERS: FeaturedAtelier[] = [
   },
   {
     id: 'at-5',
-    name: 'Loro Piana Atelier',
-    tag: 'QUIET LUXURY CASHMERE',
-    description: 'Mongolian two-ply cable cashmere sweaters, knit polos & loafers',
+    name: 'Old Money Essentials',
+    tag: 'PURE CASHMERE KNITS',
+    description: 'Two-ply cable cashmere sweaters, knit polos & Supima T-shirts',
     image: '/images/menswear/ivory-cashmere-sweater.jpg',
     category: 'Knitwear & Sweaters'
   }
 ];
 
 const ALL_PARTNER_BRANDS = [
-  'SAVILE ROW BESPOKE',
+  'OLD MONEY TAILORING',
   'BRIONI MILANO',
   'RALPH LAUREN PURPLE LABEL',
   'TOM FORD TAILORING',
-  'LORO PIANA',
-  'ZEGNA SARTORIA',
+  'OLD MONEY ESSENTIALS',
+  'BIELLA WOOL MILL',
   'CANALI 1934',
   'HACKETT LONDON',
   'CHURCHS SHOEMAKERS',
-  'PATEK & HOROLOGY'
+  'CLASSIC WATCHES'
 ];
 
 export const BrandsCarousel: React.FC = () => {
@@ -82,13 +82,13 @@ export const BrandsCarousel: React.FC = () => {
               style={{ color: storeContent.themeAccentColor || '#9A7738' }}
             >
               <Crown className="w-3.5 h-3.5 text-[#9A7738]" style={{ color: storeContent.themeAccentColor || '#9A7738' }} />
-              <span>{storeContent.ateliersEyebrow || 'HERITAGE HOUSES & SAVILE ROW'}</span>
+              <span>{storeContent.ateliersEyebrow || 'MENSWEAR BRANDS'}</span>
             </div>
             <h2 className="text-2xl sm:text-4xl font-serif font-semibold text-[#121316] tracking-tight">
-              {storeContent.ateliersTitle || 'The Designer Atelier Showcase'}
+              {storeContent.ateliersTitle || 'Featured Menswear Brands'}
             </h2>
             <p className="text-xs sm:text-sm text-[#645E56] mt-1 max-w-xl">
-              {storeContent.ateliersSubtitle || "Direct from the legendary tailoring houses of London's Savile Row, Milan, and Biella."}
+              {storeContent.ateliersSubtitle || 'Tailored shirts, suits, trousers, and knitwear crafted with fine fabrics.'}
             </p>
           </div>
 
@@ -96,7 +96,7 @@ export const BrandsCarousel: React.FC = () => {
             onClick={() => openCategory('Suits & Tuxedos', 'men')}
             className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#121316] hover:text-[#9A7738] uppercase tracking-widest transition-colors cursor-pointer group"
           >
-            <span>VIEW ALL ATELIERS</span>
+            <span>VIEW ALL BRANDS</span>
             <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
           </button>
         </div>
@@ -135,7 +135,7 @@ export const BrandsCarousel: React.FC = () => {
                 </p>
 
                 <div className="pt-2 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-amber-300 group-hover:text-white transition-colors">
-                  <span className="border-b border-amber-400/40 pb-0.5">DISCOVER ATELIER</span>
+                  <span className="border-b border-amber-400/40 pb-0.5">EXPLORE BRAND</span>
                   <ArrowRight className="w-3 h-3 group-hover:translate-x-1 transition-transform" />
                 </div>
               </div>
@@ -148,7 +148,7 @@ export const BrandsCarousel: React.FC = () => {
           <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2.5">
             <span className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#9A7738] flex-shrink-0 flex items-center gap-1.5">
               <Crown className="w-3 h-3 text-[#9A7738]" />
-              <span>OFFICIAL ATELIER HOUSES</span>
+              <span>FEATURED BRANDS</span>
             </span>
             <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
               {ALL_PARTNER_BRANDS.slice(0, 7).map((brandName, idx) => (

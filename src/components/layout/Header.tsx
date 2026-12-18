@@ -289,7 +289,7 @@ export const Header: React.FC = () => {
             >
               <img
                 src="/old-money-horizontal-dark.png"
-                alt="OLD MONEY - Wear Your Legacy."
+                alt="OLD MONEY Menswear"
                 className="h-7 sm:h-8 w-auto object-contain transition-transform duration-300 group-hover:scale-[1.02]"
               />
             </button>

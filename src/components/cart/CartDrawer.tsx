@@ -83,7 +83,7 @@ export const CartDrawer: React.FC = () => {
                 </div>
                 <h3 className="font-bold text-base text-gray-900">Your bag is empty</h3>
                 <p className="text-xs text-gray-500 max-w-xs mx-auto">
-                  Explore our curated bespoke suits, dress shirts, pleated trousers &amp; fine leatherwear.
+                  Explore our menswear suits, shirts, T-shirts, pleated trousers &amp; leather loafers.
                 </p>
                 <button
                   onClick={() => setIsCartOpen(false)}

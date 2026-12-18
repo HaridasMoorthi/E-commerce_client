@@ -12,7 +12,7 @@
   max-height: 670px;
   background: var(--rail-bg);
   color: var(--rail-ink);
-  font-family: "Inter", system-ui, sans-serif;
+  font-family: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
   overflow: hidden;
   border-bottom: 1px solid #E5DFD3;
   user-select: none;
@@ -41,22 +41,22 @@
   gap: calc(15 * var(--u));
   font-size: calc(11.5 * var(--u));
   font-weight: 600;
-  letter-spacing: 0.18em;
+  letter-spacing: 0.16em;
   white-space: nowrap;
-  color: #5A5148;
+  color: #38332E;
   text-transform: uppercase;
 }
 
 .rail-eyebrow i {
   width: 1px;
   height: calc(12 * var(--u));
-  background: #C9C0B3;
+  background: #B8AE9F;
   display: inline-block;
 }
 
 .rail-eyebrow span:last-child {
-  color: #8A7F72;
-  letter-spacing: 0.2em;
+  color: #6B5D4D;
+  letter-spacing: 0.18em;
 }
 
 .rail-headline {
@@ -64,11 +64,11 @@
   left: 50%;
   transform: translateX(-50%);
   top: calc(54 * var(--u));
-  font-family: "Cormorant Garamond", Georgia, serif;
-  font-size: calc(54 * var(--u));
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: calc(46 * var(--u));
   font-weight: 600;
-  letter-spacing: -0.025em;
-  line-height: 1.06;
+  letter-spacing: -0.02em;
+  line-height: 1.08;
   white-space: nowrap;
   margin: 0;
 }
@@ -82,20 +82,13 @@
   margin-right: 0;
 }
 
-.rail-headline .w1 {
+.rail-headline .w1,
+.rail-headline .w2,
+.rail-headline .w3 {
   color: #141210;
 }
-.rail-headline .w2 {
-  color: #54493F;
-}
-.rail-headline .w3 {
-  color: #75675A;
-}
 .rail-headline .w4 {
-  background: linear-gradient(90deg, #A6968A, #C6B8A9);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: #8A682D;
 }
 
 /* Interactive Curved Rail Zone */
@@ -515,11 +508,11 @@
 }
 
 .qv-name {
-  font-family: "Cormorant Garamond", Georgia, serif;
-  font-size: 32px;
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 28px;
   font-weight: 600;
-  letter-spacing: -0.01em;
-  line-height: 1.15;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
   margin-top: 8px;
   color: var(--rail-ink);
 }
@@ -721,11 +714,11 @@ progress.rail-loading-spinner:indeterminate {
 
   .rail-headline {
     top: calc(44 * var(--u));
-    font-size: calc(36 * var(--u));
+    font-size: calc(28 * var(--u));
     white-space: normal;
     text-align: center;
-    width: calc(320 * var(--u));
-    line-height: 1.06;
+    width: calc(330 * var(--u));
+    line-height: 1.12;
   }
 
   .rail-zone {

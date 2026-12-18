@@ -41,10 +41,11 @@ function formatINR(price: number): string {
   return `₹${price.toLocaleString('en-IN')}`;
 }
 
-// Curated visual rhythm alternating Shirts -> Pants -> Coats -> Knitwear
+// Balanced visual rhythm alternating Shirts -> Pants -> T-Shirt -> Coats -> Knitwear
 const PRIORITY_ORDER = [
   'prod-5',  // Crisp White Western Dress Shirt
   'prod-4',  // Ivory Pleated Gurkha Pants
+  'prod-14', // Heavyweight Supima Cotton Crewneck T-Shirt
   'prod-12', // Classic Western Indigo Overshirt
   'prod-9',  // Charcoal Wool Flannel Pants
   'prod-7',  // Camel Cashmere Overcoat
@@ -54,7 +55,7 @@ const PRIORITY_ORDER = [
   'prod-8',  // Navy Silk-Cotton Knit Polo
   'prod-1',  // Black-Tie Double-Breasted Tuxedo
   'prod-10', // Unlined Navy Linen-Wool Blazer
-  'prod-11', // Windowpane Bespoke Wool Coat
+  'prod-11', // Windowpane Wool Coat
 ];
 
 export const MenswearRailHero: React.FC = () => {
@@ -689,20 +690,20 @@ export const MenswearRailHero: React.FC = () => {
     }, reduce ? 0 : 620);
   };
 
-  const rawHeadline = (storeContent.railHeroHeadline || 'Silhouettes that hang right.').trim();
+  const rawHeadline = (storeContent.railHeroHeadline || 'Classic Menswear, Crafted Right.').trim();
   const headlineWords = rawHeadline.split(/\s+/).filter(Boolean);
 
   return (
     <section
       ref={pageRef}
       className={`rail-page ${qvSlot ? 'qv-open' : ''}`}
-      aria-label="Curated Menswear Rail Hero"
+      aria-label="Menswear Featured Rail"
     >
       <div ref={stageRef} className="rail-stage">
         <div className="rail-eyebrow">
-          <span>{storeContent.railHeroEyebrowLeft || 'NEW COLLECTION'}</span>
+          <span>{storeContent.railHeroEyebrowLeft || 'NEW ARRIVALS'}</span>
           <i aria-hidden="true" />
-          <span>{storeContent.heroTag || 'SAVILE ROW ATELIER · MENSWEAR ONLY'}</span>
+          <span>{storeContent.heroTag || "MEN'S SHIRTS, TROUSERS & SUITS"}</span>
         </div>
 
         <h1 ref={headlineRef} className="rail-headline">
@@ -870,19 +871,19 @@ export const MenswearRailHero: React.FC = () => {
           <div ref={thumbRef} className="rail-thumb" />
         </div>
 
-        {/* Hero Bottom Right: Atelier Copy & Collection CTA */}
+        {/* Hero Bottom Right: Brand Copy & Collection CTA */}
         <div ref={footRightRef} className="rail-foot-right">
           <p>
-            {storeContent.railHeroManifestoLine1 || 'Cut from Italian wool and cotton.'}
+            {storeContent.railHeroManifestoLine1 || 'Pure Italian wool & Supima cotton.'}
             <br />
-            {storeContent.railHeroManifestoLine2 || 'Tailored for men. Made to last.'}
+            {storeContent.railHeroManifestoLine2 || 'Tailored fits for everyday wear.'}
           </p>
           <button
             type="button"
             className="rail-cta"
             onClick={() => openCategory('All', 'men')}
           >
-            <span>{storeContent.heroButtonText || 'Shop the Collection'}</span>
+            <span>{storeContent.heroButtonText || 'Shop Menswear'}</span>
             <svg viewBox="0 0 15 10" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden="true">
               <path d="M0 5h14M10 1l4 4-4 4" />
             </svg>
@@ -994,7 +995,7 @@ export const MenswearRailHero: React.FC = () => {
 
           <div className="qv-meta" data-in="">
             <span className="qv-fabric-note">
-              {qvSlot?.product.specifications?.Fabric || qvSlot?.product.category || 'Menswear Atelier'}
+              {qvSlot?.product.specifications?.Fabric || qvSlot?.product.category || 'Menswear Store'}
             </span>
             <button
               type="button"

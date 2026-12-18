@@ -35,9 +35,9 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
         {/* Badges Overlay */}
         <div className="absolute top-2.5 left-2.5 flex flex-col gap-1 z-10 pointer-events-none">
           {product.isLuxe && (
-            <span className="inline-flex items-center gap-1 bg-[#121316]/90 backdrop-blur-md text-[#D8BD82] font-cinzel font-semibold text-[9px] uppercase tracking-widest px-2.5 py-1 rounded-sm border border-[#D8BD82]/40 shadow-sm">
+            <span className="inline-flex items-center gap-1 bg-[#121316]/90 backdrop-blur-md text-[#D8BD82] font-sans font-semibold text-[9px] uppercase tracking-wider px-2.5 py-1 rounded-sm border border-[#D8BD82]/40 shadow-sm">
               <Crown className="w-2.5 h-2.5 text-[#D8BD82]" />
-              <span>{storeContent.plpLuxeBadgeLabel || 'ATELIER LUXE'}</span>
+              <span>{storeContent.plpLuxeBadgeLabel || 'SIGNATURE'}</span>
             </span>
           )}
           {product.isBestseller && !product.isLuxe && (
@@ -47,7 +47,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
           )}
           {product.isDealOfTheDay && (
             <span className="bg-[#4A121F]/90 backdrop-blur-md text-[#FAF8F4] border border-white/20 font-semibold text-[9px] uppercase tracking-wider px-2 py-0.5 rounded-sm shadow-sm">
-              {storeContent.plpVaultBadgeLabel || 'PRIVATE VAULT'}
+              {storeContent.plpVaultBadgeLabel || 'FEATURED OFFER'}
             </span>
           )}
         </div>

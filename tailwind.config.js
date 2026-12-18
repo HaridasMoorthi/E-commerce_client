@@ -31,9 +31,9 @@ export default {
       },
       fontFamily: {
         sans: ['Plus Jakarta Sans', 'Inter', 'system-ui', '-apple-system', 'sans-serif'],
-        serif: ['Cormorant Garamond', 'Playfair Display', 'Georgia', 'serif'],
-        display: ['Playfair Display', 'Cormorant Garamond', 'Georgia', 'serif'],
-        cinzel: ['Cinzel', 'serif']
+        serif: ['Playfair Display', 'Georgia', 'serif'],
+        display: ['Playfair Display', 'Georgia', 'serif'],
+        cinzel: ['Plus Jakarta Sans', 'Inter', 'sans-serif']
       },
       aspectRatio: {
         '3/4': '3 / 4',

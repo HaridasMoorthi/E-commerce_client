@@ -1,14 +1,14 @@
 import { Category, Brand } from '../types';
 
 export const BRANDS: Brand[] = [
-  { id: 'b1', name: 'Savile Row Bespoke', slug: 'savile-row', logo: '/images/menswear/black-tie-tuxedo-portrait.jpg', isLuxe: true },
+  { id: 'b1', name: 'Old Money Tailoring', slug: 'old-money-tailoring', logo: '/images/menswear/black-tie-tuxedo-portrait.jpg', isLuxe: true },
   { id: 'b2', name: 'Brioni Milano', slug: 'brioni', logo: '/images/menswear/lake-como-riviera-blazer.jpg', isLuxe: true },
   { id: 'b3', name: 'Ralph Lauren Purple Label', slug: 'ralph-lauren', logo: '/images/menswear/ivory-gurkha-trousers.jpg', isLuxe: true },
   { id: 'b4', name: 'Tom Ford Tailoring', slug: 'tom-ford', logo: '/images/menswear/western-indigo-overshirt.jpg', isLuxe: true },
-  { id: 'b5', name: 'Loro Piana Atelier', slug: 'loro-piana', logo: '/images/menswear/ivory-cashmere-sweater.jpg', isLuxe: true },
-  { id: 'b6', name: 'Zegna Sartoria', slug: 'zegna', logo: '/images/menswear/navy-knit-polo.jpg' },
+  { id: 'b5', name: 'Old Money Essentials', slug: 'old-money-essentials', logo: '/images/menswear/ivory-cashmere-sweater.jpg', isLuxe: true },
+  { id: 'b6', name: 'Biella Wool Mill', slug: 'biella-wool', logo: '/images/menswear/navy-knit-polo.jpg' },
   { id: 'b7', name: 'Canali 1934', slug: 'canali', logo: '/images/menswear/charcoal-flannel-trousers.jpg' },
-  { id: 'b8', name: 'Huntsman Savile Row', slug: 'huntsman', logo: '/images/menswear/camel-chesterfield-overcoat.jpg', isLuxe: true }
+  { id: 'b8', name: 'Huntsman London', slug: 'huntsman', logo: '/images/menswear/camel-chesterfield-overcoat.jpg', isLuxe: true }
 ];
 
 export const CATEGORIES: Category[] = [
@@ -27,7 +27,7 @@ export const CATEGORIES: Category[] = [
       },
       {
         id: 'm-suits',
-        name: 'Bespoke Suits',
+        name: 'Formal Suits',
         slug: 'suits',
         items: ['Three-Piece Suits', 'Double-Breasted Suits', 'Classic Two-Piece', 'Wool Flannel Suits', 'Linen Summer Suits']
       },
