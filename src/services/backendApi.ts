@@ -1,9 +1,12 @@
 /**
  * Django + PostgreSQL + SimpleJWT Backend Service Client
- * Production-grade API client connecting frontend to http://localhost:8002/api/
+ * Uses same-origin '/api' in production builds (Nginx reverse proxy) or VITE_API_BASE_URL,
+ * and falls back to http://localhost:8002/api in local development.
  */
 
-const API_BASE_URL = 'http://localhost:8002/api';
+const API_BASE_URL =
+  (import.meta.env.VITE_API_BASE_URL as string | undefined)?.trim() ||
+  (import.meta.env.PROD ? '/api' : 'http://localhost:8002/api');
 
 export interface AuthTokens {
   access: string;
