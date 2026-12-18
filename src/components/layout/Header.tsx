@@ -88,11 +88,11 @@ export const Header: React.FC = () => {
 
   const popularKeywords = [
     { query: 'Shirt', hint: 'Shirts & Polos' },
+    { query: 'T-Shirt', hint: 'T-Shirts' },
     { query: 'Gurkha Trousers', hint: 'Trousers & Chinos' },
     { query: 'Tuxedo Suit', hint: 'Suits & Tuxedos' },
     { query: 'Cashmere Sweater', hint: 'Knitwear & Sweaters' },
-    { query: 'Penny Loafers', hint: 'Shoes & Accessories' },
-    { query: 'Brioni Milano', hint: 'All' }
+    { query: 'Penny Loafers', hint: 'Shoes & Accessories' }
   ];
 
   // Live Autocomplete Products + Keyword Suggestions

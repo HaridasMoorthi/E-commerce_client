@@ -43,7 +43,8 @@ import {
   CreditCard,
   Lock,
   Landmark,
-  RefreshCw
+  RefreshCw,
+  Store
 } from 'lucide-react';
 import QRCode from 'qrcode';
 import { useECommerce, AdminOrder } from '../../context/ECommerceContext';
@@ -60,6 +61,7 @@ import {
 
 const MENSWEAR_PRESET_IMAGES = [
   { label: 'White Western Shirt', url: '/images/menswear/white-western-dress-shirt.jpg', cutout: '/images/menswear/cutouts/shirt-white.png' },
+  { label: 'Supima T-Shirt', url: '/images/menswear/supima-crew-tshirt.jpg', cutout: '/images/menswear/supima-crew-tshirt.jpg' },
   { label: 'Indigo Western Shirt', url: '/images/menswear/western-indigo-overshirt.jpg', cutout: '/images/menswear/cutouts/shirt-western-indigo.png' },
   { label: 'Navy Knit Polo', url: '/images/menswear/navy-knit-polo.jpg', cutout: '/images/menswear/cutouts/polo-navy.png' },
   { label: 'Gurkha Trousers', url: '/images/menswear/ivory-gurkha-trousers.jpg', cutout: '/images/menswear/cutouts/trousers-ivory.png' },
@@ -86,6 +88,17 @@ const GARMENT_TEMPLATES = [
     defaultMrp: '6999',
     defaultSizes: ['38', '40', '42', '44'],
     defaultImage: '/images/menswear/white-western-dress-shirt.jpg'
+  },
+  {
+    key: 'tshirt',
+    label: 'T-Shirt',
+    category: 'T-Shirts',
+    subCategory: 'Crewneck & Pima T-Shirts',
+    defaultTitle: 'Heavyweight Supima Cotton Crewneck T-Shirt',
+    defaultPrice: '2499',
+    defaultMrp: '4499',
+    defaultSizes: ['S', 'M', 'L', 'XL', 'XXL'],
+    defaultImage: '/images/menswear/supima-crew-tshirt.jpg'
   },
   {
     key: 'pant',
@@ -169,6 +182,7 @@ export const AdminDashboard: React.FC = () => {
     adminOrders,
     updateOrderStatus,
     updateOrderTracking,
+    applyDefaultShopLocation,
     addTrackingCheckpoint,
     deleteTrackingCheckpoint,
     storeContent,
@@ -201,15 +215,27 @@ export const AdminDashboard: React.FC = () => {
   const [chartPeriod, setChartPeriod] = useState<'7d' | '30d' | 'year'>('30d');
   const [hoveredPoint, setHoveredPoint] = useState<{ label: string; amount: number; x: number; y: number } | null>(null);
 
-  // Module 2: Orders Search & Filter + Master-Detail Order/Amount Inspector
+  // Module 2: Unified Orders & Route Tracking State
   const [orderQuery, setOrderQuery] = useState('');
   const [orderStatusFilter, setOrderStatusFilter] = useState<
     'ALL' | 'PLACED' | 'CONFIRMED' | 'PACKED' | 'DISPATCHED' | 'REACHING_SOON' | 'DELIVERED'
   >('ALL');
   const [selectedOrderDetailId, setSelectedOrderDetailId] = useState<string | null>(null);
+  const [orderInspectorTab, setOrderInspectorTab] = useState<'route' | 'items' | 'scans'>('route');
+  const [pipelineStageFilter, setPipelineStageFilter] = useState<
+    'ALL' | 'CONFIRMED' | 'PACKED' | 'DISPATCHED' | 'REACHING_SOON' | 'DELIVERED'
+  >('ALL');
   const [copiedAWB, setCopiedAWB] = useState<string | null>(null);
 
-  // Module 2B: Manual Route & Live Tracking Console State
+  // Default Shop Dispatch Location (saved once -> applied to all orders)
+  const [defaultShopDraft, setDefaultShopDraft] = useState<string>(
+    storeContent.defaultShopLocation || 'Hosur, Tamil Nadu'
+  );
+  useEffect(() => {
+    setDefaultShopDraft(storeContent.defaultShopLocation || 'Hosur, Tamil Nadu');
+  }, [storeContent.defaultShopLocation]);
+
+  // Manual Route & Live Tracking State
   const [selectedTrackOrderId, setSelectedTrackOrderId] = useState<string>(adminOrders[0]?.id || 'OM-842910');
   const [checkpointTitle, setCheckpointTitle] = useState('');
   const [checkpointLocation, setCheckpointLocation] = useState('');
@@ -232,15 +258,16 @@ export const AdminDashboard: React.FC = () => {
   const [productToast, setProductToast] = useState<string | null>(null);
 
   // Module 4: Add New Product Form State
+  const [selectedTemplateKey, setSelectedTemplateKey] = useState<string>('shirt');
   const [newTitle, setNewTitle] = useState('');
   const [newBrand, setNewBrand] = useState('Old Money Atelier');
   const [newCategory, setNewCategory] = useState('Shirts & Polos');
-  const [newSubCategory, setNewSubCategory] = useState('Bespoke Dress Shirts');
+  const [newSubCategory, setNewSubCategory] = useState('Dress Shirts');
   const [newPrice, setNewPrice] = useState('4499');
   const [newMrp, setNewMrp] = useState('6999');
   const [newSizes, setNewSizes] = useState<string[]>(['38', '40', '42', '44']);
   const [newDescription, setNewDescription] = useState(
-    'Exclusive Old Money sartorial garment tailored from long-staple European heritage textiles.'
+    'Tailored cotton menswear garment designed for crisp fit and everyday structured wear.'
   );
   const [newImage, setNewImage] = useState('/images/menswear/white-western-dress-shirt.jpg');
   const [newFeaturedOffer, setNewFeaturedOffer] = useState(true);
@@ -257,9 +284,11 @@ export const AdminDashboard: React.FC = () => {
   const [newBrandNameInput, setNewBrandNameInput] = useState('');
   const [userSearchQuery, setUserSearchQuery] = useState('');
 
-  // Module 5: Bulk Markdown Engine State
+  // Module 5: Offer Price & Manual Discount State
   const [markdownCategory, setMarkdownCategory] = useState<string>('all');
   const [markdownDiscount, setMarkdownDiscount] = useState<number>(20);
+  const [offerSearchQuery, setOfferSearchQuery] = useState<string>('');
+  const [manualPriceDrafts, setManualPriceDrafts] = useState<Record<string, { price: string; mrp: string }>>({});
   const [markdownNotice, setMarkdownNotice] = useState<string | null>(null);
 
   // Module 6: Complete CMS Storefront Editor State (synced with storeContent)
@@ -426,21 +455,45 @@ export const AdminDashboard: React.FC = () => {
     setTimeout(() => setCopiedAWB(null), 2000);
   };
 
-  // Run Bulk Markdown
+  // Apply Manual % Discount across a category (or reset at 0%)
   const handleRunBulkMarkdown = () => {
-    bulkApplySale(markdownCategory, markdownDiscount);
+    const pct = Math.max(0, Math.min(90, Math.round(Number(markdownDiscount) || 0)));
+    setMarkdownDiscount(pct);
+    bulkApplySale(markdownCategory, pct);
+    setManualPriceDrafts({});
     setMarkdownNotice(
-      `Applied ${markdownDiscount}% markdown across ${
-        markdownCategory === 'all' ? 'the entire store catalog' : markdownCategory
-      }. Live prices updated immediately.`
+      pct > 0
+        ? `Applied ${pct}% offer across ${markdownCategory === 'all' ? 'all store collections' : markdownCategory}. Live storefront prices updated.`
+        : `Cleared offer discount across ${markdownCategory === 'all' ? 'all store collections' : markdownCategory} (reset to MRP).`
     );
-    setTimeout(() => setMarkdownNotice(null), 4000);
+    setTimeout(() => setMarkdownNotice(null), 3500);
   };
 
-  // Apply quick product template (Shirt / Pant / Suit / Knitwear / Shoes)
+  // Save manual MRP & Offer Price for a single product row
+  const handleSaveManualProductOffer = (p: Product) => {
+    const draft = manualPriceDrafts[p.id];
+    const nextMrp = Math.max(1, Number(draft?.mrp ?? p.mrp) || p.mrp);
+    const nextPrice = Math.max(1, Math.min(nextMrp, Number(draft?.price ?? p.price) || p.price));
+    updateProduct(p.id, {
+      mrp: nextMrp,
+      price: nextPrice,
+      isDealOfTheDay: nextMrp > nextPrice
+    });
+    setManualPriceDrafts((prev) => {
+      const copy = { ...prev };
+      delete copy[p.id];
+      return copy;
+    });
+    const pct = nextMrp > nextPrice ? Math.round(((nextMrp - nextPrice) / nextMrp) * 100) : 0;
+    setMarkdownNotice(`Saved "${p.title}": Offer ₹${nextPrice.toLocaleString('en-IN')} / MRP ₹${nextMrp.toLocaleString('en-IN')} (${pct}% OFF).`);
+    setTimeout(() => setMarkdownNotice(null), 3200);
+  };
+
+  // Apply quick product template (Shirt / T-Shirt / Pant / Suit / Knitwear / Shoes)
   const applyGarmentTemplate = (tplKey: string) => {
     const tpl = GARMENT_TEMPLATES.find((t) => t.key === tplKey);
     if (!tpl) return;
+    setSelectedTemplateKey(tplKey);
     setNewCategory(tpl.category);
     setNewSubCategory(tpl.subCategory);
     setNewTitle(tpl.defaultTitle);
@@ -485,9 +538,9 @@ export const AdminDashboard: React.FC = () => {
         { name: 'Ivory Cream', hex: '#F3EFE6', imageIndex: 0 }
       ],
       description: newDescription.trim(),
-      fabricCare: ['Dry Clean Only', 'Low Steam Press', 'Store in Cedar Garment Carrier'],
-      specifications: { Material: 'Heritage Natural Fibers', Department: newCategory, Origin: 'Savile Row & Biella' },
-      tags: ['Bespoke', 'Old Money', newCategory]
+      fabricCare: ['Dry clean or gentle cold wash', 'Low steam press'],
+      specifications: { Material: 'Tailored Natural Blend', Department: newCategory },
+      tags: ['Menswear', newCategory, newSubCategory]
     });
 
     setNewTitle('');
@@ -543,44 +596,25 @@ export const AdminDashboard: React.FC = () => {
     setEditingProduct(null);
   };
 
-  // Manual Tracking Quick Stage Preset
-  const applyTrackingStagePreset = (
-    order: AdminOrder,
-    stage: AdminOrder['status'],
-    progress: number,
-    location: string,
-    eta: string,
-    autoLogTitle: string,
-    autoLogNote: string
-  ) => {
-    updateOrderTracking(order.id, {
-      status: stage,
-      progressPercent: progress,
-      currentLocation: location,
-      etaText: eta
-    });
-    addTrackingCheckpoint(order.id, {
-      title: autoLogTitle,
-      location,
-      note: autoLogNote,
-      timestamp: new Date().toLocaleString('en-IN', {
-        month: 'short',
-        day: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit'
-      })
-    });
-    setTrackingSaveToast(`Order #${order.id} updated to "${autoLogTitle}" (${progress}%). Customer route map updated.`);
+  const handleSaveDefaultShopLocation = (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    const cleaned = defaultShopDraft.trim() || 'Hosur, Tamil Nadu';
+    applyDefaultShopLocation(cleaned);
+    setDefaultShopDraft(cleaned);
+    setTrackingSaveToast(`Default shop location "${cleaned}" saved and applied to all orders.`);
     setTimeout(() => setTrackingSaveToast(null), 3500);
   };
 
-  const handleAddManualCheckpoint = (e: React.FormEvent) => {
+  const handleAddManualCheckpoint = (e: React.FormEvent, targetOrderId?: string) => {
     e.preventDefault();
-    if (!selectedTrackOrder || !checkpointTitle.trim()) return;
-    addTrackingCheckpoint(selectedTrackOrder.id, {
+    const order =
+      (targetOrderId ? adminOrders.find((o) => o.id === targetOrderId) : undefined) ||
+      selectedTrackOrder;
+    if (!order || !checkpointTitle.trim()) return;
+    addTrackingCheckpoint(order.id, {
       title: checkpointTitle.trim(),
-      location: checkpointLocation.trim() || selectedTrackOrder.currentLocation || selectedTrackOrder.city,
-      note: checkpointNote.trim() || 'Manual tracking scan recorded by store administrator.',
+      location: checkpointLocation.trim() || `${order.city}`,
+      note: checkpointNote.trim() || 'Tracking update added by store administrator.',
       timestamp: new Date().toLocaleString('en-IN', {
         month: 'short',
         day: 'numeric',
@@ -591,7 +625,7 @@ export const AdminDashboard: React.FC = () => {
     setCheckpointTitle('');
     setCheckpointLocation('');
     setCheckpointNote('');
-    setTrackingSaveToast(`Manual route checkpoint appended to #${selectedTrackOrder.id}.`);
+    setTrackingSaveToast(`Scan update added to #${order.id}.`);
     setTimeout(() => setTrackingSaveToast(null), 3000);
   };
 
@@ -702,6 +736,7 @@ export const AdminDashboard: React.FC = () => {
       o.id.toLowerCase().includes(q) ||
       o.customerName.toLowerCase().includes(q) ||
       o.city.toLowerCase().includes(q) ||
+      (o.address || '').toLowerCase().includes(q) ||
       (o.email || '').toLowerCase().includes(q) ||
       (o.awbNumber || '').toLowerCase().includes(q) ||
       o.phone.toLowerCase().includes(q) ||
@@ -771,9 +806,9 @@ export const AdminDashboard: React.FC = () => {
   // Friendly Breadcrumb Titles
   const moduleTitles: Record<AdminModule, { category: string; title: string }> = {
     'dashboard': { category: 'Overview', title: 'Store Sales & Summary' },
-    'pipeline': { category: 'Orders & Tracking', title: '5-Stage Fulfillment Board' },
-    'orders': { category: 'Orders & Tracking', title: 'All Customer Orders' },
-    'tracking-hub': { category: 'Orders & Tracking', title: 'Manual Route & Live Tracking' },
+    'pipeline': { category: 'Orders & Tracking', title: 'Order Stage View (5 Steps)' },
+    'orders': { category: 'Orders & Tracking', title: 'All Orders & Route Tracker' },
+    'tracking-hub': { category: 'Orders & Tracking', title: 'All Orders & Route Tracker' },
     'products': { category: 'Products & Pricing', title: 'All Garments & Stock' },
     'add-product': { category: 'Products & Pricing', title: 'Add New Garment' },
     'markdown': { category: 'Products & Pricing', title: 'Discounts & Offer Pricing' },
@@ -1084,7 +1119,7 @@ export const AdminDashboard: React.FC = () => {
                     {currentUser?.name || 'Administrator'}
                   </div>
                   <div className="text-[10px] text-slate-500 whitespace-nowrap">
-                    Hosur Store Admin
+                    {storeContent.defaultShopLocation || 'Hosur, Tamil Nadu'}
                   </div>
                 </div>
               </div>
@@ -1096,22 +1131,27 @@ export const AdminDashboard: React.FC = () => {
           {isOrdersSection && (
             <div className="px-4 sm:px-6 lg:px-8 py-2 bg-slate-50 border-t border-slate-200 flex items-center gap-2 overflow-x-auto no-scrollbar">
               {[
-                { id: 'orders', label: `All Orders (${adminOrders.length})` },
-                { id: 'pipeline', label: 'Stage Board (5 Steps)' },
-                { id: 'tracking-hub', label: 'Manual Route & Map Tracker' }
-              ].map((tab) => (
-                <button
-                  key={tab.id}
-                  onClick={() => setActiveModule(tab.id as AdminModule)}
-                  className={`text-xs font-medium px-3 py-1.5 rounded-md transition-all whitespace-nowrap cursor-pointer ${
-                    activeModule === tab.id
-                      ? 'bg-slate-900 text-white'
-                      : 'bg-white text-slate-600 border border-slate-200 hover:border-slate-300 hover:text-slate-900'
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              ))}
+                { id: 'orders', label: `All Orders & Route Tracker (${adminOrders.length})` },
+                { id: 'pipeline', label: 'Stage View (5 Steps)' }
+              ].map((tab) => {
+                const isTabActive =
+                  tab.id === 'orders'
+                    ? activeModule === 'orders' || activeModule === 'tracking-hub'
+                    : activeModule === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    onClick={() => setActiveModule(tab.id as AdminModule)}
+                    className={`text-xs font-medium px-3 py-1.5 rounded-md transition-all whitespace-nowrap cursor-pointer ${
+                      isTabActive
+                        ? 'bg-slate-900 text-white'
+                        : 'bg-white text-slate-600 border border-slate-200 hover:border-slate-300 hover:text-slate-900'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                );
+              })}
             </div>
           )}
 
@@ -1119,7 +1159,7 @@ export const AdminDashboard: React.FC = () => {
             <div className="px-4 sm:px-6 lg:px-8 py-2 bg-slate-50 border-t border-slate-200 flex items-center gap-2 overflow-x-auto no-scrollbar">
               {[
                 { id: 'products', label: `All Products (${products.length})` },
-                { id: 'add-product', label: '+ Add Shirt / Pant / Suit' },
+                { id: 'add-product', label: '+ Add Product' },
                 { id: 'markdown', label: 'Offer Price & Discounts' },
                 { id: 'categories', label: 'Categories' }
               ].map((tab) => (
@@ -1187,11 +1227,14 @@ export const AdminDashboard: React.FC = () => {
                 {/* Quick Admin Shortcut Bar */}
                 <div className="flex flex-wrap items-center gap-2 flex-shrink-0">
                   <button
-                    onClick={() => setActiveModule('tracking-hub')}
+                    onClick={() => {
+                      setOrderInspectorTab('route');
+                      setActiveModule('orders');
+                    }}
                     className="bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs font-medium px-3.5 py-2 rounded-lg transition-colors cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap"
                   >
                     <MapPin className="w-3.5 h-3.5 text-slate-500" />
-                    <span>Manual Order Tracking</span>
+                    <span>Orders &amp; Route Map</span>
                   </button>
                   <button
                     onClick={() => setActiveModule('markdown')}
@@ -1446,7 +1489,7 @@ export const AdminDashboard: React.FC = () => {
                         onClick={() => setActiveModule('pipeline')}
                         className="text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer"
                       >
-                        Stage Board &rarr;
+                        Stage View &rarr;
                       </button>
                     </div>
 
@@ -1458,12 +1501,12 @@ export const AdminDashboard: React.FC = () => {
                           bar: 'bg-slate-600'
                         },
                         {
-                          label: '2. Packed at Atelier',
+                          label: '2. Packed',
                           count: adminOrders.filter(o => o.status === 'PACKED').length,
                           bar: 'bg-indigo-600'
                         },
                         {
-                          label: '3. On the Way (Transit)',
+                          label: '3. On the Way',
                           count: adminOrders.filter(o => o.status === 'DISPATCHED').length,
                           bar: 'bg-amber-500'
                         },
@@ -1505,22 +1548,25 @@ export const AdminDashboard: React.FC = () => {
                       </strong>
                     </div>
                     <button
-                      onClick={() => setActiveModule('tracking-hub')}
+                      onClick={() => {
+                        setOrderInspectorTab('route');
+                        setActiveModule('orders');
+                      }}
                       className="w-full bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium py-2 rounded-lg transition-colors cursor-pointer"
                     >
-                      Open Manual Tracking Console
+                      Open Orders &amp; Route Tracker
                     </button>
                   </div>
                 </div>
 
               </div>
 
-              {/* Recent Orders with Direct Inline Status Control, Route Editor & Live Map */}
+              {/* Recent Orders with Direct Inline Status Control */}
               <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
                 <div className="flex items-center justify-between">
                   <div>
-                    <h3 className="text-sm font-semibold text-slate-900">Recent Customer Orders &amp; Route Control</h3>
-                    <p className="text-[11px] text-slate-500">Change stage directly, click Edit Route to update map location, or view customer Map Tracker.</p>
+                    <h3 className="text-sm font-semibold text-slate-900">Recent Customer Orders</h3>
+                    <p className="text-[11px] text-slate-500">Quick status update or open any order in the route tracker.</p>
                   </div>
                   <button
                     onClick={() => setActiveModule('orders')}
@@ -1536,21 +1582,20 @@ export const AdminDashboard: React.FC = () => {
                       key={order.id}
                       className="p-3.5 bg-slate-50/70 hover:bg-slate-100/70 border border-slate-200/80 rounded-lg flex flex-col lg:flex-row lg:items-center justify-between gap-3 text-xs transition-colors"
                     >
-                      <div>
+                      <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="font-mono font-semibold text-slate-900">#{order.id}</span>
                           <span className="text-slate-900 font-semibold">{order.customerName}</span>
-                          <span className="text-[11px] text-slate-500">&bull; {order.city}</span>
-                          <span className="text-[10px] font-medium text-slate-600 bg-white border border-slate-200 px-2 py-0.5 rounded-md">
-                            {order.currentLocation || `${order.city} Hub`} ({order.progressPercent ?? 45}%)
+                          <span className="text-[11px] text-slate-600 truncate max-w-[320px]">
+                            &bull; {order.address ? `${order.address}, ${order.city}` : order.city}
                           </span>
                         </div>
                         <p className="text-[11px] text-slate-500 mt-0.5">
-                          {order.carrier} &bull; AWB: <span className="font-mono">{order.awbNumber}</span> &bull; {order.etaText || 'Scheduled'}
+                          {order.carrier} &bull; AWB: <span className="font-mono">{order.awbNumber}</span>
                         </p>
                       </div>
 
-                      <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
+                      <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap shrink-0">
                         <span className="font-semibold tabular-nums text-slate-900 text-sm mr-1">
                           ₹{order.totalAmount.toLocaleString('en-IN')}
                         </span>
@@ -1567,18 +1612,14 @@ export const AdminDashboard: React.FC = () => {
                         </select>
                         <button
                           onClick={() => {
+                            setSelectedOrderDetailId(order.id);
                             setSelectedTrackOrderId(order.id);
-                            setActiveModule('tracking-hub');
+                            setOrderInspectorTab('route');
+                            setActiveModule('orders');
                           }}
-                          className="bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 text-[11px] font-medium px-2.5 py-1.5 rounded-md cursor-pointer transition-colors"
-                        >
-                          Edit Route
-                        </button>
-                        <button
-                          onClick={() => openTracking(order.id)}
                           className="bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-medium px-3 py-1.5 rounded-md cursor-pointer transition-colors"
                         >
-                          Customer Map
+                          Track &amp; Edit
                         </button>
                       </div>
                     </div>
@@ -1590,49 +1631,43 @@ export const AdminDashboard: React.FC = () => {
           )}
 
           {/* ═══════════════════════════════════════════════════════════
-              1.1 OVERVIEW: LIVE FULFILLMENT PIPELINE (5 STAGES)
+              1.1 ORDER STAGE VIEW (5 STEPS - CLEAN & EASY)
               ═══════════════════════════════════════════════════════════ */}
           {activeModule === 'pipeline' && (
             <div className="space-y-5 animate-fadeIn">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div>
-                  <h2 className="text-xl font-semibold text-slate-900 tracking-[-0.02em]">
-                    5-Stage Order Fulfillment Board
-                  </h2>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    Advance customer orders cleanly from Confirmed &rarr; Packed &rarr; On the Way &rarr; Reaching Soon &rarr; Delivered.
-                  </p>
-                </div>
-                <button
-                  onClick={() => setActiveModule('orders')}
-                  className="bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium px-4 py-2 rounded-lg transition-all cursor-pointer self-start sm:self-auto"
-                >
-                  Tabular Orders &rarr;
-                </button>
+              <div>
+                <h2 className="text-xl font-semibold text-slate-900 tracking-[-0.02em]">
+                  Order Stage View
+                </h2>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Click a stage to focus, advance orders in one click, or open any order in the route tracker.
+                </p>
               </div>
 
-              {/* 5 Stage Kanban Columns */}
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-3.5">
-                {[
+              {(() => {
+                const stageGroups = [
                   {
+                    id: 'CONFIRMED' as const,
                     title: '1. Confirmed',
                     dot: 'bg-slate-600',
                     badge: 'bg-slate-100 text-slate-700 border-slate-200',
                     orders: adminOrders.filter(o => o.status === 'CONFIRMED' || o.status === 'PLACED'),
                     nextStatus: 'PACKED' as const,
-                    nextLabel: 'Mark Packed',
-                    nextClass: 'bg-slate-900 hover:bg-slate-800 text-white'
+                    nextLabel: 'Move to Packed',
+                    nextClass: 'bg-slate-900 hover:bg-black text-white'
                   },
                   {
+                    id: 'PACKED' as const,
                     title: '2. Packed',
                     dot: 'bg-indigo-500',
                     badge: 'bg-indigo-50 text-indigo-700 border-indigo-200',
                     orders: adminOrders.filter(o => o.status === 'PACKED'),
                     nextStatus: 'DISPATCHED' as const,
-                    nextLabel: 'Ship On the Way',
+                    nextLabel: 'Mark On the Way',
                     nextClass: 'bg-indigo-600 hover:bg-indigo-700 text-white'
                   },
                   {
+                    id: 'DISPATCHED' as const,
                     title: '3. On the Way',
                     dot: 'bg-amber-500',
                     badge: 'bg-amber-50 text-amber-800 border-amber-200',
@@ -1642,6 +1677,7 @@ export const AdminDashboard: React.FC = () => {
                     nextClass: 'bg-amber-600 hover:bg-amber-700 text-white'
                   },
                   {
+                    id: 'REACHING_SOON' as const,
                     title: '4. Reaching Soon',
                     dot: 'bg-teal-500',
                     badge: 'bg-teal-50 text-teal-800 border-teal-200',
@@ -1651,6 +1687,7 @@ export const AdminDashboard: React.FC = () => {
                     nextClass: 'bg-teal-600 hover:bg-teal-700 text-white'
                   },
                   {
+                    id: 'DELIVERED' as const,
                     title: '5. Delivered',
                     dot: 'bg-emerald-500',
                     badge: 'bg-emerald-50 text-emerald-700 border-emerald-200',
@@ -1659,160 +1696,190 @@ export const AdminDashboard: React.FC = () => {
                     nextLabel: '',
                     nextClass: ''
                   }
-                ].map((col) => (
-                  <div key={col.title} className="bg-white border border-slate-200 rounded-xl p-3.5 flex flex-col">
-                    <div className="flex items-center justify-between pb-2.5 border-b border-slate-100 mb-3">
-                      <div className="flex items-center gap-2">
-                        <span className={`w-2 h-2 rounded-full ${col.dot}`} />
-                        <h4 className="font-semibold text-xs text-slate-900">{col.title}</h4>
-                      </div>
-                      <span className={`text-[11px] font-semibold tabular-nums px-2 py-0.5 rounded-md border ${col.badge}`}>
-                        {col.orders.length}
-                      </span>
+                ];
+
+                const visibleGroups =
+                  pipelineStageFilter === 'ALL'
+                    ? stageGroups
+                    : stageGroups.filter((g) => g.id === pipelineStageFilter);
+
+                return (
+                  <div className="space-y-4">
+                    {/* Clickable 5-Stage Counter Strip */}
+                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+                      <button
+                        type="button"
+                        onClick={() => setPipelineStageFilter('ALL')}
+                        className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
+                          pipelineStageFilter === 'ALL'
+                            ? 'bg-slate-900 text-white border-slate-900 shadow-xs'
+                            : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
+                        }`}
+                      >
+                        <div className={`text-[11px] font-medium ${pipelineStageFilter === 'ALL' ? 'text-slate-300' : 'text-slate-500'}`}>
+                          All Stages
+                        </div>
+                        <div className="text-lg font-bold tabular-nums mt-0.5">{adminOrders.length}</div>
+                      </button>
+
+                      {stageGroups.map((g) => {
+                        const isSelected = pipelineStageFilter === g.id;
+                        return (
+                          <button
+                            key={g.id}
+                            type="button"
+                            onClick={() => setPipelineStageFilter(isSelected ? 'ALL' : g.id)}
+                            className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
+                              isSelected
+                                ? 'bg-slate-900 text-white border-slate-900 shadow-xs'
+                                : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
+                            }`}
+                          >
+                            <div className="flex items-center gap-1.5">
+                              <span className={`w-2 h-2 rounded-full ${g.dot}`} />
+                              <span className={`text-[11px] font-medium truncate ${isSelected ? 'text-slate-200' : 'text-slate-600'}`}>
+                                {g.title}
+                              </span>
+                            </div>
+                            <div className="text-lg font-bold tabular-nums mt-0.5">{g.orders.length}</div>
+                          </button>
+                        );
+                      })}
                     </div>
 
-                    <div className="space-y-2.5 flex-1">
-                      {col.orders.map((order) => (
-                        <div key={order.id} className="p-3 bg-slate-50 border border-slate-200/80 rounded-lg space-y-2 text-xs">
-                          <div className="flex items-center justify-between">
-                            <span className="font-mono font-semibold text-slate-900">#{order.id}</span>
-                            <span className="font-semibold tabular-nums text-emerald-700">₹{order.totalAmount.toLocaleString('en-IN')}</span>
-                          </div>
-                          <div>
-                            <strong className="text-slate-900 block font-medium">{order.customerName}</strong>
-                            <span className="text-[11px] text-slate-500 block truncate">
-                              {order.currentLocation || order.city}
+                    {/* Clean Horizontal Stage Lists (No Narrow Crammed Columns) */}
+                    <div className="space-y-4">
+                      {visibleGroups.map((col) => (
+                        <div key={col.title} className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+                          <div className="px-4 py-3 bg-slate-50/80 border-b border-slate-200 flex items-center justify-between">
+                            <div className="flex items-center gap-2">
+                              <span className={`w-2 h-2 rounded-full ${col.dot}`} />
+                              <h4 className="font-semibold text-xs text-slate-900">{col.title}</h4>
+                            </div>
+                            <span className={`text-[11px] font-semibold tabular-nums px-2.5 py-0.5 rounded-full border ${col.badge}`}>
+                              {col.orders.length} {col.orders.length === 1 ? 'Order' : 'Orders'}
                             </span>
                           </div>
-                          <div className="flex flex-col gap-1.5 pt-1">
-                            {col.nextStatus && (
-                              <button
-                                onClick={() => updateOrderStatus(order.id, col.nextStatus!)}
-                                className={`w-full ${col.nextClass} text-[11px] font-medium py-1.5 rounded-md transition-colors cursor-pointer`}
-                              >
-                                {col.nextLabel} &rarr;
-                              </button>
-                            )}
-                            <button
-                              onClick={() => {
-                                setSelectedTrackOrderId(order.id);
-                                setActiveModule('tracking-hub');
-                              }}
-                              className="w-full bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-[11px] font-medium py-1 rounded-md transition-colors cursor-pointer"
-                            >
-                              Update Route / Map
-                            </button>
-                          </div>
+
+                          {col.orders.length === 0 ? (
+                            <div className="px-4 py-6 text-center text-xs text-slate-400">
+                              No orders currently in {col.title}
+                            </div>
+                          ) : (
+                            <div className="divide-y divide-slate-100">
+                              {col.orders.map((order) => (
+                                <div
+                                  key={order.id}
+                                  className="px-4 py-3 flex flex-col md:flex-row md:items-center justify-between gap-3 hover:bg-slate-50/60 transition-colors text-xs"
+                                >
+                                  <div className="min-w-0 space-y-1">
+                                    <div className="flex flex-wrap items-center gap-2">
+                                      <span className="font-mono font-bold text-slate-900 bg-slate-100 px-2 py-0.5 rounded">
+                                        #{order.id}
+                                      </span>
+                                      <strong className="text-slate-900 font-semibold">{order.customerName}</strong>
+                                      <span className="text-slate-400">&bull;</span>
+                                      <span className="text-slate-500 font-mono text-[11px]">{order.phone}</span>
+                                      <span className="text-[10px] font-medium px-2 py-0.5 rounded bg-slate-100 text-slate-700">
+                                        {order.paymentMode}
+                                      </span>
+                                    </div>
+                                    <div className="flex items-center gap-1.5 text-[11px] text-slate-600">
+                                      <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                                      <span className="truncate">
+                                        Client Delivery Address: <strong className="font-medium text-slate-800">{order.address ? `${order.address}, ` : ''}{order.city}{order.pincode ? ` - ${order.pincode}` : ''}</strong>
+                                      </span>
+                                    </div>
+                                  </div>
+
+                                  <div className="flex items-center gap-2.5 shrink-0">
+                                    <span className="font-bold tabular-nums text-slate-900 text-sm mr-1">
+                                      ₹{order.totalAmount.toLocaleString('en-IN')}
+                                    </span>
+                                    {col.nextStatus && (
+                                      <button
+                                        type="button"
+                                        onClick={() => updateOrderStatus(order.id, col.nextStatus!)}
+                                        className={`${col.nextClass} text-[11px] font-medium px-3 py-1.5 rounded-lg transition-colors cursor-pointer whitespace-nowrap`}
+                                      >
+                                        {col.nextLabel} &rarr;
+                                      </button>
+                                    )}
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setSelectedOrderDetailId(order.id);
+                                        setSelectedTrackOrderId(order.id);
+                                        setOrderInspectorTab('route');
+                                        setActiveModule('orders');
+                                      }}
+                                      className="bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-[11px] font-medium px-3 py-1.5 rounded-lg transition-colors cursor-pointer whitespace-nowrap"
+                                    >
+                                      Open Route
+                                    </button>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          )}
                         </div>
                       ))}
-                      {col.orders.length === 0 && (
-                        <div className="py-8 text-center text-slate-400 text-[11px]">
-                          No shipments
-                        </div>
-                      )}
                     </div>
                   </div>
-                ))}
-              </div>
+                );
+              })()}
             </div>
           )}
 
           {/* ═══════════════════════════════════════════════════════════
-              2. ENTERPRISE ORDERS & AMOUNT LEDGER
+              2. UNIFIED ORDERS, CLIENT ADDRESSES & ROUTE TRACKER
               ═══════════════════════════════════════════════════════════ */}
-          {activeModule === 'orders' && (
-            <div className="space-y-5 animate-fadeIn">
-              {/* Top Heading */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div>
-                  <h2 className="text-xl font-semibold text-slate-900 tracking-[-0.02em]">
-                    Customer Orders &amp; Amount Summary
-                  </h2>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    Review order amounts, payment methods, purchased garments, and update live delivery stages comfortably.
-                  </p>
+          {(activeModule === 'orders' || activeModule === 'tracking-hub') && (
+            <div className="space-y-4 animate-fadeIn">
+              {/* 1. Single Default Shop Dispatch Location Bar (Applies to ALL orders) */}
+              <form
+                onSubmit={handleSaveDefaultShopLocation}
+                className="bg-white border border-slate-200 rounded-xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3 shadow-2xs"
+              >
+                <div className="flex items-start gap-3">
+                  <div className="w-9 h-9 rounded-lg bg-slate-900 text-amber-300 flex items-center justify-center shrink-0">
+                    <Store className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <h2 className="text-sm font-semibold text-slate-900">
+                      Default Shop Location (Dispatch Origin for All Orders)
+                    </h2>
+                    <p className="text-[11px] text-slate-500">
+                      Enter your shop location once here to set it automatically across every order route map. Order cards below display only each client&apos;s delivery address.
+                    </p>
+                  </div>
                 </div>
-                <div className="flex items-center gap-2 text-xs">
+
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 lg:min-w-[420px]">
+                  <input
+                    type="text"
+                    value={defaultShopDraft}
+                    onChange={(e) => setDefaultShopDraft(e.target.value)}
+                    placeholder="e.g. Hosur, Tamil Nadu"
+                    className="flex-1 bg-slate-50 border border-slate-300 focus:bg-white rounded-lg px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-slate-900"
+                  />
                   <button
-                    type="button"
-                    onClick={() => setActiveModule('pipeline')}
-                    className="bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 font-medium px-3 py-1.5 rounded-lg cursor-pointer"
+                    type="submit"
+                    className="bg-slate-900 hover:bg-black text-white text-xs font-medium px-4 py-2 rounded-lg cursor-pointer whitespace-nowrap"
                   >
-                    Stage Board &rarr;
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setActiveModule('tracking-hub')}
-                    className="bg-slate-900 hover:bg-black text-white font-medium px-3.5 py-1.5 rounded-lg cursor-pointer inline-flex items-center gap-1.5"
-                  >
-                    <Navigation className="w-3.5 h-3.5 text-sky-400" />
-                    <span>Manual Route Console</span>
+                    Set for All Orders
                   </button>
                 </div>
-              </div>
+              </form>
 
-              {/* Enterprise Order & Amount KPI Cards */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-                <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-1">
-                  <div className="flex items-center justify-between text-[11px] font-medium text-slate-500">
-                    <span>Total Order Value</span>
-                    <DollarSign className="w-4 h-4 text-emerald-600" />
-                  </div>
-                  <div className="text-2xl font-bold text-slate-900 tabular-nums tracking-tight">
-                    ₹{liveOrdersRevenue.toLocaleString('en-IN')}
-                  </div>
-                  <div className="text-[11px] text-slate-500 tabular-nums">
-                    Avg. <span className="font-semibold text-slate-800">₹{avgOrderValue.toLocaleString('en-IN')}</span> per order
-                  </div>
+              {trackingSaveToast && (
+                <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg text-xs text-emerald-800 font-medium flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                  <span>{trackingSaveToast}</span>
                 </div>
+              )}
 
-                <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-1">
-                  <div className="flex items-center justify-between text-[11px] font-medium text-slate-500">
-                    <span>Prepaid &amp; COD Split</span>
-                    <ShoppingBag className="w-4 h-4 text-slate-700" />
-                  </div>
-                  <div className="text-2xl font-bold text-slate-900 tabular-nums tracking-tight">
-                    {adminOrders.length} Orders
-                  </div>
-                  <div className="text-[11px] text-slate-600 flex items-center gap-1.5 flex-wrap tabular-nums">
-                    <span className="text-emerald-700 font-semibold whitespace-nowrap">
-                      ₹{orderFinancialStats.prepaidTotal.toLocaleString('en-IN')} Prepaid ({orderFinancialStats.prepaidCount})
-                    </span>
-                    <span className="text-slate-300">&bull;</span>
-                    <span className="text-amber-700 font-semibold whitespace-nowrap">
-                      ₹{orderFinancialStats.codTotal.toLocaleString('en-IN')} COD ({orderFinancialStats.codCount})
-                    </span>
-                  </div>
-                </div>
-
-                <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-1">
-                  <div className="flex items-center justify-between text-[11px] font-medium text-slate-500">
-                    <span>In Active Fulfillment</span>
-                    <Truck className="w-4 h-4 text-amber-600" />
-                  </div>
-                  <div className="text-2xl font-bold text-slate-900 tabular-nums tracking-tight">
-                    {orderFinancialStats.activeCount} Active
-                  </div>
-                  <div className="text-[11px] text-slate-500 tabular-nums">
-                    <span className="font-semibold text-amber-700">₹{orderFinancialStats.activeValue.toLocaleString('en-IN')}</span> in transit / packing
-                  </div>
-                </div>
-
-                <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-1">
-                  <div className="flex items-center justify-between text-[11px] font-medium text-slate-500">
-                    <span>Delivered &amp; Completed</span>
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                  </div>
-                  <div className="text-2xl font-bold text-slate-900 tabular-nums tracking-tight">
-                    {orderFinancialStats.deliveredCount} Delivered
-                  </div>
-                  <div className="text-[11px] text-slate-500 tabular-nums">
-                    <span className="font-semibold text-emerald-700">₹{orderFinancialStats.deliveredValue.toLocaleString('en-IN')}</span> completed
-                  </div>
-                </div>
-              </div>
-
-              {/* Clean Filter & Search Toolbar */}
+              {/* 2. Compact Search & Stage Filter Toolbar */}
               <div className="bg-white border border-slate-200 rounded-xl p-3.5 space-y-3">
                 <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                   <div className="relative flex-1 max-w-lg">
@@ -1821,7 +1888,7 @@ export const AdminDashboard: React.FC = () => {
                       type="text"
                       value={orderQuery}
                       onChange={(e) => setOrderQuery(e.target.value)}
-                      placeholder="Search Order ID, customer name, city, phone, or garment..."
+                      placeholder="Search Order ID, client name, delivery address, city, or phone..."
                       className="w-full bg-slate-50 border border-slate-200 focus:bg-white rounded-lg pl-10 pr-8 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-900"
                     />
                     {orderQuery && (
@@ -1836,7 +1903,7 @@ export const AdminDashboard: React.FC = () => {
                   </div>
 
                   <div className="flex items-center gap-2 text-xs bg-slate-50 border border-slate-200 rounded-lg px-3 py-1.5 self-start lg:self-auto">
-                    <span className="text-slate-500">Filtered Total:</span>
+                    <span className="text-slate-500">Showing:</span>
                     <strong className="text-slate-900 tabular-nums">
                       {filteredOrders.length} {filteredOrders.length === 1 ? 'Order' : 'Orders'}
                     </strong>
@@ -1847,7 +1914,7 @@ export const AdminDashboard: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="flex items-center gap-1.5 overflow-x-auto text-xs font-medium no-scrollbar">
+                <div className="flex flex-wrap items-center gap-1.5 text-xs font-medium">
                   {([
                     { key: 'ALL', label: 'All Orders', count: adminOrders.length },
                     { key: 'CONFIRMED', label: 'Confirmed', count: adminOrders.filter((o) => o.status === 'CONFIRMED' || o.status === 'PLACED').length },
@@ -1858,6 +1925,7 @@ export const AdminDashboard: React.FC = () => {
                   ] as const).map((st) => (
                     <button
                       key={st.key}
+                      type="button"
                       onClick={() => setOrderStatusFilter(st.key)}
                       className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer whitespace-nowrap inline-flex items-center gap-1.5 ${
                         orderStatusFilter === st.key
@@ -1878,14 +1946,14 @@ export const AdminDashboard: React.FC = () => {
                 </div>
               </div>
 
-              {/* Spacious Enterprise Master-Detail Order & Amount Workspace */}
+              {/* 3. Balanced 2-Column Workspace (Sticky Inspector + Client-Address Order List) */}
               <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
-                {/* LEFT COLUMN: Comfortable Order Ledger List (7 Cols) */}
-                <div className="xl:col-span-7 space-y-2.5">
+                {/* LEFT COLUMN: Clean Order List (Client Delivery Address Only) */}
+                <div className="xl:col-span-5 xl:sticky xl:top-20 space-y-2.5 xl:max-h-[720px] xl:overflow-y-auto pr-0.5">
                   {filteredOrders.length === 0 ? (
                     <div className="bg-white border border-slate-200 rounded-xl p-10 text-center space-y-2 text-xs text-slate-500">
                       <Package className="w-8 h-8 text-slate-300 mx-auto" />
-                      <p className="font-semibold text-slate-800">No orders match this search or stage filter</p>
+                      <p className="font-semibold text-slate-800">No orders match this filter</p>
                       <button
                         type="button"
                         onClick={() => {
@@ -1902,35 +1970,36 @@ export const AdminDashboard: React.FC = () => {
                       const stage = getOrderStageMeta(order.status);
                       const isSelected = inspectedOrder?.id === order.id;
                       const firstItem = order.items?.[0];
-                      const firstThumb = firstItem?.product?.images?.[0] || '/images/menswear/black-tie-tuxedo-portrait.jpg';
                       const isCOD = (order.paymentMode || '').toUpperCase().includes('COD');
 
                       return (
-                        <div
+                        <button
                           key={order.id}
-                          onClick={() => setSelectedOrderDetailId(order.id)}
-                          className={`bg-white rounded-xl border p-4 cursor-pointer transition-all space-y-3 ${
+                          type="button"
+                          onClick={() => {
+                            setSelectedOrderDetailId(order.id);
+                            setSelectedTrackOrderId(order.id);
+                          }}
+                          className={`w-full text-left bg-white rounded-xl border p-3.5 cursor-pointer transition-all space-y-2 ${
                             isSelected
-                              ? 'border-slate-900 ring-1 ring-slate-900 shadow-sm'
+                              ? 'border-slate-900 ring-1 ring-slate-900 shadow-xs'
                               : 'border-slate-200 hover:border-slate-400'
                           }`}
                         >
-                          {/* Top Row: ID + Date + Stage | Amount + Payment */}
-                          <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
-                            <div className="flex items-center gap-2.5 flex-wrap">
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-2 min-w-0">
                               <span className="font-mono text-xs font-bold text-slate-900 bg-slate-100 px-2 py-0.5 rounded">
                                 #{order.id}
                               </span>
-                              <span className="text-[11px] text-slate-500">{order.date}</span>
-                              <span className={`inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${stage.pill}`}>
+                              <span className={`inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full border ${stage.pill}`}>
                                 <span className={`w-1.5 h-1.5 rounded-full ${stage.dot}`} />
                                 {stage.label}
                               </span>
                             </div>
 
-                            <div className="flex items-center gap-2">
+                            <div className="flex items-center gap-1.5 shrink-0">
                               <span
-                                className={`text-[10px] font-semibold uppercase px-2 py-0.5 rounded border ${
+                                className={`text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded border ${
                                   isCOD
                                     ? 'bg-amber-50 text-amber-800 border-amber-200'
                                     : 'bg-emerald-50 text-emerald-700 border-emerald-200'
@@ -1938,265 +2007,148 @@ export const AdminDashboard: React.FC = () => {
                               >
                                 {order.paymentMode}
                               </span>
-                              <span className="text-base font-bold text-slate-900 tabular-nums">
+                              <span className="text-sm font-bold text-slate-900 tabular-nums">
                                 ₹{order.totalAmount.toLocaleString('en-IN')}
                               </span>
                             </div>
                           </div>
 
-                          {/* Middle Row: Thumbnail + Customer + Ordered Dress */}
-                          <div className="flex items-center gap-3.5">
-                            <div className="w-12 h-14 rounded-lg bg-[#FAF7F2] border border-[#E5DFD3] overflow-hidden shrink-0">
-                              <img src={firstThumb} alt={firstItem?.product?.title || 'Garment'} className="w-full h-full object-contain p-0.5" />
-                            </div>
-                            <div className="flex-1 min-w-0">
-                              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
-                                <strong className="text-slate-900 font-semibold">{order.customerName}</strong>
-                                <span className="text-slate-400">&bull;</span>
-                                <span className="text-slate-600">{order.city}</span>
-                                <span className="text-slate-400">&bull;</span>
-                                <span className="text-slate-500 font-mono text-[11px]">{order.phone}</span>
-                              </div>
-                              <p className="text-xs text-slate-700 font-medium truncate mt-1">
-                                {firstItem
-                                  ? `${firstItem.quantity}x ${firstItem.product?.title || 'Garment'} (${firstItem.selectedSize})`
-                                  : `${order.itemsCount} Bespoke Item(s)`}
-                                {(order.items?.length || 0) > 1 && (
-                                  <span className="text-slate-400 font-normal"> + {(order.items?.length || 0) - 1} more item(s)</span>
-                                )}
-                              </p>
-                            </div>
+                          <div className="flex items-center justify-between gap-2 text-xs">
+                            <strong className="text-slate-900 font-semibold truncate">{order.customerName}</strong>
+                            <span className="text-slate-500 font-mono text-[11px] shrink-0">{order.phone}</span>
                           </div>
 
-                          {/* Bottom Row: Progress & Location | Quick Actions */}
-                          <div
-                            className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-[11px]"
-                            onClick={(e) => e.stopPropagation()}
-                          >
-                            <div className="flex items-center gap-2 text-slate-500 min-w-0">
-                              <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                              <span className="truncate max-w-[180px] text-slate-700 font-medium">
-                                {order.currentLocation || `${order.city} Hub`}
-                              </span>
-                              <div className="hidden sm:flex items-center gap-1.5">
-                                <div className="w-16 h-1.5 bg-slate-100 rounded-full overflow-hidden">
-                                  <div
-                                    className="h-full bg-slate-900 rounded-full transition-all"
-                                    style={{ width: `${order.progressPercent ?? 45}%` }}
-                                  />
-                                </div>
-                                <span className="font-mono text-[10px] text-slate-500">{order.progressPercent ?? 45}%</span>
-                              </div>
-                            </div>
-
-                            <div className="flex items-center gap-1.5 shrink-0">
-                              <select
-                                value={order.status}
-                                onChange={(e) => updateOrderStatus(order.id, e.target.value as any)}
-                                className="bg-slate-50 hover:bg-white border border-slate-300 rounded-md px-2 py-1 text-[11px] font-medium text-slate-800 focus:outline-none focus:border-slate-900 cursor-pointer"
-                              >
-                                <option value="CONFIRMED">Confirmed</option>
-                                <option value="PACKED">Packed</option>
-                                <option value="DISPATCHED">On the Way</option>
-                                <option value="REACHING_SOON">Reaching Soon</option>
-                                <option value="DELIVERED">Delivered</option>
-                              </select>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setSelectedTrackOrderId(order.id);
-                                  setActiveModule('tracking-hub');
-                                }}
-                                className="bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 text-[11px] font-medium px-2.5 py-1 rounded-md cursor-pointer whitespace-nowrap"
-                              >
-                                Edit Route
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => openTracking(order.id)}
-                                className="bg-slate-900 hover:bg-black text-white text-[11px] font-medium px-2.5 py-1 rounded-md cursor-pointer inline-flex items-center gap-1 whitespace-nowrap"
-                              >
-                                <Eye className="w-3 h-3 text-sky-400" />
-                                <span>View Map</span>
-                              </button>
-                            </div>
+                          <div className="flex items-start gap-1.5 text-[11px] text-slate-600">
+                            <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
+                            <span className="line-clamp-1">
+                              {order.address ? `${order.address}, ` : ''}{order.city}{order.pincode ? ` - ${order.pincode}` : ''}
+                            </span>
                           </div>
-                        </div>
+
+                          <div className="text-[11px] text-slate-500 truncate pt-1 border-t border-slate-100">
+                            {firstItem
+                              ? `${firstItem.quantity}x ${firstItem.product?.title || 'Garment'} (${firstItem.selectedSize})`
+                              : `${order.itemsCount} Item(s)`}
+                            {(order.items?.length || 0) > 1 && ` + ${(order.items?.length || 0) - 1} more`}
+                          </div>
+                        </button>
                       );
                     })
                   )}
                 </div>
 
-                {/* RIGHT COLUMN: Enterprise Order & Amount Details Inspector (5 Cols) */}
-                <div className="xl:col-span-5 xl:sticky xl:top-20">
+                {/* RIGHT COLUMN: Simple Tabbed Order & Route Panel */}
+                <div className="xl:col-span-7">
                   {inspectedOrder ? (
                     <div className="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden text-xs">
-                      {/* Inspector Header */}
-                      <div className="p-4 sm:p-5 bg-slate-900 text-white flex items-center justify-between gap-3">
-                        <div>
+                      {/* Header */}
+                      <div className="p-4 sm:p-5 bg-slate-900 text-white flex flex-wrap items-center justify-between gap-3">
+                        <div className="space-y-1">
                           <div className="flex items-center gap-2">
                             <span className="font-mono font-bold text-sm text-white">#{inspectedOrder.id}</span>
                             <span className="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded bg-white/15 text-amber-300 font-semibold">
                               {getOrderStageMeta(inspectedOrder.status).label}
                             </span>
                           </div>
-                          <p className="text-[11px] text-slate-300 mt-1">
-                            Placed {inspectedOrder.date} &bull; AWB:{' '}
+                          <p className="text-[11px] text-slate-300">
+                            {inspectedOrder.date} &bull; AWB:{' '}
                             <span className="font-mono text-white">{inspectedOrder.awbNumber}</span>
                           </p>
                         </div>
-                        <button
-                          type="button"
-                          onClick={() => handleCopyAWB(inspectedOrder.awbNumber)}
-                          className="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-[11px] font-medium inline-flex items-center gap-1.5 cursor-pointer shrink-0"
-                        >
-                          {copiedAWB === inspectedOrder.awbNumber ? (
-                            <>
-                              <Check className="w-3.5 h-3.5 text-emerald-400" />
-                              <span>Copied</span>
-                            </>
-                          ) : (
-                            <>
-                              <Copy className="w-3.5 h-3.5" />
-                              <span>Copy AWB</span>
-                            </>
-                          )}
-                        </button>
+
+                        <div className="flex items-center gap-2">
+                          <div className="text-right mr-2">
+                            <div className="text-[10px] text-slate-400">Order Total</div>
+                            <div className="text-base font-bold font-mono tabular-nums text-white">
+                              ₹{inspectedOrder.totalAmount.toLocaleString('en-IN')}
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => openTracking(inspectedOrder.id)}
+                            className="px-3 py-1.5 rounded-lg bg-white text-slate-900 hover:bg-amber-50 text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+                          >
+                            <span>Client View</span>
+                            <ExternalLink className="w-3 h-3" />
+                          </button>
+                        </div>
                       </div>
 
                       <div className="p-4 sm:p-5 space-y-4">
-                        {/* 1. Order Amount & Payment Breakdown */}
-                        <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
-                          <div className="flex items-center justify-between gap-2 flex-wrap">
-                            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                              Amount &amp; Payment Breakdown
+                        {/* Client Delivery Destination Banner (Client Address Only) */}
+                        <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                          <div className="space-y-0.5">
+                            <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 block">
+                              Client Delivery Address
                             </span>
-                            <div className="flex items-center gap-1.5">
-                              {inspectedOrder.paymentStatus && (
-                                <span
-                                  className={`text-[10px] font-semibold px-2 py-0.5 rounded border ${
-                                    inspectedOrder.paymentStatus === 'PAID'
-                                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                                      : inspectedOrder.paymentStatus === 'VERIFICATION_PENDING'
-                                      ? 'bg-amber-50 text-amber-800 border-amber-200'
-                                      : 'bg-slate-100 text-slate-700 border-slate-200'
-                                  }`}
-                                >
-                                  {inspectedOrder.paymentStatus.replace(/_/g, ' ')}
-                                </span>
-                              )}
-                              <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-800">
-                                {inspectedOrder.paymentMode}
-                              </span>
+                            <div className="font-semibold text-slate-900 text-xs">
+                              {inspectedOrder.customerName} &bull; <span className="font-mono font-normal text-slate-600">{inspectedOrder.phone}</span>
                             </div>
+                            <p className="text-slate-700 text-xs">
+                              {inspectedOrder.address}, {inspectedOrder.city}
+                              {inspectedOrder.pincode ? ` - ${inspectedOrder.pincode}` : ''}
+                            </p>
                           </div>
-                          {inspectedOrder.paymentReference && (
-                            <div className="flex items-center justify-between text-[11px] bg-white px-2.5 py-1.5 rounded border border-slate-200">
-                              <span className="text-slate-500">Payment Ref / UTR</span>
-                              <span className="font-mono font-semibold text-slate-900">{inspectedOrder.paymentReference}</span>
-                            </div>
-                          )}
-                          <div className="space-y-1.5 text-xs text-slate-600 pt-1">
-                            <div className="flex justify-between">
-                              <span>Garments Subtotal ({inspectedOrder.items?.length || inspectedOrder.itemsCount} item{(inspectedOrder.items?.length || inspectedOrder.itemsCount) === 1 ? '' : 's'})</span>
-                              <span className="font-mono tabular-nums text-slate-900">
-                                ₹{inspectedOrder.totalAmount.toLocaleString('en-IN')}
-                              </span>
-                            </div>
-                            <div className="flex justify-between">
-                              <span>Insured Express Shipping</span>
-                              <span className="text-emerald-700 font-semibold">Complimentary (₹0)</span>
-                            </div>
-                            <div className="flex justify-between items-baseline pt-2 border-t border-slate-200 text-sm font-bold text-slate-900">
-                              <span>Total Order Amount</span>
-                              <span className="text-lg font-mono tabular-nums text-slate-900">
-                                ₹{inspectedOrder.totalAmount.toLocaleString('en-IN')}
-                              </span>
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* 2. Ordered Garments List */}
-                        <div className="space-y-2">
-                          <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 block">
-                            Ordered Garments ({inspectedOrder.items?.length || 0})
-                          </span>
-                          <div className="space-y-2 max-h-52 overflow-y-auto pr-0.5">
-                            {(inspectedOrder.items || []).map((item: any, idx: number) => (
-                              <div
-                                key={idx}
-                                className="flex items-center gap-3 p-2.5 rounded-lg border border-slate-200 bg-white"
-                              >
-                                <div className="w-11 h-14 rounded bg-[#FAF7F2] border border-[#E5DFD3] overflow-hidden shrink-0">
-                                  <img
-                                    src={item.product?.images?.[0] || '/images/menswear/black-tie-tuxedo-portrait.jpg'}
-                                    alt={item.product?.title || 'Garment'}
-                                    className="w-full h-full object-contain p-0.5"
-                                  />
-                                </div>
-                                <div className="flex-1 min-w-0">
-                                  <p className="font-semibold text-slate-900 text-xs line-clamp-1">
-                                    {item.product?.title || 'Garment'}
-                                  </p>
-                                  <p className="text-[11px] text-slate-500 mt-0.5">
-                                    Size: <strong className="text-slate-800">{item.selectedSize}</strong> &bull; Qty:{' '}
-                                    <strong className="text-slate-800">{item.quantity}</strong>
-                                    {item.selectedColor ? ` • ${item.selectedColor}` : ''}
-                                  </p>
-                                </div>
-                                <span className="font-mono font-bold text-slate-900 shrink-0 tabular-nums">
-                                  ₹{((item.product?.price || 0) * (item.quantity || 1)).toLocaleString('en-IN')}
-                                </span>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-
-                        {/* 3. Customer & Delivery Address */}
-                        <div className="p-3.5 rounded-xl border border-slate-200 space-y-1.5">
-                          <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 block">
-                            Customer &amp; Delivery Destination
-                          </span>
-                          <div className="font-semibold text-slate-900">{inspectedOrder.customerName}</div>
-                          <div className="text-slate-600 flex items-center gap-3 text-[11px]">
-                            <span className="inline-flex items-center gap-1 font-mono">
-                              <Phone className="w-3 h-3 text-slate-400" />
-                              {inspectedOrder.phone}
-                            </span>
-                            {inspectedOrder.email && (
-                              <span className="font-mono text-slate-500 truncate">{inspectedOrder.email}</span>
+                          <button
+                            type="button"
+                            onClick={() => handleCopyAWB(inspectedOrder.awbNumber)}
+                            className="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-[11px] font-medium inline-flex items-center gap-1.5 cursor-pointer self-start sm:self-center shrink-0"
+                          >
+                            {copiedAWB === inspectedOrder.awbNumber ? (
+                              <>
+                                <Check className="w-3.5 h-3.5 text-emerald-600" />
+                                <span>Copied AWB</span>
+                              </>
+                            ) : (
+                              <>
+                                <Copy className="w-3.5 h-3.5" />
+                                <span>Copy AWB</span>
+                              </>
                             )}
-                          </div>
-                          <p className="text-slate-600 text-[11px] leading-relaxed">
-                            {inspectedOrder.address}, {inspectedOrder.city}
-                            {inspectedOrder.pincode ? ` - ${inspectedOrder.pincode}` : ''}
-                          </p>
+                          </button>
                         </div>
 
-                        {/* 4. Quick 1-Click Stage Pipeline Controls */}
-                        <div className="space-y-2">
-                          <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 block">
+                        {/* 1-Click 5-Stage Updater */}
+                        <div className="space-y-1.5">
+                          <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 block">
                             1-Click Stage Update
                           </span>
-                          <div className="grid grid-cols-5 gap-1">
+                          <div className="grid grid-cols-5 gap-1.5">
                             {(
                               [
-                                { id: 'CONFIRMED', label: 'Confirmed' },
-                                { id: 'PACKED', label: 'Packed' },
-                                { id: 'DISPATCHED', label: 'On Way' },
-                                { id: 'REACHING_SOON', label: 'Soon' },
-                                { id: 'DELIVERED', label: 'Delivered' }
+                                { id: 'CONFIRMED', label: '1. Confirmed', progress: 18, eta: 'Confirmed · Preparing Dispatch' },
+                                { id: 'PACKED', label: '2. Packed', progress: 35, eta: 'Packed · Ready for Pickup' },
+                                { id: 'DISPATCHED', label: '3. On Way', progress: 65, eta: 'On the Way · 1–2 Days' },
+                                { id: 'REACHING_SOON', label: '4. Soon', progress: 88, eta: 'Reaching Soon Today' },
+                                { id: 'DELIVERED', label: '5. Delivered', progress: 100, eta: 'Delivered & Signed' }
                               ] as const
                             ).map((st) => {
                               const active =
                                 inspectedOrder.status === st.id ||
                                 (st.id === 'CONFIRMED' && inspectedOrder.status === 'PLACED');
+                              const originLabel = storeContent.defaultShopLocation || 'Hosur, Tamil Nadu';
                               return (
                                 <button
                                   key={st.id}
                                   type="button"
-                                  onClick={() => updateOrderStatus(inspectedOrder.id, st.id)}
-                                  className={`py-1.5 px-1 rounded-md text-[10px] font-semibold transition-all cursor-pointer text-center ${
+                                  onClick={() => {
+                                    const nextTransit =
+                                      st.id === 'DELIVERED'
+                                        ? `${inspectedOrder.address}, ${inspectedOrder.city}`
+                                        : st.id === 'REACHING_SOON'
+                                        ? `${inspectedOrder.city} Delivery Hub`
+                                        : st.id === 'DISPATCHED'
+                                        ? `En Route to ${inspectedOrder.city}`
+                                        : originLabel;
+                                    updateOrderStatus(inspectedOrder.id, st.id);
+                                    updateOrderTracking(inspectedOrder.id, {
+                                      originCity: originLabel,
+                                      progressPercent: st.progress,
+                                      etaText: st.eta,
+                                      currentLocation: nextTransit
+                                    });
+                                  }}
+                                  className={`py-2 px-1 rounded-lg text-[10px] font-semibold transition-all cursor-pointer text-center truncate ${
                                     active
                                       ? 'bg-slate-900 text-white shadow-xs'
                                       : 'bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900'
@@ -2209,33 +2161,244 @@ export const AdminDashboard: React.FC = () => {
                           </div>
                         </div>
 
-                        {/* 5. Route & Live Tracking Actions */}
-                        <div className="grid grid-cols-2 gap-2.5 pt-1">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setSelectedTrackOrderId(inspectedOrder.id);
-                              setActiveModule('tracking-hub');
-                            }}
-                            className="bg-white hover:bg-slate-50 border border-slate-300 text-slate-900 font-semibold py-2.5 rounded-lg inline-flex items-center justify-center gap-1.5 cursor-pointer"
-                          >
-                            <Navigation className="w-3.5 h-3.5" />
-                            <span>Edit Hub &amp; Route</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => openTracking(inspectedOrder.id)}
-                            className="bg-slate-900 hover:bg-black text-white font-semibold py-2.5 rounded-lg inline-flex items-center justify-center gap-1.5 cursor-pointer"
-                          >
-                            <Eye className="w-3.5 h-3.5 text-sky-400" />
-                            <span>Customer Map</span>
-                          </button>
+                        {/* Clean 3-Tab Inspector Switcher */}
+                        <div className="border-b border-slate-200 flex flex-wrap items-center gap-x-5 gap-y-2 pt-1">
+                          {[
+                            { id: 'route' as const, label: `Route & Live Map (${inspectedOrder.progressPercent ?? 45}%)` },
+                            { id: 'items' as const, label: `Items & Payment (${inspectedOrder.items?.length || inspectedOrder.itemsCount || 1})` },
+                            { id: 'scans' as const, label: `Scan Updates (${(inspectedOrder.trackingUpdates || []).length})` }
+                          ].map((t) => (
+                            <button
+                              key={t.id}
+                              type="button"
+                              onClick={() => setOrderInspectorTab(t.id)}
+                              className={`pb-2.5 text-xs font-semibold border-b-2 transition-colors cursor-pointer whitespace-nowrap ${
+                                orderInspectorTab === t.id
+                                  ? 'border-slate-900 text-slate-900'
+                                  : 'border-transparent text-slate-500 hover:text-slate-800'
+                              }`}
+                            >
+                              {t.label}
+                            </button>
+                          ))}
                         </div>
+
+                        {/* TAB 1: ROUTE & LIVE GOOGLE MAP */}
+                        {orderInspectorTab === 'route' && (
+                          <div className="space-y-4">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                              <div className="space-y-1">
+                                <label className="font-medium text-slate-700 block">
+                                  Current Transit Hub (Optional)
+                                </label>
+                                <input
+                                  type="text"
+                                  value={inspectedOrder.currentLocation || ''}
+                                  onChange={(e) =>
+                                    updateOrderTracking(inspectedOrder.id, { currentLocation: e.target.value })
+                                  }
+                                  placeholder="e.g. Bengaluru Transit Hub"
+                                  className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-900"
+                                />
+                              </div>
+                              <div className="space-y-1">
+                                <label className="font-medium text-slate-700 block">Customer ETA Note</label>
+                                <input
+                                  type="text"
+                                  value={inspectedOrder.etaText || ''}
+                                  onChange={(e) => updateOrderTracking(inspectedOrder.id, { etaText: e.target.value })}
+                                  placeholder="e.g. Reaching Soon · Today 6 PM"
+                                  className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-900"
+                                />
+                              </div>
+                              <div className="space-y-1">
+                                <label className="font-medium text-slate-700 block">Courier Carrier</label>
+                                <input
+                                  type="text"
+                                  value={inspectedOrder.carrier}
+                                  onChange={(e) => updateOrderTracking(inspectedOrder.id, { carrier: e.target.value })}
+                                  className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-900"
+                                />
+                              </div>
+                              <div className="space-y-1">
+                                <label className="font-medium text-slate-700 block">Air Waybill (AWB)</label>
+                                <input
+                                  type="text"
+                                  value={inspectedOrder.awbNumber}
+                                  onChange={(e) => updateOrderTracking(inspectedOrder.id, { awbNumber: e.target.value })}
+                                  className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs font-mono text-slate-900"
+                                />
+                              </div>
+                            </div>
+
+                            <div className="bg-slate-50 border border-slate-200 rounded-lg p-3 space-y-1.5">
+                              <div className="flex items-center justify-between text-[11px]">
+                                <span className="font-medium text-slate-700">
+                                  Route Progress ({storeContent.defaultShopLocation || 'Hosur, Tamil Nadu'} &rarr; {inspectedOrder.city})
+                                </span>
+                                <span className="font-mono font-semibold text-slate-900 tabular-nums">
+                                  {inspectedOrder.progressPercent ?? 45}%
+                                </span>
+                              </div>
+                              <input
+                                type="range"
+                                min="0"
+                                max="100"
+                                value={inspectedOrder.progressPercent ?? 45}
+                                onChange={(e) =>
+                                  updateOrderTracking(inspectedOrder.id, { progressPercent: Number(e.target.value) })
+                                }
+                                className="w-full accent-slate-900 cursor-pointer"
+                              />
+                            </div>
+
+                            <GoogleRouteMap
+                              originName={storeContent.defaultShopLocation || inspectedOrder.originCity || 'Hosur, Tamil Nadu'}
+                              currentLocation={inspectedOrder.currentLocation}
+                              destAddress={inspectedOrder.address}
+                              destCity={inspectedOrder.city}
+                              progressPercent={inspectedOrder.progressPercent ?? 45}
+                              statusLabel={getOrderStageMeta(inspectedOrder.status).label}
+                              compact
+                            />
+                          </div>
+                        )}
+
+                        {/* TAB 2: ORDERED GARMENTS & PAYMENT BREAKDOWN */}
+                        {orderInspectorTab === 'items' && (
+                          <div className="space-y-4">
+                            <div className="space-y-2 max-h-60 overflow-y-auto pr-0.5">
+                              {(inspectedOrder.items || []).map((item: any, idx: number) => (
+                                <div
+                                  key={idx}
+                                  className="flex items-center gap-3 p-2.5 rounded-lg border border-slate-200 bg-white"
+                                >
+                                  <div className="w-11 h-14 rounded bg-[#FAF7F2] border border-[#E5DFD3] overflow-hidden shrink-0">
+                                    <img
+                                      src={item.product?.images?.[0] || '/images/menswear/black-tie-tuxedo-portrait.jpg'}
+                                      alt={item.product?.title || 'Garment'}
+                                      className="w-full h-full object-contain p-0.5"
+                                    />
+                                  </div>
+                                  <div className="flex-1 min-w-0">
+                                    <p className="font-semibold text-slate-900 text-xs line-clamp-1">
+                                      {item.product?.title || 'Garment'}
+                                    </p>
+                                    <p className="text-[11px] text-slate-500 mt-0.5">
+                                      Size: <strong className="text-slate-800">{item.selectedSize}</strong> &bull; Qty:{' '}
+                                      <strong className="text-slate-800">{item.quantity}</strong>
+                                    </p>
+                                  </div>
+                                  <span className="font-mono font-bold text-slate-900 shrink-0 tabular-nums">
+                                    ₹{((item.product?.price || 0) * (item.quantity || 1)).toLocaleString('en-IN')}
+                                  </span>
+                                </div>
+                              ))}
+                            </div>
+
+                            <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                              <div className="flex items-center justify-between">
+                                <span className="font-medium text-slate-600">Payment Mode</span>
+                                <span className="font-semibold text-slate-900">{inspectedOrder.paymentMode}</span>
+                              </div>
+                              {inspectedOrder.paymentReference && (
+                                <div className="flex items-center justify-between">
+                                  <span className="font-medium text-slate-600">UTR / Ref</span>
+                                  <span className="font-mono font-semibold text-slate-900">{inspectedOrder.paymentReference}</span>
+                                </div>
+                              )}
+                              <div className="flex items-center justify-between pt-2 border-t border-slate-200 text-sm font-bold text-slate-900">
+                                <span>Total Amount</span>
+                                <span className="font-mono tabular-nums">₹{inspectedOrder.totalAmount.toLocaleString('en-IN')}</span>
+                              </div>
+                            </div>
+                          </div>
+                        )}
+
+                        {/* TAB 3: SCAN UPDATES */}
+                        {orderInspectorTab === 'scans' && (
+                          <div className="space-y-4">
+                            <form
+                              onSubmit={(e) => handleAddManualCheckpoint(e, inspectedOrder.id)}
+                              className="space-y-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl p-3.5"
+                            >
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                <input
+                                  type="text"
+                                  value={checkpointTitle}
+                                  onChange={(e) => setCheckpointTitle(e.target.value)}
+                                  placeholder="Update title (e.g. Dispatched from courier hub)"
+                                  required
+                                  className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-900"
+                                />
+                                <input
+                                  type="text"
+                                  value={checkpointLocation}
+                                  onChange={(e) => setCheckpointLocation(e.target.value)}
+                                  placeholder={`City / Hub (default: ${inspectedOrder.city})`}
+                                  className="bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-900"
+                                />
+                              </div>
+                              <div className="flex flex-col sm:flex-row gap-2">
+                                <input
+                                  type="text"
+                                  value={checkpointNote}
+                                  onChange={(e) => setCheckpointNote(e.target.value)}
+                                  placeholder="Optional note visible to client"
+                                  className="flex-1 bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-900"
+                                />
+                                <button
+                                  type="submit"
+                                  className="bg-slate-900 hover:bg-black text-white text-xs font-medium px-4 py-2 rounded-lg cursor-pointer inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
+                                >
+                                  <Plus className="w-3.5 h-3.5" />
+                                  <span>Add Update</span>
+                                </button>
+                              </div>
+                            </form>
+
+                            <div className="space-y-2 max-h-60 overflow-y-auto pr-0.5">
+                              {(inspectedOrder.trackingUpdates || []).length === 0 ? (
+                                <p className="text-xs text-slate-400 text-center py-6">
+                                  No scan updates recorded for this order yet.
+                                </p>
+                              ) : (
+                                [...(inspectedOrder.trackingUpdates || [])].reverse().map((cp) => (
+                                  <div
+                                    key={cp.id}
+                                    className="p-3 bg-slate-50 border border-slate-200 rounded-lg flex items-start justify-between gap-3 text-xs"
+                                  >
+                                    <div className="space-y-0.5">
+                                      <div className="flex flex-wrap items-center gap-2">
+                                        <strong className="text-slate-900 font-semibold">{cp.title}</strong>
+                                        <span className="text-[10px] font-medium bg-white border border-slate-200 px-2 py-0.5 rounded text-slate-600">
+                                          {cp.location}
+                                        </span>
+                                        <span className="text-[10px] font-mono text-slate-400">{cp.timestamp}</span>
+                                      </div>
+                                      <p className="text-[11px] text-slate-600">
+                                        {(cp.note || '').replace(/white-glove\s*/gi, 'express ')}
+                                      </p>
+                                    </div>
+                                    <button
+                                      type="button"
+                                      onClick={() => deleteTrackingCheckpoint(inspectedOrder.id, cp.id)}
+                                      className="p-1.5 text-rose-500 hover:text-rose-700 hover:bg-rose-50 rounded cursor-pointer shrink-0"
+                                      title="Remove update"
+                                    >
+                                      <Trash2 className="w-3.5 h-3.5" />
+                                    </button>
+                                  </div>
+                                ))
+                              )}
+                            </div>
+                          </div>
+                        )}
                       </div>
                     </div>
                   ) : (
                     <div className="bg-white border border-slate-200 rounded-xl p-8 text-center text-xs text-slate-500">
-                      Select an order on the left to inspect its full amount breakdown and garments.
+                      Select an order on the left to view client address, update stage, or check route map.
                     </div>
                   )}
                 </div>
@@ -2243,434 +2406,20 @@ export const AdminDashboard: React.FC = () => {
             </div>
           )}
 
-          {/* ═══════════════════════════════════════════════════════════
-              3. MANUAL ROUTE & LIVE COURIER TRACKING CONSOLE
-              ═══════════════════════════════════════════════════════════ */}
-          {activeModule === 'tracking-hub' && (
-            <div className="space-y-6 animate-fadeIn">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div>
-                  <h2 className="text-xl font-semibold text-slate-900 tracking-[-0.02em]">
-                    Manual Logistics Route &amp; Tracking Control
-                  </h2>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    Select any order, manually update its stage (Packed / On the Way / Reaching Soon / Delivered), current city hub, and route progress shown on the customer map.
-                  </p>
-                </div>
-                {selectedTrackOrder && (
-                  <button
-                    onClick={() => openTracking(selectedTrackOrder.id)}
-                    className="bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium px-4 py-2 rounded-lg transition-colors cursor-pointer inline-flex items-center gap-1.5 self-start sm:self-auto"
-                  >
-                    <ExternalLink className="w-3.5 h-3.5 text-sky-400" />
-                    <span>Open Customer Live Map View</span>
-                  </button>
-                )}
-              </div>
-
-              {trackingSaveToast && (
-                <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg text-xs text-emerald-800 font-medium flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                  <span>{trackingSaveToast}</span>
-                </div>
-              )}
-
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-                {/* Left 4 Cols: Select Order List */}
-                <div className="lg:col-span-4 bg-white border border-slate-200 rounded-xl p-4 space-y-3">
-                  <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
-                    <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                      Select Order ({adminOrders.length})
-                    </h3>
-                    <span className="text-[11px] text-slate-400">Live Sync</span>
-                  </div>
-                  <div className="space-y-2 max-h-[580px] overflow-y-auto pr-1">
-                    {adminOrders.map((order) => {
-                      const active = selectedTrackOrder?.id === order.id;
-                      return (
-                        <button
-                          key={order.id}
-                          onClick={() => setSelectedTrackOrderId(order.id)}
-                          className={`w-full text-left p-3 rounded-lg border transition-all cursor-pointer ${
-                            active
-                              ? 'bg-slate-900 text-white border-slate-900'
-                              : 'bg-slate-50/70 hover:bg-slate-100 text-slate-800 border-slate-200'
-                          }`}
-                        >
-                          <div className="flex items-center justify-between text-xs">
-                            <span className="font-mono font-semibold">#{order.id}</span>
-                            <span className={`text-[10px] font-medium px-2 py-0.5 rounded ${
-                              active ? 'bg-white/15 text-sky-300' : 'bg-white border border-slate-200 text-slate-600'
-                            }`}>
-                              {order.status === 'DISPATCHED'
-                                ? 'On the Way'
-                                : order.status === 'REACHING_SOON'
-                                ? 'Reaching Soon'
-                                : order.status}
-                            </span>
-                          </div>
-                          <div className="text-xs font-medium mt-1">{order.customerName}</div>
-                          <div className={`text-[11px] mt-0.5 flex items-center justify-between ${active ? 'text-slate-300' : 'text-slate-500'}`}>
-                            <span className="truncate">{order.currentLocation || order.city}</span>
-                            <span className="font-mono tabular-nums ml-2">{order.progressPercent ?? 45}%</span>
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Right 8 Cols: Manual Route Controls, Map Telemetry Preview & Scan Logger */}
-                {selectedTrackOrder && (
-                  <div className="lg:col-span-8 space-y-5">
-                    {/* Quick 1-Click Stage Presets */}
-                    <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
-                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
-                        <div>
-                          <span className="font-mono text-xs font-semibold text-slate-900">
-                            Order #{selectedTrackOrder.id} &bull; {selectedTrackOrder.customerName}
-                          </span>
-                          <p className="text-[11px] text-slate-500">
-                            Destination: {selectedTrackOrder.address}, {selectedTrackOrder.city} ({selectedTrackOrder.pincode})
-                          </p>
-                        </div>
-                        <span className="text-xs font-semibold tabular-nums text-slate-900 bg-slate-100 px-2.5 py-1 rounded-md">
-                          Route Progress: {selectedTrackOrder.progressPercent ?? 50}%
-                        </span>
-                      </div>
-
-                      <div>
-                        <label className="text-[11px] font-medium uppercase tracking-wider text-slate-500 block mb-2">
-                          Quick Stage Presets (Updates Stage + Route Progress + Customer Map Immediately)
-                        </label>
-                        <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-xs">
-                          <button
-                            type="button"
-                            onClick={() =>
-                              applyTrackingStagePreset(
-                                selectedTrackOrder,
-                                'CONFIRMED',
-                                15,
-                                selectedTrackOrder.originCity || 'Hosur, Tamil Nadu',
-                                'Confirmed · Dispatch in 24h',
-                                'Order Verified by Atelier',
-                                'Measurements and fabric quality approved; queued for tailoring press.'
-                              )
-                            }
-                            className={`px-2.5 py-2 rounded-lg border font-medium cursor-pointer transition-colors ${
-                              selectedTrackOrder.status === 'CONFIRMED'
-                                ? 'bg-slate-900 text-white border-slate-900'
-                                : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200'
-                            }`}
-                          >
-                            1. Confirmed
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              applyTrackingStagePreset(
-                                selectedTrackOrder,
-                                'PACKED',
-                                35,
-                                `${selectedTrackOrder.originCity || 'Hosur, Tamil Nadu'} Flagship Store`,
-                                'Packed · Courier Pickup Tonight',
-                                'Packed & Ready for Courier',
-                                'Quality checked, pressed, and packed for dispatch.'
-                              )
-                            }
-                            className={`px-2.5 py-2 rounded-lg border font-medium cursor-pointer transition-colors ${
-                              selectedTrackOrder.status === 'PACKED'
-                                ? 'bg-indigo-600 text-white border-indigo-600'
-                                : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200'
-                            }`}
-                          >
-                            2. Packed
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              applyTrackingStagePreset(
-                                selectedTrackOrder,
-                                'DISPATCHED',
-                                65,
-                                `En Route to ${selectedTrackOrder.city} Regional Hub`,
-                                'On the Way · Arriving in 1–2 Days',
-                                'On the Way · Express Air Corridor',
-                                `Dispatched via ${selectedTrackOrder.carrier} toward ${selectedTrackOrder.city}.`
-                              )
-                            }
-                            className={`px-2.5 py-2 rounded-lg border font-medium cursor-pointer transition-colors ${
-                              selectedTrackOrder.status === 'DISPATCHED'
-                                ? 'bg-amber-600 text-white border-amber-600'
-                                : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200'
-                            }`}
-                          >
-                            3. On the Way
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              applyTrackingStagePreset(
-                                selectedTrackOrder,
-                                'REACHING_SOON',
-                                88,
-                                `${selectedTrackOrder.city} Local Delivery Hub`,
-                                'Reaching Soon · Within 2–4 Hours',
-                                'Reaching Soon · Out for Final Delivery',
-                                `Arrived at ${selectedTrackOrder.city} local hub and out for delivery.`
-                              )
-                            }
-                            className={`px-2.5 py-2 rounded-lg border font-medium cursor-pointer transition-colors ${
-                              selectedTrackOrder.status === 'REACHING_SOON'
-                                ? 'bg-teal-600 text-white border-teal-600'
-                                : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200'
-                            }`}
-                          >
-                            4. Reaching Soon
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              applyTrackingStagePreset(
-                                selectedTrackOrder,
-                                'DELIVERED',
-                                100,
-                                `${selectedTrackOrder.address}, ${selectedTrackOrder.city}`,
-                                'Delivered & Signed',
-                                'Delivered to Client Residence',
-                                'Signed handover completed successfully.'
-                              )
-                            }
-                            className={`px-2.5 py-2 rounded-lg border font-medium cursor-pointer transition-colors ${
-                              selectedTrackOrder.status === 'DELIVERED'
-                                ? 'bg-emerald-600 text-white border-emerald-600'
-                                : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200'
-                            }`}
-                          >
-                            5. Delivered
-                          </button>
-                        </div>
-                      </div>
-
-                      {/* Manual Telemetry Inputs */}
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs pt-2 border-t border-slate-100">
-                        <div className="space-y-1.5">
-                          <label className="font-medium text-slate-700 block">Shop Dispatch Location</label>
-                          <input
-                            type="text"
-                            value={selectedTrackOrder.originCity || 'Hosur, Tamil Nadu'}
-                            onChange={(e) => updateOrderTracking(selectedTrackOrder.id, { originCity: e.target.value })}
-                            className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-900"
-                          />
-                        </div>
-                        <div className="space-y-1.5">
-                          <label className="font-medium text-slate-700 block">Current Live Location / Hub (Shown on Map)</label>
-                          <input
-                            type="text"
-                            value={selectedTrackOrder.currentLocation || ''}
-                            onChange={(e) => updateOrderTracking(selectedTrackOrder.id, { currentLocation: e.target.value })}
-                            placeholder="e.g. Jaipur Air Hub / Indiranagar Delivery Van"
-                            className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-900"
-                          />
-                        </div>
-                        <div className="space-y-1.5">
-                          <label className="font-medium text-slate-700 block">Customer ETA Banner Text</label>
-                          <input
-                            type="text"
-                            value={selectedTrackOrder.etaText || ''}
-                            onChange={(e) => updateOrderTracking(selectedTrackOrder.id, { etaText: e.target.value })}
-                            placeholder="e.g. Reaching Soon · Today by 6:00 PM"
-                            className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-900"
-                          />
-                        </div>
-                        <div className="space-y-1.5">
-                          <label className="font-medium text-slate-700 block">Courier Carrier &amp; Waybill (AWB)</label>
-                          <div className="grid grid-cols-2 gap-2">
-                            <input
-                              type="text"
-                              value={selectedTrackOrder.carrier}
-                              onChange={(e) => updateOrderTracking(selectedTrackOrder.id, { carrier: e.target.value })}
-                              className="w-full bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-2 text-xs"
-                            />
-                            <input
-                              type="text"
-                              value={selectedTrackOrder.awbNumber}
-                              onChange={(e) => updateOrderTracking(selectedTrackOrder.id, { awbNumber: e.target.value })}
-                              className="w-full bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-2 text-xs font-mono"
-                            />
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Manual Route Percentage Slider */}
-                      <div className="bg-slate-50 border border-slate-200 rounded-lg p-3.5 space-y-2 text-xs">
-                        <div className="flex items-center justify-between">
-                          <span className="font-medium text-slate-700">Manual Map Pin Position Along Route</span>
-                          <span className="font-mono font-semibold text-slate-900 tabular-nums">
-                            {selectedTrackOrder.progressPercent ?? 50}%
-                          </span>
-                        </div>
-                        <input
-                          type="range"
-                          min="0"
-                          max="100"
-                          value={selectedTrackOrder.progressPercent ?? 50}
-                          onChange={(e) =>
-                            updateOrderTracking(selectedTrackOrder.id, { progressPercent: Number(e.target.value) })
-                          }
-                          className="w-full accent-slate-900 cursor-pointer"
-                        />
-                        <div className="flex items-center justify-between text-[10px] text-slate-500">
-                          <span>0% ({selectedTrackOrder.originCity || 'Hosur, Tamil Nadu'})</span>
-                          <span>50% Transit Hub</span>
-                          <span>100% ({selectedTrackOrder.city})</span>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Live Interactive Google Maps Route Console */}
-                    <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-3 scroll-mt-20">
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <h3 className="text-sm font-semibold text-slate-900">
-                            Live Google Maps Route Preview
-                          </h3>
-                          <p className="text-[11px] text-slate-500">
-                            Real driving route from {selectedTrackOrder.originCity || 'Hosur, Tamil Nadu'} to {selectedTrackOrder.city} and shop location pin.
-                          </p>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => openTracking(selectedTrackOrder.id)}
-                          className="text-[11px] font-medium text-sky-700 hover:underline flex items-center gap-1 cursor-pointer"
-                        >
-                          <span>Customer View</span>
-                          <ExternalLink className="w-3 h-3" />
-                        </button>
-                      </div>
-                      <GoogleRouteMap
-                        originName={selectedTrackOrder.originCity || 'Hosur, Tamil Nadu'}
-                        currentLocation={selectedTrackOrder.currentLocation}
-                        destAddress={selectedTrackOrder.address}
-                        destCity={selectedTrackOrder.city}
-                        progressPercent={selectedTrackOrder.progressPercent ?? 50}
-                        statusLabel={selectedTrackOrder.status}
-                        compact
-                      />
-                    </div>
-
-                    {/* Add & Manage Manual Courier Checkpoints */}
-                    <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
-                      <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                        <div>
-                          <h3 className="text-sm font-semibold text-slate-900">
-                            Add Manual Route Scan Update
-                          </h3>
-                          <p className="text-[11px] text-slate-500">
-                            Custom updates added here immediately appear on the customer&apos;s Live Tracking timeline.
-                          </p>
-                        </div>
-                        <Clock className="w-4 h-4 text-slate-400" />
-                      </div>
-
-                      <form onSubmit={handleAddManualCheckpoint} className="space-y-3 text-xs">
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                          <input
-                            type="text"
-                            value={checkpointTitle}
-                            onChange={(e) => setCheckpointTitle(e.target.value)}
-                            placeholder="Scan Title (e.g. Cleared Jaipur Transit Hub)"
-                            required
-                            className="bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-900"
-                          />
-                          <input
-                            type="text"
-                            value={checkpointLocation}
-                            onChange={(e) => setCheckpointLocation(e.target.value)}
-                            placeholder="Hub / City Name (e.g. Jaipur Cargo Facility)"
-                            className="bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-900"
-                          />
-                        </div>
-                        <div className="flex flex-col sm:flex-row gap-2">
-                          <input
-                            type="text"
-                            value={checkpointNote}
-                            onChange={(e) => setCheckpointNote(e.target.value)}
-                            placeholder="Detailed courier note visible to customer (optional)"
-                            className="flex-1 bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-900"
-                          />
-                          <button
-                            type="submit"
-                            className="bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium px-4 py-2 rounded-lg cursor-pointer inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
-                          >
-                            <Plus className="w-3.5 h-3.5 text-sky-400" />
-                            <span>Post Route Update</span>
-                          </button>
-                        </div>
-                      </form>
-
-                      {/* Existing Manual Logs on Selected Order */}
-                      <div className="space-y-2 pt-2">
-                        {(selectedTrackOrder.trackingUpdates || []).length === 0 ? (
-                          <p className="text-xs text-slate-400 py-2">
-                            No custom manual scan updates logged yet for this order.
-                          </p>
-                        ) : (
-                          [...(selectedTrackOrder.trackingUpdates || [])].reverse().map((cp) => (
-                            <div
-                              key={cp.id}
-                              className="p-3 bg-slate-50 border border-slate-200 rounded-lg flex items-start justify-between gap-3 text-xs"
-                            >
-                              <div className="space-y-0.5">
-                                <div className="flex flex-wrap items-center gap-2">
-                                  <strong className="text-slate-900 font-semibold">{cp.title}</strong>
-                                  <span className="text-[10px] font-medium bg-white border border-slate-200 px-2 py-0.5 rounded text-slate-600">
-                                    {cp.location}
-                                  </span>
-                                  <span className="text-[10px] font-mono text-slate-400">{cp.timestamp}</span>
-                                </div>
-                                <p className="text-[11px] text-slate-600">{cp.note}</p>
-                              </div>
-                              <button
-                                type="button"
-                                onClick={() => deleteTrackingCheckpoint(selectedTrackOrder.id, cp.id)}
-                                className="p-1.5 text-rose-500 hover:text-rose-700 hover:bg-rose-50 rounded cursor-pointer shrink-0"
-                                title="Remove scan entry"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                              </button>
-                            </div>
-                          ))
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
+          {/* Unified Orders & Tracking handles both 'orders' and 'tracking-hub' modules above */}
 
           {/* ═══════════════════════════════════════════════════════════
               4. PRODUCTS & STOCK CATALOG
               ═══════════════════════════════════════════════════════════ */}
           {activeModule === 'products' && (
             <div className="space-y-5 animate-fadeIn">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div>
-                  <h2 className="text-xl font-semibold text-slate-900 tracking-[-0.02em]">
-                    Products, Pricing &amp; Offer Management
-                  </h2>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    Add shirts, pants, suits, knitwear or footwear, adjust MRP vs offer price, and push live storefront changes.
-                  </p>
-                </div>
-                <button
-                  onClick={() => setActiveModule('add-product')}
-                  className="bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium px-4 py-2 rounded-lg transition-all cursor-pointer inline-flex items-center gap-1.5 self-start sm:self-auto"
-                >
-                  <Plus className="w-4 h-4 text-sky-400" />
-                  <span>Add New Garment</span>
-                </button>
+              <div>
+                <h2 className="text-xl font-semibold text-slate-900 tracking-[-0.02em]">
+                  Products &amp; Inventory Catalog
+                </h2>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Manage shirts, T-shirts, pants, suits, knitwear, and footwear. Edit selling price, MRP, and stock anytime.
+                </p>
               </div>
 
               {productToast && (
@@ -2680,29 +2429,64 @@ export const AdminDashboard: React.FC = () => {
                 </div>
               )}
 
-              <div className="flex flex-col sm:flex-row gap-3">
-                <div className="relative flex-1 max-w-md">
-                  <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                  <input
-                    type="text"
-                    value={productQuery}
-                    onChange={(e) => setProductQuery(e.target.value)}
-                    placeholder="Search garments by title or atelier brand..."
-                    className="w-full bg-white border border-slate-200 rounded-lg pl-10 pr-4 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-900"
-                  />
+              <div className="bg-white border border-slate-200 rounded-xl p-3.5 space-y-3">
+                <div className="flex flex-col sm:flex-row gap-3">
+                  <div className="relative flex-1 max-w-md">
+                    <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="text"
+                      value={productQuery}
+                      onChange={(e) => setProductQuery(e.target.value)}
+                      placeholder="Search garments by title or brand..."
+                      className="w-full bg-slate-50 border border-slate-200 focus:bg-white rounded-lg pl-10 pr-4 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-900"
+                    />
+                  </div>
+                  <select
+                    value={selectedCategory}
+                    onChange={(e) => setSelectedCategory(e.target.value)}
+                    className="bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs font-medium text-slate-700 cursor-pointer"
+                  >
+                    <option value="All">All Categories ({products.length})</option>
+                    {categories.map((cat) => (
+                      <option key={cat.id} value={cat.name}>
+                        {cat.name} ({products.filter((p) => p.category === cat.name).length})
+                      </option>
+                    ))}
+                  </select>
                 </div>
-                <select
-                  value={selectedCategory}
-                  onChange={(e) => setSelectedCategory(e.target.value)}
-                  className="bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs font-medium text-slate-700 cursor-pointer"
-                >
-                  <option value="All">All Categories ({products.length})</option>
-                  <option value="Suits & Tuxedos">Suits &amp; Tuxedos</option>
-                  <option value="Shirts & Polos">Shirts &amp; Polos</option>
-                  <option value="Trousers & Chinos">Trousers &amp; Chinos</option>
-                  <option value="Knitwear & Sweaters">Knitwear &amp; Sweaters</option>
-                  <option value="Shoes & Accessories">Shoes &amp; Accessories</option>
-                </select>
+
+                {/* Quick Department Tabs */}
+                <div className="flex flex-wrap items-center gap-1.5 text-xs font-medium">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedCategory('All')}
+                    className={`px-3 py-1.5 rounded-lg border transition-colors cursor-pointer ${
+                      selectedCategory === 'All'
+                        ? 'bg-slate-900 text-white border-slate-900'
+                        : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100 hover:text-slate-900'
+                    }`}
+                  >
+                    All ({products.length})
+                  </button>
+                  {categories.map((cat) => {
+                    const count = products.filter((p) => p.category === cat.name).length;
+                    const active = selectedCategory === cat.name;
+                    return (
+                      <button
+                        key={cat.id}
+                        type="button"
+                        onClick={() => setSelectedCategory(cat.name)}
+                        className={`px-3 py-1.5 rounded-lg border transition-colors cursor-pointer ${
+                          active
+                            ? 'bg-slate-900 text-white border-slate-900'
+                            : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100 hover:text-slate-900'
+                        }`}
+                      >
+                        {cat.name} ({count})
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
 
               <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
@@ -2723,7 +2507,7 @@ export const AdminDashboard: React.FC = () => {
                         <tr key={p.id} className="hover:bg-slate-50/70 transition-colors">
                           <td className="py-3 px-4">
                             <div className="flex items-center gap-3">
-                              <img src={p.images[0]} alt={p.title} className="w-10 h-12 rounded-md object-cover border border-slate-200 flex-shrink-0" />
+                              <img src={p.images[0]} alt={p.title} className="w-10 h-12 rounded-md object-contain bg-[#FAF7F2] p-0.5 border border-[#E5DFD3] flex-shrink-0" />
                               <div className="min-w-0 max-w-xs">
                                 <strong className="text-slate-900 block font-medium truncate">{p.title}</strong>
                                 <span className="text-[11px] text-slate-400">Sizes: {p.sizes.join(', ')}</span>
@@ -2927,18 +2711,18 @@ export const AdminDashboard: React.FC = () => {
                             />
                           </label>
                         </div>
-                        <div className="grid grid-cols-5 gap-1.5 pt-1">
-                          {MENSWEAR_PRESET_IMAGES.slice(0, 5).map((img) => (
+                        <div className="grid grid-cols-6 gap-1.5 pt-1">
+                          {MENSWEAR_PRESET_IMAGES.slice(0, 6).map((img) => (
                             <button
                               key={img.url}
                               type="button"
                               onClick={() => setEditProdImage(img.url)}
-                              className={`h-12 rounded-md overflow-hidden border cursor-pointer ${
+                              className={`h-12 rounded-md overflow-hidden border cursor-pointer bg-[#FAF7F2] ${
                                 editProdImage === img.url ? 'ring-2 ring-slate-900 border-slate-900' : 'border-slate-200 opacity-80 hover:opacity-100'
                               }`}
                               title={img.label}
                             >
-                              <img src={img.url} alt={img.label} className="w-full h-full object-cover" />
+                              <img src={img.url} alt={img.label} className="w-full h-full object-contain p-0.5" />
                             </button>
                           ))}
                         </div>
@@ -2967,150 +2751,256 @@ export const AdminDashboard: React.FC = () => {
           )}
 
           {/* ═══════════════════════════════════════════════════════════
-              4.1 BULK MARKDOWN & SALES ENGINE
+              4.1 OFFER PRICE & MANUAL DISCOUNTS (SHOPIFY-STYLE)
               ═══════════════════════════════════════════════════════════ */}
           {activeModule === 'markdown' && (
-            <div className="space-y-6 animate-fadeIn max-w-4xl">
+            <div className="space-y-5 animate-fadeIn max-w-6xl">
               <div>
-                <h2 className="text-xl font-bold text-slate-900">Bulk Markdown & Sitewide Sale Engine</h2>
+                <h2 className="text-xl font-semibold text-slate-900 tracking-[-0.02em]">
+                  Offer Price &amp; Discounts
+                </h2>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  Apply instant promotional markdowns across your entire store or specific departments in one click.
+                  Enter any custom discount % for a category, or edit individual product MRP and Selling Price manually below.
                 </p>
               </div>
 
               {markdownNotice && (
-                <div className="p-4 bg-emerald-50 border border-emerald-300 rounded-2xl text-xs text-emerald-900 font-semibold flex items-center gap-2.5 animate-fadeIn">
-                  <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
+                <div className="p-3.5 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-900 font-medium flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
                   <span>{markdownNotice}</span>
                 </div>
               )}
 
-              {/* Engine Controls */}
-              <div className="bg-white border border-slate-200/90 rounded-2xl p-6 shadow-xs space-y-5">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  
-                  {/* Select Department */}
-                  <div className="space-y-2">
-                    <label className="font-bold text-slate-700 text-xs block">1. Select Target Department</label>
-                    <div className="space-y-1.5">
-                      {[
-                        { id: 'all', label: 'Entire Store (All Collections)' },
-                        { id: 'Suits & Tuxedos', label: 'Suits & Tuxedos Only' },
-                        { id: 'Shirts & Polos', label: 'Shirts & Polos Only' },
-                        { id: 'Trousers & Chinos', label: 'Trousers & Chinos Only' },
-                        { id: 'Knitwear & Sweaters', label: 'Knitwear & Sweaters Only' }
-                      ].map(cat => (
+              {/* Compact Department + Manual % Bar */}
+              <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 space-y-4">
+                <div className="space-y-2">
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 block">
+                    Select Department
+                  </span>
+                  <div className="flex flex-wrap gap-1.5 text-xs">
+                    {[
+                      { id: 'all', label: 'All Collections' },
+                      ...categories.map((c) => ({ id: c.name, label: c.name }))
+                    ].map((cat) => {
+                      const count = products.filter((p) => cat.id === 'all' || p.category === cat.id).length;
+                      const active = markdownCategory === cat.id;
+                      return (
                         <button
                           key={cat.id}
                           type="button"
                           onClick={() => setMarkdownCategory(cat.id)}
-                          className={`w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all cursor-pointer border flex items-center justify-between ${
-                            markdownCategory === cat.id
-                              ? 'bg-slate-900 text-white border-slate-900 shadow-xs'
+                          className={`px-3 py-1.5 rounded-lg border font-medium transition-colors cursor-pointer ${
+                            active
+                              ? 'bg-slate-900 text-white border-slate-900'
                               : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200'
                           }`}
                         >
-                          <span>{cat.label}</span>
-                          <span className={`text-[11px] ${markdownCategory === cat.id ? 'text-amber-300' : 'text-slate-400'}`}>
-                            {products.filter(p => cat.id === 'all' || p.category === cat.id).length} items
-                          </span>
+                          {cat.label} ({count})
                         </button>
-                      ))}
-                    </div>
+                      );
+                    })}
                   </div>
+                </div>
 
-                  {/* Select Discount Percentage */}
-                  <div className="space-y-2">
-                    <label className="font-bold text-slate-700 text-xs block">2. Select Promotional Discount</label>
-                    <div className="grid grid-cols-2 gap-2">
-                      {[10, 15, 20, 30, 40, 50].map(pct => (
+                <div className="pt-3 border-t border-slate-100 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <div className="flex items-center gap-2 bg-slate-50 border border-slate-300 rounded-lg px-3 py-1.5">
+                      <label htmlFor="manual-discount-pct" className="text-xs font-semibold text-slate-700 whitespace-nowrap">
+                        Manual % Off:
+                      </label>
+                      <input
+                        id="manual-discount-pct"
+                        type="number"
+                        min={0}
+                        max={90}
+                        value={markdownDiscount}
+                        onChange={(e) => setMarkdownDiscount(Math.max(0, Math.min(90, Number(e.target.value) || 0)))}
+                        className="w-16 bg-white border border-slate-300 rounded-md px-2 py-1 text-xs font-bold text-slate-900 text-center tabular-nums focus:outline-none focus:border-slate-900"
+                      />
+                      <span className="text-xs font-bold text-slate-500">%</span>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                      {[0, 10, 15, 20, 25, 30, 40, 50].map((pct) => (
                         <button
                           key={pct}
                           type="button"
                           onClick={() => setMarkdownDiscount(pct)}
-                          className={`p-3.5 rounded-xl border text-center transition-all cursor-pointer ${
+                          className={`px-2.5 py-1.5 rounded-md border font-semibold cursor-pointer transition-colors ${
                             markdownDiscount === pct
-                              ? 'bg-rose-600 text-white border-rose-600 shadow-sm'
-                              : 'bg-slate-50 hover:bg-slate-100 text-slate-800 border-slate-200'
+                              ? 'bg-slate-900 text-white border-slate-900'
+                              : 'bg-white hover:bg-slate-100 text-slate-700 border-slate-200'
                           }`}
                         >
-                          <span className="text-xl font-bold block">{pct}% OFF</span>
-                          <span className={`text-[10px] uppercase font-bold tracking-wider ${markdownDiscount === pct ? 'text-rose-100' : 'text-slate-400'}`}>
-                            {pct === 50 ? 'Flash Sale' : pct === 30 ? 'Seasonal Sale' : 'Promotional'}
-                          </span>
+                          {pct === 0 ? '0% Clear' : `${pct}%`}
                         </button>
                       ))}
                     </div>
-
-                    {/* Impact Summary & Apply Button */}
-                    <div className="pt-3 border-t border-slate-100 space-y-3">
-                      <div className="p-3 bg-slate-50 rounded-xl text-xs space-y-1">
-                        <div className="flex justify-between text-slate-600">
-                          <span>Target:</span>
-                          <strong className="text-slate-900">{markdownCategory === 'all' ? 'All Garments' : markdownCategory}</strong>
-                        </div>
-                        <div className="flex justify-between text-slate-600">
-                          <span>Calculated Markdown:</span>
-                          <strong className="text-rose-600 font-bold">{markdownDiscount}% OFF MRP</strong>
-                        </div>
-                      </div>
-
-                      <button
-                        onClick={handleRunBulkMarkdown}
-                        className="w-full bg-slate-900 hover:bg-black text-white text-xs font-bold uppercase tracking-wider py-3 rounded-xl transition-all cursor-pointer shadow-xs flex items-center justify-center gap-2"
-                      >
-                        <Percent className="w-4 h-4 text-amber-300" />
-                        <span>Apply {markdownDiscount}% Markdown to Live Storefront</span>
-                      </button>
-                    </div>
-
                   </div>
 
+                  <button
+                    type="button"
+                    onClick={handleRunBulkMarkdown}
+                    className="bg-slate-900 hover:bg-black text-white text-xs font-semibold px-4 py-2.5 rounded-lg transition-colors cursor-pointer inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0"
+                  >
+                    <Percent className="w-3.5 h-3.5 text-emerald-400" />
+                    <span>
+                      {markdownDiscount === 0
+                        ? `Clear Offer on ${markdownCategory === 'all' ? 'All Products' : markdownCategory}`
+                        : `Apply ${markdownDiscount}% Off to ${markdownCategory === 'all' ? 'All Products' : markdownCategory}`}
+                    </span>
+                  </button>
                 </div>
               </div>
 
-              {/* Catalog Impact Preview */}
-              <div className="bg-white border border-slate-200/90 rounded-2xl shadow-xs overflow-hidden">
-                <div className="p-4 border-b border-slate-100 flex items-center justify-between">
-                  <h3 className="font-bold text-xs text-slate-900 uppercase tracking-wider">Garments to be Updated</h3>
-                  <span className="text-xs text-slate-400">
-                    Showing garments matching "{markdownCategory === 'all' ? 'All' : markdownCategory}"
-                  </span>
-                </div>
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs">
-                    <thead className="bg-slate-50/80 border-b border-slate-200 text-slate-500 uppercase tracking-wider font-semibold text-[11px]">
-                      <tr>
-                        <th className="py-2.5 px-4">Garment</th>
-                        <th className="py-2.5 px-4">Category</th>
-                        <th className="py-2.5 px-4">Current Price</th>
-                        <th className="py-2.5 px-4">Original MRP</th>
-                        <th className="py-2.5 px-4 text-right">After {markdownDiscount}% Sale</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100">
-                      {products
-                        .filter(p => markdownCategory === 'all' || p.category === markdownCategory)
-                        .slice(0, 5)
-                        .map(p => {
-                          const newPrice = Math.round(p.mrp * (1 - markdownDiscount / 100));
-                          return (
-                            <tr key={p.id} className="hover:bg-slate-50/60">
-                              <td className="py-2.5 px-4 font-semibold text-slate-900">{p.title}</td>
-                              <td className="py-2.5 px-4 text-slate-500">{p.category}</td>
-                              <td className="py-2.5 px-4 font-mono font-medium text-slate-700">₹{p.price.toLocaleString('en-IN')}</td>
-                              <td className="py-2.5 px-4 font-mono text-slate-400 line-through">₹{p.mrp.toLocaleString('en-IN')}</td>
-                              <td className="py-2.5 px-4 text-right font-mono font-bold text-rose-600">
-                                ₹{newPrice.toLocaleString('en-IN')}
-                              </td>
-                            </tr>
-                          );
-                        })}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
+              {/* Manual Per-Product Offer Price Editor */}
+              {(() => {
+                const q = offerSearchQuery.trim().toLowerCase();
+                const matchingProducts = products.filter((p) => {
+                  const catOk = markdownCategory === 'all' || p.category === markdownCategory;
+                  const searchOk =
+                    !q ||
+                    p.title.toLowerCase().includes(q) ||
+                    p.brand.toLowerCase().includes(q) ||
+                    p.category.toLowerCase().includes(q);
+                  return catOk && searchOk;
+                });
 
+                return (
+                  <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+                    <div className="p-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div>
+                        <h3 className="text-sm font-semibold text-slate-900">
+                          Manual Product Offer Pricing ({matchingProducts.length})
+                        </h3>
+                        <p className="text-[11px] text-slate-500">
+                          Edit any item&apos;s Selling Price or Original MRP directly and click Save.
+                        </p>
+                      </div>
+                      <div className="relative w-full sm:w-64">
+                        <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                        <input
+                          type="text"
+                          value={offerSearchQuery}
+                          onChange={(e) => setOfferSearchQuery(e.target.value)}
+                          placeholder="Search products..."
+                          className="w-full bg-slate-50 border border-slate-200 rounded-lg pl-8 pr-3 py-1.5 text-xs text-slate-900 focus:outline-none focus:border-slate-900"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-left text-xs">
+                        <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase tracking-wider font-semibold text-[11px]">
+                          <tr>
+                            <th className="py-2.5 px-4">Product</th>
+                            <th className="py-2.5 px-3">Original MRP (₹)</th>
+                            <th className="py-2.5 px-3">Manual Offer Price (₹)</th>
+                            <th className="py-2.5 px-3">Live Discount</th>
+                            <th className="py-2.5 px-4 text-right">Save</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100">
+                          {matchingProducts.map((p) => {
+                            const draft = manualPriceDrafts[p.id];
+                            const mrpStr = draft?.mrp ?? String(p.mrp);
+                            const priceStr = draft?.price ?? String(p.price);
+                            const mrpNum = Number(mrpStr) || 0;
+                            const priceNum = Number(priceStr) || 0;
+                            const calcPct =
+                              mrpNum > 0 && mrpNum > priceNum
+                                ? Math.round(((mrpNum - priceNum) / mrpNum) * 100)
+                                : 0;
+                            const isDirty = Boolean(
+                              draft && (draft.price !== String(p.price) || draft.mrp !== String(p.mrp))
+                            );
+
+                            return (
+                              <tr key={p.id} className="hover:bg-slate-50/70">
+                                <td className="py-2.5 px-4">
+                                  <div className="flex items-center gap-3 min-w-[200px]">
+                                    <img
+                                      src={p.images[0]}
+                                      alt={p.title}
+                                      className="w-9 h-11 rounded object-contain bg-[#FAF7F2] p-0.5 border border-[#E5DFD3] shrink-0"
+                                    />
+                                    <div className="min-w-0 max-w-xs">
+                                      <strong className="text-slate-900 font-semibold block truncate">{p.title}</strong>
+                                      <span className="text-[11px] text-slate-500">
+                                        {p.category} &bull; {p.brand}
+                                      </span>
+                                    </div>
+                                  </div>
+                                </td>
+                                <td className="py-2.5 px-3">
+                                  <input
+                                    type="number"
+                                    min={1}
+                                    value={mrpStr}
+                                    onChange={(e) =>
+                                      setManualPriceDrafts((prev) => ({
+                                        ...prev,
+                                        [p.id]: {
+                                          mrp: e.target.value,
+                                          price: prev[p.id]?.price ?? String(p.price)
+                                        }
+                                      }))
+                                    }
+                                    aria-label={`MRP for ${p.title}`}
+                                    className="w-24 bg-white border border-slate-300 rounded-md px-2.5 py-1.5 text-xs font-mono text-slate-800 tabular-nums focus:outline-none focus:border-slate-900"
+                                  />
+                                </td>
+                                <td className="py-2.5 px-3">
+                                  <input
+                                    type="number"
+                                    min={1}
+                                    value={priceStr}
+                                    onChange={(e) =>
+                                      setManualPriceDrafts((prev) => ({
+                                        ...prev,
+                                        [p.id]: {
+                                          price: e.target.value,
+                                          mrp: prev[p.id]?.mrp ?? String(p.mrp)
+                                        }
+                                      }))
+                                    }
+                                    aria-label={`Offer Price for ${p.title}`}
+                                    className="w-24 bg-white border border-slate-300 rounded-md px-2.5 py-1.5 text-xs font-mono font-bold text-slate-900 tabular-nums focus:outline-none focus:border-slate-900"
+                                  />
+                                </td>
+                                <td className="py-2.5 px-3 whitespace-nowrap">
+                                  {calcPct > 0 ? (
+                                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 tabular-nums">
+                                      {calcPct}% OFF (Save ₹{(mrpNum - priceNum).toLocaleString('en-IN')})
+                                    </span>
+                                  ) : (
+                                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600 border border-slate-200">
+                                      No Offer
+                                    </span>
+                                  )}
+                                </td>
+                                <td className="py-2.5 px-4 text-right whitespace-nowrap">
+                                  <button
+                                    type="button"
+                                    onClick={() => handleSaveManualProductOffer(p)}
+                                    className={`px-3 py-1.5 rounded-md text-[11px] font-semibold transition-colors cursor-pointer ${
+                                      isDirty
+                                        ? 'bg-slate-900 hover:bg-black text-white shadow-2xs'
+                                        : 'bg-white hover:bg-slate-100 text-slate-700 border border-slate-300'
+                                    }`}
+                                  >
+                                    {isDirty ? 'Save' : 'Update'}
+                                  </button>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                );
+              })()}
             </div>
           )}
 
@@ -3194,191 +3084,228 @@ export const AdminDashboard: React.FC = () => {
           )}
 
           {/* ═══════════════════════════════════════════════════════════
-              5. ADD NEW GARMENT (SHIRT, PANT, SUIT, KNIT, FOOTWEAR)
+              5. ADD NEW PRODUCT (SHOPIFY-STYLE REAL E-COMMERCE EDITOR)
               ═══════════════════════════════════════════════════════════ */}
           {activeModule === 'add-product' && (
-            <div className="space-y-5 animate-fadeIn max-w-4xl">
-              <div>
-                <h2 className="text-xl font-semibold text-slate-900 tracking-[-0.02em]">
-                  Publish New Garment &amp; Offer Price
-                </h2>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  Choose a quick garment template (Shirt, Pant, Suit, Knitwear, Footwear), upload or select imagery, set Original MRP vs Offer Price, and publish live.
-                </p>
-              </div>
-
-              {/* Quick Garment Type Templates */}
-              <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-2.5">
-                <span className="text-[11px] font-medium uppercase tracking-wider text-slate-500 block">
-                  1-Click Garment Presets
-                </span>
-                <div className="flex flex-wrap gap-2">
-                  {GARMENT_TEMPLATES.map((tpl) => (
-                    <button
-                      key={tpl.key}
-                      type="button"
-                      onClick={() => applyGarmentTemplate(tpl.key)}
-                      className={`px-3 py-1.5 rounded-lg border text-xs font-medium cursor-pointer transition-colors ${
-                        newCategory === tpl.category
-                          ? 'bg-slate-900 text-white border-slate-900'
-                          : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200'
-                      }`}
-                    >
-                      + {tpl.label}
-                    </button>
-                  ))}
+            <form
+              id="add-product-form"
+              onSubmit={handleCreateProduct}
+              className="space-y-5 animate-fadeIn max-w-6xl"
+            >
+              {/* Top Action Header (Cancel & Publish Immediately Accessible) */}
+              <div className="bg-white border border-slate-200 rounded-xl p-4 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
+                <div>
+                  <h2 className="text-lg sm:text-xl font-semibold text-slate-900 tracking-[-0.02em]">
+                    Add New Product
+                  </h2>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Pick a garment type (including T-Shirt), enter title and price, and publish straight to your store.
+                  </p>
+                </div>
+                <div className="flex items-center gap-2.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setActiveModule('products')}
+                    className="px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="bg-slate-900 hover:bg-black text-white text-xs font-semibold px-5 py-2 rounded-lg cursor-pointer inline-flex items-center gap-1.5 shadow-xs"
+                  >
+                    <Plus className="w-3.5 h-3.5 text-emerald-400" />
+                    <span>Publish Product</span>
+                  </button>
                 </div>
               </div>
 
-              <div className="bg-white border border-slate-200 rounded-xl p-6">
-                <form onSubmit={handleCreateProduct} className="space-y-5 text-xs">
-                  <div className="grid grid-cols-1 md:grid-cols-12 gap-5">
-                    <div className="md:col-span-8 space-y-4">
+              {/* Clean 1-Click Product Type Selector (Includes T-Shirt) */}
+              <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-2.5">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 block">
+                  Quick Product Templates
+                </span>
+                <div className="flex flex-wrap gap-2">
+                  {GARMENT_TEMPLATES.map((tpl) => {
+                    const active = selectedTemplateKey === tpl.key || newCategory === tpl.category;
+                    return (
+                      <button
+                        key={tpl.key}
+                        type="button"
+                        onClick={() => applyGarmentTemplate(tpl.key)}
+                        className={`px-3.5 py-2 rounded-lg border text-xs font-semibold cursor-pointer transition-colors ${
+                          active
+                            ? 'bg-slate-900 text-white border-slate-900 shadow-2xs'
+                            : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200'
+                        }`}
+                      >
+                        + {tpl.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Real E-Commerce 2-Column Workspace */}
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start text-xs">
+                {/* LEFT 8 COLUMNS: Structured Shopify-Style Cards */}
+                <div className="lg:col-span-8 space-y-5">
+                  {/* Card 1: Product Title, Category & Details */}
+                  <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+                    <h3 className="text-sm font-semibold text-slate-900 border-b border-slate-100 pb-2.5">
+                      Product Information
+                    </h3>
+
+                    <div className="space-y-1.5">
+                      <label className="font-semibold text-slate-700 block">Product Title</label>
+                      <input
+                        type="text"
+                        value={newTitle}
+                        onChange={(e) => setNewTitle(e.target.value)}
+                        placeholder="e.g. Heavyweight Supima Crewneck T-Shirt or Cotton Dress Shirt"
+                        required
+                        className="w-full bg-white border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-slate-900"
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div className="space-y-1.5">
-                        <label className="font-medium text-slate-700 block">Garment Title</label>
+                        <label className="font-semibold text-slate-700 block">Department / Category</label>
+                        <select
+                          value={newCategory}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setNewCategory(val);
+                            const match = GARMENT_TEMPLATES.find((t) => t.category === val);
+                            if (match) setSelectedTemplateKey(match.key);
+                          }}
+                          className="w-full bg-white border border-slate-300 rounded-lg px-3.5 py-2.5 text-xs font-medium text-slate-900 cursor-pointer focus:outline-none focus:border-slate-900"
+                        >
+                          {categories.map((c) => (
+                            <option key={c.id} value={c.name}>{c.name}</option>
+                          ))}
+                        </select>
+                      </div>
+                      <div className="space-y-1.5">
+                        <label className="font-semibold text-slate-700 block">Brand Name</label>
                         <input
                           type="text"
-                          value={newTitle}
-                          onChange={(e) => setNewTitle(e.target.value)}
-                          placeholder="e.g. Egyptian Giza Cotton French-Cuff Shirt or Gurkha Wool Pant"
-                          required
-                          className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3.5 py-2.5 text-xs text-slate-900 focus:outline-none focus:border-slate-900"
-                        />
-                      </div>
-
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div className="space-y-1.5">
-                          <label className="font-medium text-slate-700 block">Brand / Tailoring House</label>
-                          <input
-                            type="text"
-                            list="admin-brands-list"
-                            value={newBrand}
-                            onChange={(e) => setNewBrand(e.target.value)}
-                            className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3.5 py-2.5 text-xs"
-                          />
-                        </div>
-                        <div className="space-y-1.5">
-                          <label className="font-medium text-slate-700 block">Department / Category</label>
-                          <select
-                            value={newCategory}
-                            onChange={(e) => setNewCategory(e.target.value)}
-                            className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3.5 py-2.5 text-xs font-medium cursor-pointer"
-                          >
-                            {categories.map((c) => (
-                              <option key={c.id} value={c.name}>{c.name}</option>
-                            ))}
-                          </select>
-                        </div>
-                      </div>
-
-                      {/* Pricing & Offer Discount Calculator */}
-                      <div className="p-4 bg-slate-50 border border-slate-200 rounded-lg space-y-3">
-                        <div className="flex items-center justify-between">
-                          <span className="font-semibold text-slate-800">Offer Price &amp; Original MRP</span>
-                          <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 tabular-nums">
-                            {Number(newMrp) > Number(newPrice)
-                              ? `${Math.round(((Number(newMrp) - Number(newPrice)) / Number(newMrp)) * 100)}% OFF (${Math.max(0, Number(newMrp) - Number(newPrice)).toLocaleString('en-IN')} saved)`
-                              : 'Standard Price (0% OFF)'}
-                          </span>
-                        </div>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                          <div className="space-y-1">
-                            <label className="font-medium text-slate-600 block">Offer Selling Price (₹)</label>
-                            <input
-                              type="number"
-                              value={newPrice}
-                              onChange={(e) => setNewPrice(e.target.value)}
-                              required
-                              className="w-full bg-white border border-slate-300 rounded-lg px-3.5 py-2 text-xs font-semibold tabular-nums"
-                            />
-                          </div>
-                          <div className="space-y-1">
-                            <label className="font-medium text-slate-600 block">Original MRP (₹)</label>
-                            <input
-                              type="number"
-                              value={newMrp}
-                              onChange={(e) => setNewMrp(e.target.value)}
-                              required
-                              className="w-full bg-white border border-slate-300 rounded-lg px-3.5 py-2 text-xs font-semibold tabular-nums"
-                            />
-                          </div>
-                        </div>
-                        <div className="flex flex-wrap items-center gap-4">
-                          <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
-                            <input
-                              type="checkbox"
-                              checked={newFeaturedOffer}
-                              onChange={(e) => setNewFeaturedOffer(e.target.checked)}
-                              className="rounded border-slate-300"
-                            />
-                            Display inside homepage Featured Menswear Grid
-                          </label>
-                          <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
-                            <input
-                              type="checkbox"
-                              checked={newShowHeroRail}
-                              onChange={(e) => setNewShowHeroRail(e.target.checked)}
-                              className="rounded border-slate-300"
-                            />
-                            Hang immediately on Home Hero Curved Rail
-                          </label>
-                        </div>
-                      </div>
-
-                      {/* Sizes Selector */}
-                      <div className="space-y-1.5">
-                        <label className="font-medium text-slate-700 block">Available Sizes</label>
-                        <div className="flex flex-wrap gap-1.5">
-                          {['30', '32', '34', '36', '38', '40', '42', '44', 'S', 'M', 'L', 'XL', '38R', '40R', '42R', '8 UK', '9 UK', '10 UK'].map(sz => {
-                            const selected = newSizes.includes(sz);
-                            return (
-                              <button
-                                key={sz}
-                                type="button"
-                                onClick={() =>
-                                  setNewSizes(prev =>
-                                    prev.includes(sz) ? prev.filter(s => s !== sz) : [...prev, sz]
-                                  )
-                                }
-                                className={`px-2.5 py-1 rounded-md border text-[11px] font-medium cursor-pointer transition-colors ${
-                                  selected
-                                    ? 'bg-slate-900 text-white border-slate-900'
-                                    : 'bg-slate-50 text-slate-600 border-slate-200 hover:border-slate-400'
-                                }`}
-                              >
-                                {sz}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
-
-                      <div className="space-y-1.5">
-                        <label className="font-medium text-slate-700 block">Garment Description</label>
-                        <textarea
-                          rows={2}
-                          value={newDescription}
-                          onChange={(e) => setNewDescription(e.target.value)}
-                          className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-900"
+                          list="admin-brands-list"
+                          value={newBrand}
+                          onChange={(e) => setNewBrand(e.target.value)}
+                          className="w-full bg-white border border-slate-300 rounded-lg px-3.5 py-2.5 text-xs text-slate-900 focus:outline-none focus:border-slate-900"
                         />
                       </div>
                     </div>
 
-                    {/* Right Column: Image Upload + Gallery Presets + Card Preview */}
-                    <div className="md:col-span-4 space-y-3">
-                      <label className="font-medium text-slate-700 block">Garment Image</label>
-                      <div className="aspect-[3/4] w-full rounded-xl overflow-hidden border border-slate-200 bg-slate-100 relative">
-                        <img src={newImage} alt="Preview" className="w-full h-full object-cover" />
-                        {Number(newMrp) > Number(newPrice) && (
-                          <span className="absolute top-2.5 left-2.5 bg-slate-900 text-white text-[10px] font-semibold px-2 py-0.5 rounded">
-                            {Math.round(((Number(newMrp) - Number(newPrice)) / Number(newMrp)) * 100)}% OFF
-                          </span>
-                        )}
-                      </div>
+                    <div className="space-y-1.5">
+                      <label className="font-semibold text-slate-700 block">Product Description</label>
+                      <textarea
+                        rows={3}
+                        value={newDescription}
+                        onChange={(e) => setNewDescription(e.target.value)}
+                        className="w-full bg-white border border-slate-300 rounded-lg px-3.5 py-2.5 text-xs text-slate-900 leading-relaxed focus:outline-none focus:border-slate-900"
+                      />
+                    </div>
+                  </div>
 
-                      <label className="w-full flex items-center justify-center gap-2 bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-800 text-xs font-medium py-2 rounded-lg cursor-pointer transition-colors">
+                  {/* Card 2: Pricing & Store Visibility */}
+                  <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+                      <h3 className="text-sm font-semibold text-slate-900">Pricing &amp; Visibility</h3>
+                      <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 tabular-nums">
+                        {Number(newMrp) > Number(newPrice)
+                          ? `${Math.round(((Number(newMrp) - Number(newPrice)) / Number(newMrp)) * 100)}% OFF · Save ₹${Math.max(0, Number(newMrp) - Number(newPrice)).toLocaleString('en-IN')}`
+                          : 'No Discount (0% OFF)'}
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div className="space-y-1.5">
+                        <label className="font-semibold text-slate-700 block">Selling Price (₹)</label>
+                        <input
+                          type="number"
+                          value={newPrice}
+                          onChange={(e) => setNewPrice(e.target.value)}
+                          required
+                          className="w-full bg-white border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm font-semibold text-slate-900 tabular-nums focus:outline-none focus:border-slate-900"
+                        />
+                      </div>
+                      <div className="space-y-1.5">
+                        <label className="font-semibold text-slate-700 block">Compare-at MRP (₹)</label>
+                        <input
+                          type="number"
+                          value={newMrp}
+                          onChange={(e) => setNewMrp(e.target.value)}
+                          required
+                          className="w-full bg-white border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm font-semibold text-slate-900 tabular-nums focus:outline-none focus:border-slate-900"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                      <label className="flex items-center gap-2.5 p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs font-medium text-slate-800 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={newFeaturedOffer}
+                          onChange={(e) => setNewFeaturedOffer(e.target.checked)}
+                          className="rounded border-slate-300 w-4 h-4 accent-slate-900"
+                        />
+                        <span>Feature in Store Catalog Highlights</span>
+                      </label>
+                      <label className="flex items-center gap-2.5 p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs font-medium text-slate-800 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={newShowHeroRail}
+                          onChange={(e) => setNewShowHeroRail(e.target.checked)}
+                          className="rounded border-slate-300 w-4 h-4 accent-slate-900"
+                        />
+                        <span>Show on Home Page Top Rail</span>
+                      </label>
+                    </div>
+                  </div>
+
+                  {/* Card 3: Sizes Selection */}
+                  <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
+                    <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
+                      <h3 className="text-sm font-semibold text-slate-900">Available Sizes</h3>
+                      <span className="text-[11px] text-slate-500">Selected: {newSizes.length}</span>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {['XS', 'S', 'M', 'L', 'XL', 'XXL', '30', '32', '34', '36', '38', '40', '42', '44', '38R', '40R', '42R', '7 UK', '8 UK', '9 UK', '10 UK'].map((sz) => {
+                        const selected = newSizes.includes(sz);
+                        return (
+                          <button
+                            key={sz}
+                            type="button"
+                            onClick={() =>
+                              setNewSizes((prev) =>
+                                prev.includes(sz) ? prev.filter((s) => s !== sz) : [...prev, sz]
+                              )
+                            }
+                            className={`px-3 py-1.5 rounded-lg border text-xs font-semibold cursor-pointer transition-colors ${
+                              selected
+                                ? 'bg-slate-900 text-white border-slate-900'
+                                : 'bg-white text-slate-700 border-slate-200 hover:border-slate-400'
+                            }`}
+                          >
+                            {sz}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+
+                {/* RIGHT 4 COLUMNS: Compact Media Uploader + Live Store Card Preview */}
+                <div className="lg:col-span-4 space-y-5">
+                  {/* Product Image Card */}
+                  <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <h3 className="text-sm font-semibold text-slate-900">Product Image</h3>
+                      <label className="inline-flex items-center gap-1.5 bg-slate-900 hover:bg-black text-white text-[11px] font-semibold px-3 py-1.5 rounded-lg cursor-pointer transition-colors">
                         <Upload className="w-3.5 h-3.5" />
-                        <span>Upload Photo From Device</span>
+                        <span>Upload Photo</span>
                         <input
                           type="file"
                           accept="image/*"
@@ -3386,56 +3313,89 @@ export const AdminDashboard: React.FC = () => {
                           onChange={(e) => handleLocalImageUpload(e.target.files?.[0], setNewImage)}
                         />
                       </label>
+                    </div>
 
-                      <input
-                        type="text"
-                        value={newImage}
-                        onChange={(e) => setNewImage(e.target.value)}
-                        placeholder="Or paste image URL..."
-                        className="w-full bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-2 text-[11px] font-mono"
-                      />
+                    <div className="h-48 w-full rounded-xl overflow-hidden border border-[#E5DFD3] bg-[#FAF7F2] flex items-center justify-center p-2">
+                      <img src={newImage} alt="Preview" className="w-full h-full object-contain" />
+                    </div>
 
-                      <div>
-                        <span className="text-[10px] font-medium uppercase tracking-wider text-slate-500 block mb-1.5">
-                          Studio Asset Library
-                        </span>
-                        <div className="grid grid-cols-5 gap-1.5">
-                          {MENSWEAR_PRESET_IMAGES.map((img) => (
-                            <button
-                              key={img.url}
-                              type="button"
-                              onClick={() => setNewImage(img.url)}
-                              className={`h-10 rounded overflow-hidden border cursor-pointer ${
-                                newImage === img.url ? 'ring-2 ring-slate-900 border-slate-900' : 'border-slate-200 opacity-75 hover:opacity-100'
-                              }`}
-                              title={img.label}
-                            >
-                              <img src={img.url} alt={img.label} className="w-full h-full object-cover" />
-                            </button>
-                          ))}
-                        </div>
+                    <input
+                      type="text"
+                      value={newImage}
+                      onChange={(e) => setNewImage(e.target.value)}
+                      placeholder="Image URL..."
+                      className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-[11px] font-mono text-slate-700"
+                    />
+
+                    <div>
+                      <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 block mb-1.5">
+                        Studio Presets ({MENSWEAR_PRESET_IMAGES.length})
+                      </span>
+                      <div className="grid grid-cols-6 gap-1.5">
+                        {MENSWEAR_PRESET_IMAGES.map((img) => (
+                          <button
+                            key={img.url}
+                            type="button"
+                            onClick={() => setNewImage(img.url)}
+                            className={`h-11 rounded-md overflow-hidden border cursor-pointer bg-[#FAF7F2] ${
+                              newImage === img.url ? 'ring-2 ring-slate-900 border-slate-900' : 'border-slate-200 opacity-80 hover:opacity-100'
+                            }`}
+                            title={img.label}
+                          >
+                            <img src={img.url} alt={img.label} className="w-full h-full object-contain p-0.5" />
+                          </button>
+                        ))}
                       </div>
                     </div>
                   </div>
 
-                  <div className="pt-4 border-t border-slate-100 flex items-center justify-end gap-3">
-                    <button
-                      type="button"
-                      onClick={() => setActiveModule('products')}
-                      className="px-4 py-2 rounded-lg text-slate-600 hover:bg-slate-100 font-medium cursor-pointer"
-                    >
-                      Cancel
-                    </button>
+                  {/* Live Storefront Card Preview */}
+                  <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
+                    <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 block">
+                      Live Store Card Preview
+                    </span>
+                    <div className="border border-[#E5DFD3] rounded-lg overflow-hidden bg-white">
+                      <div className="h-44 bg-[#FAF7F2] relative flex items-center justify-center p-2">
+                        <img src={newImage} alt="Card Preview" className="w-full h-full object-contain" />
+                        {Number(newMrp) > Number(newPrice) && (
+                          <span className="absolute top-2 left-2 bg-[#121316] text-white text-[10px] font-semibold px-2 py-0.5 rounded">
+                            {Math.round(((Number(newMrp) - Number(newPrice)) / Number(newMrp)) * 100)}% OFF
+                          </span>
+                        )}
+                      </div>
+                      <div className="p-3 space-y-1">
+                        <div className="flex items-center justify-between text-[10px]">
+                          <span className="font-semibold uppercase tracking-wider text-[#9A7738] truncate">
+                            {newBrand || 'Old Money Atelier'}
+                          </span>
+                          <span className="text-slate-500 truncate ml-2">{newCategory}</span>
+                        </div>
+                        <div className="font-semibold text-slate-900 text-xs line-clamp-2 min-h-[2rem]">
+                          {newTitle.trim() || 'Enter product title to preview...'}
+                        </div>
+                        <div className="flex items-baseline gap-2 pt-1">
+                          <span className="text-sm font-bold text-slate-900 tabular-nums">
+                            ₹{(Number(newPrice) || 0).toLocaleString('en-IN')}
+                          </span>
+                          {Number(newMrp) > Number(newPrice) && (
+                            <span className="text-xs text-slate-400 line-through tabular-nums">
+                              ₹{Number(newMrp).toLocaleString('en-IN')}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+
                     <button
                       type="submit"
-                      className="bg-slate-900 hover:bg-slate-800 text-white px-5 py-2 rounded-lg font-medium cursor-pointer"
+                      className="w-full bg-slate-900 hover:bg-black text-white text-xs font-semibold py-2.5 rounded-lg cursor-pointer"
                     >
-                      Save &amp; Publish Garment
+                      Save &amp; Publish Product
                     </button>
                   </div>
-                </form>
+                </div>
               </div>
-            </div>
+            </form>
           )}
 
           {/* ═══════════════════════════════════════════════════════════

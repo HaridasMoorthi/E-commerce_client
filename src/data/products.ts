@@ -472,5 +472,43 @@ export const PRODUCTS: Product[] = [
       'Hem': '1.75-Inch Tailored Turn-Up Cuff'
     },
     tags: ['Tailored Chinos', 'Pleated Pants', 'Classic Menswear', 'Taupe']
+  },
+  {
+    id: 'prod-14',
+    title: 'Heavyweight Supima Cotton Crewneck T-Shirt',
+    slug: 'heavyweight-supima-crewneck-tshirt',
+    brand: 'Loro Piana Atelier',
+    brandId: 'b5',
+    gender: 'men',
+    category: 'T-Shirts',
+    subCategory: 'Crewneck & Pima T-Shirts',
+    mrp: 4499,
+    price: 2499,
+    discountPercentage: 44,
+    rating: 4.9,
+    ratingCount: 164,
+    isBestseller: true,
+    isDealOfTheDay: true,
+    isLuxe: true,
+    isNewArrival: true,
+    railCutout: '/images/menswear/supima-crew-tshirt.jpg',
+    images: [
+      '/images/menswear/supima-crew-tshirt.jpg',
+      '/images/menswear/navy-knit-polo.jpg'
+    ],
+    colors: [
+      { name: 'Charcoal Olive', hex: '#4B4E42', imageIndex: 0 },
+      { name: 'Regatta Navy', hex: '#1E293B', imageIndex: 1 }
+    ],
+    sizes: ['S', 'M', 'L', 'XL', 'XXL'],
+    stockPerSize: { 'S': 10, 'M': 18, 'L': 16, 'XL': 12, 'XXL': 6 },
+    description: '260 GSM extra-long staple Supima cotton crewneck T-shirt with double-knit collar ribbing and clean shoulder drape for everyday layering or tailored chinos.',
+    fabricCare: ['100% Extra-Long Staple Supima Cotton', 'Machine wash cold gentle'],
+    specifications: {
+      'Weight': '260 GSM Interlock Knit',
+      'Neckline': 'Structured Rib Crewneck',
+      'Fit': 'Classic Structured Straight Cut'
+    },
+    tags: ['T-Shirt', 'Supima Cotton', 'Crewneck Tee', 'Men']
   }
 ];

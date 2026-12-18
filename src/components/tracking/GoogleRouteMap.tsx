@@ -72,13 +72,13 @@ export const GoogleRouteMap: React.FC<GoogleRouteMapProps> = ({
       return `https://www.google.com/maps/embed/v1/place?key=${encKey}&q=${encDest}&zoom=13`;
     }
 
-    // Zero-key public Google Maps embed fallback (no Places API lookup errors)
-    const hosurShopCoords = '12.7409,77.8253';
+    // Zero-key public Google Maps embed fallback
+    const encShopQuery = originQuery.toLowerCase().includes('hosur') ? '12.7409,77.8253' : encOrigin;
     if (focus === 'directions') {
       return `https://maps.google.com/maps?saddr=${encOrigin}&daddr=${encDest}&t=m&z=6&output=embed`;
     }
     if (focus === 'shop_pin') {
-      return `https://maps.google.com/maps?q=${hosurShopCoords}&ll=${hosurShopCoords}&t=m&z=14&output=embed`;
+      return `https://maps.google.com/maps?q=${encShopQuery}&t=m&z=14&output=embed`;
     }
     if (focus === 'current_hub') {
       return `https://maps.google.com/maps?saddr=${encOrigin}&daddr=${encHub}&t=m&z=11&output=embed`;
@@ -96,6 +96,14 @@ export const GoogleRouteMap: React.FC<GoogleRouteMapProps> = ({
     return `https://www.google.com/maps/dir/?api=1&origin=${encOrigin}&destination=${encDest}${waypoint}&travelmode=driving`;
   }, [originQuery, destinationQuery, currentHubQuery]);
 
+  const showTransitBadge = Boolean(
+    currentLocation &&
+      currentLocation.trim() &&
+      !currentLocation.toLowerCase().includes('flagship store') &&
+      !currentLocation.toLowerCase().includes('tailoring desk') &&
+      currentLocation.toLowerCase() !== destCity.toLowerCase()
+  );
+
   return (
     <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-xs">
       {/* Map Controls Strip */}
@@ -111,7 +119,7 @@ export const GoogleRouteMap: React.FC<GoogleRouteMapProps> = ({
             }`}
           >
             <Route className="w-3 h-3" />
-            <span>Route from Hosur</span>
+            <span>Full Route</span>
           </button>
           <button
             type="button"
@@ -123,7 +131,7 @@ export const GoogleRouteMap: React.FC<GoogleRouteMapProps> = ({
             }`}
           >
             <Store className="w-3 h-3" />
-            <span>Shop Location (Hosur)</span>
+            <span>Shop Pin</span>
           </button>
           <button
             type="button"
@@ -135,7 +143,7 @@ export const GoogleRouteMap: React.FC<GoogleRouteMapProps> = ({
             }`}
           >
             <LocateFixed className="w-3 h-3" />
-            <span>Active Hub Pin</span>
+            <span>Current Transit</span>
           </button>
           <button
             type="button"
@@ -147,7 +155,7 @@ export const GoogleRouteMap: React.FC<GoogleRouteMapProps> = ({
             }`}
           >
             <MapPin className="w-3 h-3" />
-            <span>Destination Pin</span>
+            <span>Client Address</span>
           </button>
         </div>
 
@@ -180,13 +188,19 @@ export const GoogleRouteMap: React.FC<GoogleRouteMapProps> = ({
       {/* Waypoint Metadata Footer */}
       <div className="px-3.5 py-2 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600">
         <div className="flex flex-wrap items-center gap-2 min-w-0">
-          <span className="font-semibold text-slate-900 truncate max-w-[180px]">Shop: {originQuery}</span>
+          <span className="font-medium text-slate-700 truncate max-w-[180px]">Shop: {originQuery}</span>
           <span className="text-slate-400">&rarr;</span>
-          <span className="text-amber-800 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded font-medium truncate max-w-[200px]">
-            Hub: {currentLocation || 'Hosur Atelier Dispatch'}
+          {showTransitBadge && (
+            <>
+              <span className="text-amber-800 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded font-medium truncate max-w-[190px]">
+                {currentLocation}
+              </span>
+              <span className="text-slate-400">&rarr;</span>
+            </>
+          )}
+          <span className="font-semibold text-slate-900 truncate max-w-[230px]">
+            Client: {destAddress ? `${destAddress}, ` : ''}{destCity}
           </span>
-          <span className="text-slate-400">&rarr;</span>
-          <span className="font-semibold text-slate-900 truncate max-w-[180px]">{destCity}</span>
         </div>
         {statusLabel && (
           <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-slate-700">

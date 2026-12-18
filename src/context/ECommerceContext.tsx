@@ -117,6 +117,7 @@ export interface StoreContent {
   contactPhone: string;
   contactEmail: string;
   contactAddress: string;
+  defaultShopLocation: string;
   copyrightText: string;
   termsTitle: string;
   termsContent: string;
@@ -127,6 +128,7 @@ export interface StoreContent {
 export const DEFAULT_NAV_ITEMS: NavMenuItem[] = [
   { id: 'nav-1', label: 'Suits', categoryId: 'c-suits', categoryName: 'Suits & Tuxedos', gender: 'men', visible: true },
   { id: 'nav-2', label: 'Shirts', categoryId: 'c-shirts', categoryName: 'Shirts & Polos', gender: 'men', visible: true },
+  { id: 'nav-5', label: 'T-Shirts', categoryId: 'c-tshirts', categoryName: 'T-Shirts', gender: 'men', visible: true },
   { id: 'nav-3', label: 'Trousers', categoryId: 'c-trousers', categoryName: 'Trousers & Chinos', gender: 'men', visible: true },
   { id: 'nav-4', label: 'Knitwear', categoryId: 'c-knitwear', categoryName: 'Knitwear & Sweaters', gender: 'men', visible: true }
 ];
@@ -214,6 +216,7 @@ export const DEFAULT_STORE_CONTENT: StoreContent = {
   contactPhone: '+91 1800-267-4444 (Toll Free)',
   contactEmail: 'concierge@oldmoney.luxury',
   contactAddress: 'Old Money Flagship Atelier, Bagalur Road, Hosur, Tamil Nadu - 635109',
+  defaultShopLocation: 'Hosur, Tamil Nadu',
   copyrightText: '© 2026 OLD MONEY. Wear Your Legacy. All Rights Reserved.',
   termsTitle: 'Terms of Service',
   termsContent:
@@ -338,6 +341,7 @@ interface ECommerceContextType {
   adminOrders: AdminOrder[];
   updateOrderStatus: (orderId: string, status: AdminOrder['status'], awb?: string) => void;
   updateOrderTracking: (orderId: string, updates: Partial<AdminOrder>) => void;
+  applyDefaultShopLocation: (location: string) => void;
   addTrackingCheckpoint: (orderId: string, checkpoint: Omit<TrackingCheckpoint, 'id'>) => void;
   deleteTrackingCheckpoint: (orderId: string, checkpointId: string) => void;
 
@@ -675,9 +679,10 @@ const INITIAL_ORDERS: AdminOrder[] = [
 
 const ECommerceContext = createContext<ECommerceContextType | undefined>(undefined);
 
-const resolveViewFromHash = (): 'home' | 'plp' | 'tracking' | 'login' => {
+const resolveViewFromHash = (): 'home' | 'plp' | 'tracking' | 'login' | 'admin' => {
   if (typeof window === 'undefined') return 'home';
   const h = window.location.hash.toLowerCase();
+  if (h === '#admin') return 'admin';
   if (h === '#login') return 'login';
   if (h === '#tracking') return 'tracking';
   if (h === '#plp') return 'plp';
@@ -701,7 +706,7 @@ export const ECommerceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       if (savedV3) {
         const parsed: Product[] = JSON.parse(savedV3);
         if (Array.isArray(parsed) && parsed.length > 0) {
-          return parsed.map((p) =>
+          let normalized = parsed.map((p) =>
             p.id === 'prod-11' && p.images?.[0] === '/images/menswear/black-tie-tuxedo-portrait.jpg'
               ? {
                   ...p,
@@ -710,6 +715,11 @@ export const ECommerceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
                 }
               : p
           );
+          const seedTee = PRODUCTS.find((p) => p.id === 'prod-14');
+          if (seedTee && !normalized.some((p) => p.id === 'prod-14') && !localStorage.getItem('om_tshirts_migrated_v1')) {
+            normalized = [...normalized, seedTee];
+          }
+          return normalized;
         }
       }
       const savedV2 = localStorage.getItem('om_products_v2');
@@ -770,7 +780,16 @@ export const ECommerceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       const saved = localStorage.getItem('om_categories_v3');
       if (saved) {
         const parsed: Category[] = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          const tshirtsCat = CATEGORIES.find((c) => c.id === 'c-tshirts');
+          if (tshirtsCat && !parsed.some((c) => c.id === 'c-tshirts' || c.name === 'T-Shirts') && !localStorage.getItem('om_tshirts_migrated_v1')) {
+            const shirtIdx = parsed.findIndex((c) => c.id === 'c-shirts');
+            const copy = [...parsed];
+            copy.splice(shirtIdx >= 0 ? shirtIdx + 1 : 2, 0, tshirtsCat);
+            return copy;
+          }
+          return parsed;
+        }
       }
     } catch {}
     return CATEGORIES;
@@ -796,7 +815,24 @@ export const ECommerceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const [storeContent, setStoreContent] = useState<StoreContent>(() => {
     try {
       const saved = localStorage.getItem('om_store_content_v3');
-      if (saved) return { ...DEFAULT_STORE_CONTENT, ...JSON.parse(saved) };
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        const merged = { ...DEFAULT_STORE_CONTENT, ...parsed };
+        if (
+          Array.isArray(merged.navItems) &&
+          !merged.navItems.some((n: NavMenuItem) => n.categoryId === 'c-tshirts' || n.label === 'T-Shirts') &&
+          !localStorage.getItem('om_tshirts_migrated_v1')
+        ) {
+          const tshirtNav = DEFAULT_NAV_ITEMS.find((n) => n.id === 'nav-5');
+          if (tshirtNav) {
+            const idx = merged.navItems.findIndex((n: NavMenuItem) => n.categoryId === 'c-shirts');
+            const copy = [...merged.navItems];
+            copy.splice(idx >= 0 ? idx + 1 : 2, 0, tshirtNav);
+            merged.navItems = copy;
+          }
+        }
+        return merged;
+      }
     } catch (e) {
       console.warn('Error reading stored storeContent:', e);
     }
@@ -805,6 +841,7 @@ export const ECommerceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   useEffect(() => {
     try {
+      localStorage.setItem('om_tshirts_migrated_v1', '1');
       localStorage.setItem('om_categories_v3', JSON.stringify(categories));
     } catch {}
   }, [categories]);
@@ -900,16 +937,20 @@ export const ECommerceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
             ...seed,
             ...order,
             originCity:
-              !order.originCity || order.originCity.toLowerCase().includes('mumbai')
+              storeContent.defaultShopLocation ||
+              (!order.originCity || order.originCity.toLowerCase().includes('mumbai')
                 ? 'Hosur, Tamil Nadu'
-                : order.originCity,
+                : order.originCity),
             currentLocation:
               order.currentLocation && !order.currentLocation.toLowerCase().includes('mumbai')
                 ? order.currentLocation
-                : seed?.currentLocation || `${order.city} Delivery Hub`,
+                : seed?.currentLocation || `${order.city}`,
             etaText: order.etaText || seed?.etaText || '2–3 Business Days',
             progressPercent: order.progressPercent ?? seed?.progressPercent ?? 25,
-            trackingUpdates: order.trackingUpdates || seed?.trackingUpdates || []
+            trackingUpdates: (order.trackingUpdates || seed?.trackingUpdates || []).map((cp) => ({
+              ...cp,
+              note: (cp.note || '').replace(/white-glove\s*/gi, 'express ')
+            }))
           };
         });
       }
@@ -1128,8 +1169,8 @@ export const ECommerceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           awbNumber: o.awb_number,
           carrier: o.carrier,
           date: 'Recent',
-          originCity: 'Hosur, Tamil Nadu',
-          currentLocation: o.status === 'DELIVERED' ? o.city : o.status === 'DISPATCHED' ? `In Transit to ${o.city}` : 'Hosur Flagship Store, Tamil Nadu',
+          originCity: storeContent.defaultShopLocation || 'Hosur, Tamil Nadu',
+          currentLocation: o.status === 'DELIVERED' ? `${o.street_address}, ${o.city}` : o.status === 'DISPATCHED' ? `In Transit to ${o.city}` : storeContent.defaultShopLocation || 'Hosur, Tamil Nadu',
           etaText: o.status === 'DELIVERED' ? 'Delivered & Signed' : '2–3 Business Days',
           progressPercent: o.status === 'DELIVERED' ? 100 : o.status === 'DISPATCHED' ? 60 : o.status === 'PACKED' ? 35 : 15,
           trackingUpdates: []
@@ -1298,7 +1339,7 @@ export const ECommerceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           if (updates.price !== undefined || updates.mrp !== undefined) {
             const mrp = updates.mrp ?? p.mrp;
             const price = updates.price ?? p.price;
-            updated.discountPercentage = mrp > 0 ? Math.round(((mrp - price) / mrp) * 100) : 0;
+            updated.discountPercentage = mrp > 0 ? Math.max(0, Math.round(((mrp - price) / mrp) * 100)) : 0;
           }
           return updated;
         }
@@ -1312,6 +1353,7 @@ export const ECommerceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   };
 
   const bulkApplySale = (targetCategory: string, discountPercent: number) => {
+    const pct = Math.max(0, Math.min(90, Math.round(Number(discountPercent) || 0)));
     setProducts((prev) =>
       prev.map((p) => {
         const matchesCategory =
@@ -1321,12 +1363,12 @@ export const ECommerceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           (targetCategory === 'dresses' && (p.category.toLowerCase().includes('dress') || p.subCategory.toLowerCase().includes('dress')));
 
         if (matchesCategory) {
-          const newPrice = Math.round(p.mrp * (1 - discountPercent / 100));
+          const newPrice = Math.round(p.mrp * (1 - pct / 100));
           return {
             ...p,
             price: newPrice,
-            discountPercentage: discountPercent,
-            isDealOfTheDay: true
+            discountPercentage: pct,
+            isDealOfTheDay: pct > 0
           };
         }
         return p;
@@ -1334,7 +1376,11 @@ export const ECommerceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     );
 
     const label = targetCategory === 'all' ? 'ALL COLLECTIONS' : targetCategory.toUpperCase();
-    setTickerText(`SPECIAL PRIVILEGE OFFER: FLAT ${discountPercent}% OFF ON ${label} — APPLIED IN CART!`);
+    setTickerText(
+      pct > 0
+        ? `SPECIAL PRIVILEGE OFFER: FLAT ${pct}% OFF ON ${label} — APPLIED IN CART!`
+        : DEFAULT_STORE_CONTENT.announcementTicker
+    );
   };
 
   // ADMIN ACTIONS - BRANDS
@@ -1466,6 +1512,20 @@ export const ECommerceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const updateOrderTracking = (orderId: string, updates: Partial<AdminOrder>) => {
     setAdminOrders((prev) =>
       prev.map((o) => (o.id === orderId ? { ...o, ...updates } : o))
+    );
+  };
+
+  const applyDefaultShopLocation = (location: string) => {
+    const cleaned = location.trim() || 'Hosur, Tamil Nadu';
+    setStoreContent((prev) => ({
+      ...prev,
+      defaultShopLocation: cleaned,
+    }));
+    setAdminOrders((prev) =>
+      prev.map((o) => ({
+        ...o,
+        originCity: cleaned,
+      }))
     );
   };
 
@@ -1697,15 +1757,15 @@ export const ECommerceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       awbNumber: 'OM-' + Math.floor(100000000 + Math.random() * 900000000),
       carrier: 'Blue Dart Priority Air Express',
       date: 'Just now',
-      originCity: 'Hosur, Tamil Nadu',
-      currentLocation: 'Hosur Flagship Store, Tamil Nadu',
+      originCity: storeContent.defaultShopLocation || 'Hosur, Tamil Nadu',
+      currentLocation: `${shippingAddress.city} Delivery`,
       etaText: 'Reaching in 3–4 Business Days',
       progressPercent: 18,
       trackingUpdates: [
         {
           id: 'cp-' + Date.now(),
           title: 'Order Confirmed & Logged',
-          location: 'Hosur Flagship Store, Tamil Nadu',
+          location: storeContent.defaultShopLocation || 'Hosur, Tamil Nadu',
           note: paymentMeta?.paymentReference
             ? `Payment reference ${paymentMeta.paymentReference} attached via HMAC-SHA256 verified gateway.`
             : 'Order received and scheduled for packing and dispatch.',
@@ -1803,6 +1863,7 @@ export const ECommerceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         adminOrders,
         updateOrderStatus,
         updateOrderTracking,
+        applyDefaultShopLocation,
         addTrackingCheckpoint,
         deleteTrackingCheckpoint,
         cart,

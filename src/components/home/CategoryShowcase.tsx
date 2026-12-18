@@ -34,7 +34,7 @@ export const CategoryShowcase: React.FC = () => {
         </div>
 
         {/* Distinct Non-Repetitive Department Cards Driven Live from Admin Categories */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+        <div className={`grid grid-cols-2 sm:grid-cols-3 ${categories.length >= 6 ? 'lg:grid-cols-6' : 'lg:grid-cols-5'} gap-4`}>
           {categories.map((cat) => {
             const count = products.filter((p) => p.category === cat.name).length;
             const subNames = cat.subcategories.map((s) => s.name).slice(0, 2).join(' · ');

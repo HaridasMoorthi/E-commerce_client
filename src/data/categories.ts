@@ -61,6 +61,21 @@ export const CATEGORIES: Category[] = [
     ]
   },
   {
+    id: 'c-tshirts',
+    name: 'T-Shirts',
+    slug: 't-shirts',
+    gender: 'men',
+    image: '/images/menswear/supima-crew-tshirt.jpg',
+    subcategories: [
+      {
+        id: 'm-crew-tshirts',
+        name: 'Crewneck & Pima T-Shirts',
+        slug: 'crewneck-tshirts',
+        items: ['Heavyweight Supima Crewnecks', 'Pima Cotton V-Necks', 'Relaxed Linen-Jersey Tees', 'Pocket Knit T-Shirts']
+      }
+    ]
+  },
+  {
     id: 'c-trousers',
     name: 'Trousers & Chinos',
     slug: 'trousers-chinos',
