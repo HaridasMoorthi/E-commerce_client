@@ -810,10 +810,10 @@ export const AdminDashboard: React.FC = () => {
     'orders': { category: 'Orders & Tracking', title: 'All Orders & Route Tracker' },
     'tracking-hub': { category: 'Orders & Tracking', title: 'All Orders & Route Tracker' },
     'products': { category: 'Products & Pricing', title: 'All Garments & Stock' },
-    'add-product': { category: 'Products & Pricing', title: 'Add New Garment' },
+    'add-product': { category: 'Products & Pricing', title: 'Add New Product' },
     'markdown': { category: 'Products & Pricing', title: 'Discounts & Offer Pricing' },
     'categories': { category: 'Products & Pricing', title: 'Store Categories' },
-    'cms-hero': { category: 'Website Editor', title: 'Hero Curved Rail Showcase' },
+    'cms-hero': { category: 'Website Editor', title: 'Home Banner & Clothes' },
     'cms-nav': { category: 'Website Editor', title: 'Top Navigation & MegaMenu' },
     'cms-plp': { category: 'Website Editor', title: 'Catalog & Filter Sidebar' },
     'cms-ticker': { category: 'Website Editor', title: 'Theme Colors & Top Bar' },
@@ -1181,7 +1181,7 @@ export const AdminDashboard: React.FC = () => {
           {isWebsiteSection && (
             <div className="px-4 sm:px-6 lg:px-8 py-2 bg-slate-50 border-t border-slate-200 flex items-center gap-2 overflow-x-auto no-scrollbar">
               {[
-                { id: 'cms-hero', label: 'Hero Curved Rail' },
+                { id: 'cms-hero', label: 'Home Banner & Clothes' },
                 { id: 'cms-nav', label: 'Top Nav & MegaMenu' },
                 { id: 'cms-plp', label: 'Catalog & Filter Sidebar' },
                 { id: 'cms-sections', label: 'Home Page Sections' },
@@ -3399,102 +3399,145 @@ export const AdminDashboard: React.FC = () => {
           )}
 
           {/* ═══════════════════════════════════════════════════════════
-              6. CMS: HERO CURVED RAIL SHOWCASE EDITOR
+              6. WEBSITE EDITOR: HOME BANNER & FEATURED CLOTHES
               ═══════════════════════════════════════════════════════════ */}
           {activeModule === 'cms-hero' && (
-            <div className="space-y-5 animate-fadeIn max-w-4xl">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-5 animate-fadeIn max-w-6xl">
+              {/* Clean Top Action Bar */}
+              <div className="bg-white border border-slate-200 rounded-xl p-4 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
                 <div>
-                  <h2 className="text-xl font-semibold text-slate-900 tracking-[-0.02em]">
-                    Hero Curved Rail Showcase Editor
+                  <h2 className="text-lg sm:text-xl font-semibold text-slate-900 tracking-[-0.02em]">
+                    Home Top Banner &amp; Featured Clothes
                   </h2>
                   <p className="text-xs text-slate-500 mt-0.5">
-                    Edit every word, eyebrow badge, manifesto line, and collection button displayed inside the hanging garment rail Hero.
+                    Update banner text and pick which garments appear across the top of your homepage.
                   </p>
                 </div>
-                <button
-                  onClick={handleSaveStorefront}
-                  className="bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium px-4 py-2 rounded-lg transition-all cursor-pointer inline-flex items-center gap-1.5 self-start sm:self-auto"
-                >
-                  <Save className="w-3.5 h-3.5 text-sky-400" />
-                  <span>Save Hero Rail Live</span>
-                </button>
+
+                <div className="flex flex-wrap items-center gap-3 shrink-0">
+                  <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-700 bg-slate-50 border border-slate-200 px-3 py-2 rounded-lg cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={cmsDraft.showHeroRail}
+                      onChange={(e) => setCmsDraft({ ...cmsDraft, showHeroRail: e.target.checked })}
+                      className="rounded border-slate-300 w-3.5 h-3.5 accent-slate-900"
+                    />
+                    <span>Show on Home Page</span>
+                  </label>
+
+                  <button
+                    type="button"
+                    onClick={goHome}
+                    className="px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium cursor-pointer"
+                  >
+                    Preview Storefront &rarr;
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleSaveStorefront}
+                    className="bg-slate-900 hover:bg-black text-white text-xs font-semibold px-4 py-2 rounded-lg transition-all cursor-pointer inline-flex items-center gap-1.5"
+                  >
+                    <Save className="w-3.5 h-3.5 text-emerald-400" />
+                    <span>Save Changes</span>
+                  </button>
+                </div>
               </div>
 
               {cmsSaveSuccess && (
                 <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg text-xs text-emerald-800 font-medium flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                  <span>Hero Rail settings saved! Click View Live Storefront to verify.</span>
+                  <span>Home banner text saved live to the storefront.</span>
                 </div>
               )}
 
-              {/* Live Preview Box */}
-              <div className="rounded-xl border border-[#DDD5C9] bg-[#FAF7F2] p-6 text-center space-y-2">
-                <div className="inline-flex items-center gap-3 text-[10px] font-semibold tracking-[0.18em] uppercase text-[#5A5148]">
-                  <span>{cmsDraft.railHeroEyebrowLeft || 'NEW COLLECTION'}</span>
-                  <span className="h-3 w-px bg-[#C9C0B3]" />
-                  <span className="text-[#8A7F72]">{cmsDraft.heroTag || 'SAVILE ROW ATELIER · MENSWEAR ONLY'}</span>
+              {/* Live Visual Strip Showing Heading + Real Hanging Clothes Preview */}
+              <div className="rounded-xl border border-[#DDD5C9] bg-[#FAF7F2] p-4 sm:p-5 space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#E5DFD3] pb-3">
+                  <div>
+                    <span className="text-[10px] font-semibold uppercase tracking-wider text-[#746A5E] block">
+                      {cmsDraft.railHeroEyebrowLeft || 'NEW COLLECTION'} &bull; {cmsDraft.heroTag || 'MENSWEAR'}
+                    </span>
+                    <div className="text-xl sm:text-2xl font-serif font-semibold text-[#1A1716] mt-0.5">
+                      {cmsDraft.railHeroHeadline || 'Silhouettes that hang right.'}
+                    </div>
+                  </div>
+                  <div className="text-xs text-[#5A5148] sm:text-right">
+                    <span className="block text-[11px]">
+                      {cmsDraft.railHeroManifestoLine1 || 'Cut from Italian wool and cotton.'} {cmsDraft.railHeroManifestoLine2 || 'Tailored for men. Made to last.'}
+                    </span>
+                    <span className="inline-block font-semibold text-[#1A1716] border-b border-[#1A1716] mt-1">
+                      {cmsDraft.heroButtonText || 'Shop the Collection'} &rarr;
+                    </span>
+                  </div>
                 </div>
-                <div className="text-2xl sm:text-3xl font-serif font-semibold text-[#1A1716]">
-                  {cmsDraft.railHeroHeadline || 'Silhouettes that hang right.'}
-                </div>
-                <div className="h-1 w-48 mx-auto rounded-full bg-gradient-to-r from-[#E9DCBC] via-[#C2A877] to-[#7F6743]" />
-                <div className="flex flex-col sm:flex-row justify-between items-center text-[11px] pt-3 text-[#746A5E] gap-2">
-                  <span>— {cmsDraft.railHeroHint || 'Drag or arrow to browse · click to inspect'}</span>
-                  <span className="font-semibold text-[#1A1716] border-b border-[#1A1716] pb-0.5">
-                    {cmsDraft.heroButtonText || 'Shop the Collection'} &rarr;
-                  </span>
+
+                <div className="flex items-center gap-2.5 overflow-x-auto pb-1 no-scrollbar">
+                  {products
+                    .filter((p) => p.showInHeroRail ?? (!p.category.toLowerCase().includes('shoe') && !p.category.toLowerCase().includes('footwear')))
+                    .slice(0, 7)
+                    .map((p) => (
+                      <div
+                        key={p.id}
+                        className="w-20 shrink-0 bg-white border border-[#E5DFD3] rounded-lg p-1.5 text-center space-y-1 shadow-2xs"
+                      >
+                        <div className="h-20 bg-[#FAF8F4] rounded overflow-hidden flex items-center justify-center">
+                          <img
+                            src={p.railCutout || p.images[0]}
+                            alt={p.title}
+                            className="w-full h-full object-contain p-0.5"
+                          />
+                        </div>
+                        <div className="text-[10px] font-semibold text-slate-900 tabular-nums">
+                          ₹{p.price.toLocaleString('en-IN')}
+                        </div>
+                      </div>
+                    ))}
                 </div>
               </div>
 
-              <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4 text-xs">
-                <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
-                  <h3 className="text-sm font-semibold text-slate-900">Hero Rail Visibility &amp; Copy</h3>
-                  <label className="inline-flex items-center gap-2 font-medium text-slate-700 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={cmsDraft.showHeroRail}
-                      onChange={(e) => setCmsDraft({ ...cmsDraft, showHeroRail: e.target.checked })}
-                      className="rounded border-slate-300"
-                    />
-                    Show Hero Rail on Home Page
-                  </label>
-                </div>
+              {/* Clean 2-Column Workspace: Banner Text Left (5 Cols) | Featured Clothes Right (7 Cols) */}
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start text-xs">
+                {/* LEFT 5 COLUMNS: Clean Plain-English Banner Text Controls */}
+                <div className="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+                  <div className="border-b border-slate-100 pb-2.5">
+                    <h3 className="text-sm font-semibold text-slate-900">Banner Text &amp; Labels</h3>
+                    <p className="text-[11px] text-slate-500">Edit the text shown at the top of the home page.</p>
+                  </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="space-y-1">
-                    <label className="font-medium text-slate-700 block">Left Eyebrow Tag</label>
+                  <div className="space-y-1.5">
+                    <label className="font-semibold text-slate-700 block">Main Heading</label>
                     <input
                       type="text"
-                      value={cmsDraft.railHeroEyebrowLeft}
-                      onChange={(e) => setCmsDraft({ ...cmsDraft, railHeroEyebrowLeft: e.target.value })}
-                      className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-900"
+                      value={cmsDraft.railHeroHeadline}
+                      onChange={(e) => setCmsDraft({ ...cmsDraft, railHeroHeadline: e.target.value })}
+                      className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-900 font-medium focus:outline-none focus:border-slate-900"
                     />
                   </div>
-                  <div className="space-y-1">
-                    <label className="font-medium text-slate-700 block">Right Eyebrow Tag</label>
-                    <input
-                      type="text"
-                      value={cmsDraft.heroTag}
-                      onChange={(e) => setCmsDraft({ ...cmsDraft, heroTag: e.target.value })}
-                      className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-900"
-                    />
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="space-y-1">
+                      <label className="font-semibold text-slate-700 block">Top Small Label</label>
+                      <input
+                        type="text"
+                        value={cmsDraft.railHeroEyebrowLeft}
+                        onChange={(e) => setCmsDraft({ ...cmsDraft, railHeroEyebrowLeft: e.target.value })}
+                        className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-900"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="font-semibold text-slate-700 block">Brand Tagline</label>
+                      <input
+                        type="text"
+                        value={cmsDraft.heroTag}
+                        onChange={(e) => setCmsDraft({ ...cmsDraft, heroTag: e.target.value })}
+                        className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-900"
+                      />
+                    </div>
                   </div>
-                </div>
 
-                <div className="space-y-1">
-                  <label className="font-medium text-slate-700 block">Main Display Headline</label>
-                  <input
-                    type="text"
-                    value={cmsDraft.railHeroHeadline}
-                    onChange={(e) => setCmsDraft({ ...cmsDraft, railHeroHeadline: e.target.value })}
-                    className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-900 font-medium"
-                  />
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="space-y-1">
-                    <label className="font-medium text-slate-700 block">Bottom-Right Manifesto Line 1</label>
+                  <div className="space-y-1.5">
+                    <label className="font-semibold text-slate-700 block">Short Subtext Line 1</label>
                     <input
                       type="text"
                       value={cmsDraft.railHeroManifestoLine1}
@@ -3502,8 +3545,9 @@ export const AdminDashboard: React.FC = () => {
                       className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-900"
                     />
                   </div>
-                  <div className="space-y-1">
-                    <label className="font-medium text-slate-700 block">Bottom-Right Manifesto Line 2</label>
+
+                  <div className="space-y-1.5">
+                    <label className="font-semibold text-slate-700 block">Short Subtext Line 2</label>
                     <input
                       type="text"
                       value={cmsDraft.railHeroManifestoLine2}
@@ -3511,227 +3555,208 @@ export const AdminDashboard: React.FC = () => {
                       className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-900"
                     />
                   </div>
-                </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="space-y-1">
-                    <label className="font-medium text-slate-700 block">Bottom-Left Guidance Hint</label>
-                    <input
-                      type="text"
-                      value={cmsDraft.railHeroHint}
-                      onChange={(e) => setCmsDraft({ ...cmsDraft, railHeroHint: e.target.value })}
-                      className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-900"
-                    />
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="space-y-1">
+                      <label className="font-semibold text-slate-700 block">Button Text</label>
+                      <input
+                        type="text"
+                        value={cmsDraft.heroButtonText}
+                        onChange={(e) => setCmsDraft({ ...cmsDraft, heroButtonText: e.target.value })}
+                        className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-900"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="font-semibold text-slate-700 block">Browse Hint Note</label>
+                      <input
+                        type="text"
+                        value={cmsDraft.railHeroHint}
+                        onChange={(e) => setCmsDraft({ ...cmsDraft, railHeroHint: e.target.value })}
+                        className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-900"
+                      />
+                    </div>
                   </div>
-                  <div className="space-y-1">
-                    <label className="font-medium text-slate-700 block">Collection CTA Button Label</label>
-                    <input
-                      type="text"
-                      value={cmsDraft.heroButtonText}
-                      onChange={(e) => setCmsDraft({ ...cmsDraft, heroButtonText: e.target.value })}
-                      className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-900"
-                    />
-                  </div>
-                </div>
-              </div>
 
-              {/* Section 2: Upload & Manage Every Garment Photo Hanging on the Hero Curved Rail */}
-              <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4 text-xs">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
-                  <div>
-                    <h3 className="text-sm font-semibold text-slate-900">
-                      Hanging Garment Photos on Hero Curved Rail
-                    </h3>
-                    <p className="text-[11px] text-slate-500">
-                      Upload a custom garment image below to hang it on the Hero Curved Rail, or click &quot;Upload Photo&quot; on any existing hanger to replace its picture immediately.
-                    </p>
-                  </div>
                   <button
                     type="button"
-                    onClick={goHome}
-                    className="text-xs font-semibold text-slate-900 underline cursor-pointer whitespace-nowrap"
+                    onClick={handleSaveStorefront}
+                    className="w-full bg-slate-900 hover:bg-black text-white text-xs font-semibold py-2.5 rounded-lg cursor-pointer"
                   >
-                    Preview on Home Page &rarr;
+                    Save Banner Text
                   </button>
                 </div>
 
-                {railToast && (
-                  <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg text-xs text-emerald-800 font-medium flex items-center gap-2">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                    <span>{railToast}</span>
+                {/* RIGHT 7 COLUMNS: Quick Add Photo + Featured Clothes Controls */}
+                <div className="lg:col-span-7 bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+                  <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
+                    <div>
+                      <h3 className="text-sm font-semibold text-slate-900">
+                        Featured Clothes on Home Banner ({products.length})
+                      </h3>
+                      <p className="text-[11px] text-slate-500">
+                        Upload a new product straight to the home rack or toggle/replace photos below.
+                      </p>
+                    </div>
                   </div>
-                )}
 
-                {/* Quick Add & Upload Garment Directly to Front of Hero Rail */}
-                <div className="p-4 rounded-xl bg-[#FAF8F4] border border-[#E5DFD3] space-y-3">
-                  <span className="font-semibold text-slate-900 block">
-                    + Upload New Garment Directly to Hero Curved Rail
-                  </span>
-                  <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center">
-                    <div className="sm:col-span-4">
+                  {railToast && (
+                    <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg text-xs text-emerald-800 font-medium flex items-center gap-2">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                      <span>{railToast}</span>
+                    </div>
+                  )}
+
+                  {/* Quick Add Item Directly to Home Banner */}
+                  <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+                    <span className="font-semibold text-slate-800 block">
+                      + Add New Item Directly to Home Banner
+                    </span>
+                    <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
                       <input
                         type="text"
                         value={quickRailTitle}
                         onChange={(e) => setQuickRailTitle(e.target.value)}
-                        placeholder="Garment Name (e.g. Silk Tailored Shirt)"
-                        className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-900"
+                        placeholder="Item name (e.g. Cotton Crew T-Shirt)"
+                        className="sm:col-span-4 bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-900"
                       />
-                    </div>
-                    <div className="sm:col-span-2">
                       <input
                         type="number"
                         value={quickRailPrice}
                         onChange={(e) => setQuickRailPrice(e.target.value)}
                         placeholder="Price ₹"
-                        className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs font-semibold text-slate-900"
+                        className="sm:col-span-2 bg-white border border-slate-300 rounded-lg px-2.5 py-2 text-xs font-semibold text-slate-900"
                       />
-                    </div>
-                    <div className="sm:col-span-3">
                       <select
                         value={quickRailCategory}
                         onChange={(e) => setQuickRailCategory(e.target.value)}
-                        className="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-2 text-xs cursor-pointer"
+                        className="sm:col-span-3 bg-white border border-slate-300 rounded-lg px-2.5 py-2 text-xs cursor-pointer"
                       >
                         {categories.map((c) => (
                           <option key={c.id} value={c.name}>{c.name}</option>
                         ))}
                       </select>
-                    </div>
-                    <div className="sm:col-span-3 flex items-center gap-2">
-                      <label className="flex-1 bg-white hover:bg-slate-50 border border-slate-300 px-3 py-2 rounded-lg text-xs font-semibold text-slate-800 cursor-pointer inline-flex items-center justify-center gap-1.5">
-                        <Upload className="w-3.5 h-3.5" />
-                        <span>Upload Photo</span>
-                        <input
-                          type="file"
-                          accept="image/*"
-                          className="hidden"
-                          onChange={(e) => handleLocalImageUpload(e.target.files?.[0], setQuickRailImage)}
-                        />
-                      </label>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const title = quickRailTitle.trim();
-                          if (!title) return;
-                          const priceNum = Math.max(1, Number(quickRailPrice) || 5499);
-                          const mrpNum = Math.round(priceNum * 1.4);
-                          addProduct({
-                            title,
-                            brand: brands[0]?.name || 'Old Money Atelier',
-                            brandId: brands[0]?.id || 'b1',
-                            gender: 'men',
-                            category: quickRailCategory,
-                            subCategory: 'Atelier Edit',
-                            mrp: mrpNum,
-                            price: priceNum,
-                            discountPercentage: Math.round(((mrpNum - priceNum) / mrpNum) * 100),
-                            isLuxe: true,
-                            isNewArrival: true,
-                            showInHeroRail: true,
-                            railCutout: resolveRailCutout(quickRailImage) || quickRailImage,
-                            images: [quickRailImage],
-                            sizes: ['38', '40', '42', '44'],
-                            stockPerSize: { '38': 6, '40': 10, '42': 8, '44': 5 },
-                            colors: [{ name: 'Signature', hex: '#121316', imageIndex: 0 }],
-                            description: `${title} — curated directly onto the Old Money Hero Curved Rail.`,
-                            fabricCare: ['Specialist Dry Clean'],
-                            specifications: { Department: quickRailCategory },
-                            tags: ['Hero Rail', quickRailCategory]
-                          });
-                          setQuickRailTitle('');
-                          setRailToast(`Added "${title}" cleanly to the front of the Hero Curved Rail & Catalog!`);
-                          setTimeout(() => setRailToast(null), 4000);
-                        }}
-                        className="bg-slate-900 hover:bg-black text-white px-3.5 py-2 rounded-lg font-semibold cursor-pointer whitespace-nowrap"
-                      >
-                        + Add to Rail
-                      </button>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-3 pt-1">
-                    <div className="w-10 h-12 rounded bg-white border border-slate-200 overflow-hidden shrink-0">
-                      <img src={quickRailImage} alt="Upload Preview" className="w-full h-full object-contain p-0.5" />
-                    </div>
-                    <input
-                      type="text"
-                      value={quickRailImage}
-                      onChange={(e) => setQuickRailImage(e.target.value)}
-                      placeholder="Selected image path or uploaded Data URL..."
-                      className="flex-1 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-[11px] font-mono text-slate-600"
-                    />
-                  </div>
-                </div>
-
-                {/* Live Hangers List */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                  {products.map((p) => {
-                    const currentRailImg = p.railCutout || p.images[0];
-                    const isVisibleOnRail = p.showInHeroRail ?? (!p.category.toLowerCase().includes('shoe') && !p.category.toLowerCase().includes('footwear'));
-                    return (
-                      <div
-                        key={p.id}
-                        className={`p-3 rounded-xl border flex gap-3 items-start ${
-                          isVisibleOnRail ? 'bg-white border-slate-200' : 'bg-slate-50/70 border-slate-200/70 opacity-75'
-                        }`}
-                      >
-                        <div className="w-16 h-20 rounded-lg bg-[#FAF7F2] border border-[#E5DFD3] overflow-hidden shrink-0 flex items-center justify-center">
-                          <img
-                            src={currentRailImg}
-                            alt={p.title}
-                            className="w-full h-full object-contain p-1"
+                      <div className="sm:col-span-3 flex items-center gap-1.5">
+                        <label className="flex-1 bg-white hover:bg-slate-100 border border-slate-300 px-2.5 py-2 rounded-lg text-[11px] font-semibold text-slate-800 cursor-pointer inline-flex items-center justify-center gap-1 whitespace-nowrap">
+                          <Upload className="w-3 h-3" />
+                          <span>Photo</span>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            onChange={(e) => handleLocalImageUpload(e.target.files?.[0], setQuickRailImage)}
                           />
-                        </div>
-                        <div className="flex-1 min-w-0 space-y-1.5">
-                          <div className="flex items-start justify-between gap-2">
-                            <span className="font-semibold text-slate-900 line-clamp-1">{p.title}</span>
-                            <span className="font-mono font-bold text-slate-800 shrink-0">
-                              ₹{p.price.toLocaleString('en-IN')}
-                            </span>
+                        </label>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const title = quickRailTitle.trim();
+                            if (!title) return;
+                            const priceNum = Math.max(1, Number(quickRailPrice) || 5499);
+                            const mrpNum = Math.round(priceNum * 1.4);
+                            addProduct({
+                              title,
+                              brand: brands[0]?.name || 'Old Money Atelier',
+                              brandId: brands[0]?.id || 'b1',
+                              gender: 'men',
+                              category: quickRailCategory,
+                              subCategory: 'Featured',
+                              mrp: mrpNum,
+                              price: priceNum,
+                              discountPercentage: Math.round(((mrpNum - priceNum) / mrpNum) * 100),
+                              isLuxe: true,
+                              isNewArrival: true,
+                              showInHeroRail: true,
+                              railCutout: resolveRailCutout(quickRailImage) || quickRailImage,
+                              images: [quickRailImage],
+                              sizes: ['S', 'M', 'L', 'XL'],
+                              stockPerSize: { 'S': 8, 'M': 12, 'L': 10, 'XL': 6 },
+                              colors: [{ name: 'Default', hex: '#121316', imageIndex: 0 }],
+                              description: `${title} — featured on home banner and catalog.`,
+                              fabricCare: ['Gentle wash or dry clean'],
+                              specifications: { Department: quickRailCategory },
+                              tags: [quickRailCategory]
+                            });
+                            setQuickRailTitle('');
+                            setRailToast(`Added "${title}" to the home banner & catalog.`);
+                            setTimeout(() => setRailToast(null), 4000);
+                          }}
+                          className="bg-slate-900 hover:bg-black text-white px-3 py-2 rounded-lg text-[11px] font-semibold cursor-pointer whitespace-nowrap"
+                        >
+                          Add
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Product Toggles List */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-[480px] overflow-y-auto pr-0.5">
+                    {products.map((p) => {
+                      const currentRailImg = p.railCutout || p.images[0];
+                      const isVisibleOnRail = p.showInHeroRail ?? (!p.category.toLowerCase().includes('shoe') && !p.category.toLowerCase().includes('footwear'));
+                      return (
+                        <div
+                          key={p.id}
+                          className={`p-3 rounded-xl border flex gap-3 items-start ${
+                            isVisibleOnRail ? 'bg-white border-slate-200' : 'bg-slate-50 border-slate-200/70 opacity-75'
+                          }`}
+                        >
+                          <div className="w-14 h-16 rounded-lg bg-[#FAF7F2] border border-[#E5DFD3] overflow-hidden shrink-0 flex items-center justify-center">
+                            <img
+                              src={currentRailImg}
+                              alt={p.title}
+                              className="w-full h-full object-contain p-1"
+                            />
                           </div>
-                          <div className="flex flex-wrap items-center gap-2 text-[11px]">
-                            <label className="inline-flex items-center gap-1.5 font-medium text-slate-700 cursor-pointer">
+                          <div className="flex-1 min-w-0 space-y-1.5">
+                            <div className="flex items-start justify-between gap-2">
+                              <span className="font-semibold text-slate-900 line-clamp-1">{p.title}</span>
+                              <span className="font-mono font-bold text-slate-800 shrink-0 tabular-nums">
+                                ₹{p.price.toLocaleString('en-IN')}
+                              </span>
+                            </div>
+                            <label className="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-700 cursor-pointer">
                               <input
                                 type="checkbox"
                                 checked={isVisibleOnRail}
                                 onChange={(e) => updateProduct(p.id, { showInHeroRail: e.target.checked })}
-                                className="rounded border-slate-300"
+                                className="rounded border-slate-300 accent-slate-900"
                               />
-                              Show on Hero Rail
+                              <span>Show on Home Banner</span>
                             </label>
-                          </div>
-                          <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                            <label className="bg-slate-900 hover:bg-black text-white px-2.5 py-1 rounded text-[11px] font-medium cursor-pointer inline-flex items-center gap-1">
-                              <Upload className="w-3 h-3 text-sky-400" />
-                              <span>Upload Photo</span>
-                              <input
-                                type="file"
-                                accept="image/*"
-                                className="hidden"
-                                onChange={(e) =>
-                                  handleLocalImageUpload(e.target.files?.[0], (dataUrl) => {
-                                    updateProduct(p.id, {
-                                      railCutout: dataUrl,
-                                      images: [dataUrl, ...p.images.slice(1)],
-                                      showInHeroRail: true
-                                    });
-                                    setRailToast(`Updated image for "${p.title}" across Hero Rail & Catalog.`);
-                                    setTimeout(() => setRailToast(null), 3500);
-                                  })
-                                }
-                              />
-                            </label>
-                            <button
-                              type="button"
-                              onClick={() => openEditProductModal(p)}
-                              className="bg-slate-100 hover:bg-slate-200 text-slate-800 px-2.5 py-1 rounded text-[11px] font-medium cursor-pointer"
-                            >
-                              Edit Details
-                            </button>
+                            <div className="flex items-center gap-1.5">
+                              <label className="bg-slate-900 hover:bg-black text-white px-2.5 py-1 rounded text-[10px] font-medium cursor-pointer inline-flex items-center gap-1">
+                                <Upload className="w-3 h-3" />
+                                <span>Change Photo</span>
+                                <input
+                                  type="file"
+                                  accept="image/*"
+                                  className="hidden"
+                                  onChange={(e) =>
+                                    handleLocalImageUpload(e.target.files?.[0], (dataUrl) => {
+                                      updateProduct(p.id, {
+                                        railCutout: dataUrl,
+                                        images: [dataUrl, ...p.images.slice(1)],
+                                        showInHeroRail: true
+                                      });
+                                      setRailToast(`Updated image for "${p.title}".`);
+                                      setTimeout(() => setRailToast(null), 3500);
+                                    })
+                                  }
+                                />
+                              </label>
+                              <button
+                                type="button"
+                                onClick={() => openEditProductModal(p)}
+                                className="bg-slate-100 hover:bg-slate-200 text-slate-800 px-2.5 py-1 rounded text-[10px] font-medium cursor-pointer"
+                              >
+                                Edit
+                              </button>
+                            </div>
                           </div>
                         </div>
-                      </div>
-                    );
-                  })}
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
             </div>
