@@ -1,36 +1,66 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { ECommerceProvider, useECommerce } from './context/ECommerceContext';
 import { Header } from './components/layout/Header';
 import { Footer } from './components/layout/Footer';
-import { LegalModal } from './components/layout/LegalModal';
 import { HomePage } from './pages/HomePage';
-import { CatalogPage } from './pages/CatalogPage';
-import { LoginPage } from './pages/LoginPage';
-import { TrackingPage } from './pages/TrackingPage';
-import { ProductDetail } from './components/pdp/ProductDetail';
 import { CartDrawer } from './components/cart/CartDrawer';
 import { WishlistDrawer } from './components/wishlist/WishlistDrawer';
 import { SearchModal } from './components/search/SearchModal';
-import { CheckoutModal } from './components/checkout/CheckoutModal';
-import { OrderSuccessModal } from './components/checkout/OrderSuccessModal';
-import { AdminDashboard } from './components/admin/AdminDashboard';
+
+// Code-split secondary views and heavy Admin / Checkout / Payment modules for fast homepage TTI
+const AdminDashboard = lazy(() =>
+  import('./components/admin/AdminDashboard').then((m) => ({ default: m.AdminDashboard }))
+);
+const LoginPage = lazy(() => import('./pages/LoginPage').then((m) => ({ default: m.LoginPage })));
+const TrackingPage = lazy(() => import('./pages/TrackingPage').then((m) => ({ default: m.TrackingPage })));
+const CatalogPage = lazy(() => import('./pages/CatalogPage').then((m) => ({ default: m.CatalogPage })));
+const ProductDetail = lazy(() =>
+  import('./components/pdp/ProductDetail').then((m) => ({ default: m.ProductDetail }))
+);
+const CheckoutModal = lazy(() =>
+  import('./components/checkout/CheckoutModal').then((m) => ({ default: m.CheckoutModal }))
+);
+const OrderSuccessModal = lazy(() =>
+  import('./components/checkout/OrderSuccessModal').then((m) => ({ default: m.OrderSuccessModal }))
+);
+const LegalModal = lazy(() =>
+  import('./components/layout/LegalModal').then((m) => ({ default: m.LegalModal }))
+);
+
+const ViewFallback: React.FC = () => (
+  <div className="min-h-[60vh] flex items-center justify-center bg-[#FAF8F4] text-xs tracking-widest uppercase text-[#746A5E]">
+    Loading Atelier View...
+  </div>
+);
 
 const MainContent: React.FC = () => {
   const { currentView, selectedProduct } = useECommerce();
 
-  // 1. Enterprise Admin Dashboard
+  // 1. Enterprise Admin Dashboard (lazy-loaded on demand)
   if (currentView === 'admin') {
-    return <AdminDashboard />;
+    return (
+      <Suspense fallback={<ViewFallback />}>
+        <AdminDashboard />
+      </Suspense>
+    );
   }
 
-  // 2. Dedicated Enterprise Login Page (Replaces Pop-up Modal)
+  // 2. Dedicated Enterprise Login Page
   if (currentView === 'login') {
-    return <LoginPage />;
+    return (
+      <Suspense fallback={<ViewFallback />}>
+        <LoginPage />
+      </Suspense>
+    );
   }
 
-  // 3. Dedicated Full-Page Live Shipment Tracking (Replaces Pop-up Modal)
+  // 3. Dedicated Full-Page Live Shipment Tracking
   if (currentView === 'tracking') {
-    return <TrackingPage />;
+    return (
+      <Suspense fallback={<ViewFallback />}>
+        <TrackingPage />
+      </Suspense>
+    );
   }
 
   return (
@@ -39,18 +69,30 @@ const MainContent: React.FC = () => {
       {currentView === 'home' && <HomePage />}
 
       {/* 5. Product Listing Page (PLP) */}
-      {currentView === 'plp' && <CatalogPage />}
+      {currentView === 'plp' && (
+        <Suspense fallback={<ViewFallback />}>
+          <CatalogPage />
+        </Suspense>
+      )}
 
       {/* 6. Product Detail Page (PDP) */}
       {currentView === 'pdp' && selectedProduct && (
-        <ProductDetail product={selectedProduct} />
+        <Suspense fallback={<ViewFallback />}>
+          <ProductDetail product={selectedProduct} />
+        </Suspense>
       )}
     </main>
   );
 };
 
 const AppShell: React.FC = () => {
-  const { currentView, storeContent } = useECommerce();
+  const {
+    currentView,
+    storeContent,
+    isCheckoutOpen,
+    isOrderSuccessOpen,
+    legalModal,
+  } = useECommerce();
 
   // Admin and Login portals render as dedicated standalone full pages (no customer header/footer)
   const isStandalonePage = currentView === 'admin' || currentView === 'login';
@@ -64,13 +106,25 @@ const AppShell: React.FC = () => {
       <MainContent />
       {!isStandalonePage && <Footer />}
 
-      {/* Global Shopping Overlays (Cart, Wishlist, Search, Checkout) */}
+      {/* Global Shopping Overlays */}
       <CartDrawer />
       <WishlistDrawer />
       <SearchModal />
-      <CheckoutModal />
-      <OrderSuccessModal />
-      <LegalModal />
+      {isCheckoutOpen && (
+        <Suspense fallback={null}>
+          <CheckoutModal />
+        </Suspense>
+      )}
+      {isOrderSuccessOpen && (
+        <Suspense fallback={null}>
+          <OrderSuccessModal />
+        </Suspense>
+      )}
+      {legalModal && (
+        <Suspense fallback={null}>
+          <LegalModal />
+        </Suspense>
+      )}
     </div>
   );
 };

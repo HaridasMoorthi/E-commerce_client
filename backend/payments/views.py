@@ -138,14 +138,20 @@ class CreatePaymentIntentView(APIView):
         except (InvalidOperation, TypeError, ValueError):
             return Response({'error': 'Invalid promo discount or shipping fee value.'}, status=status.HTTP_400_BAD_REQUEST)
 
+        if isinstance(items, list):
+            if len(items) > 50:
+                return _no_store(Response(
+                    {'error': 'Maximum 50 line items allowed per checkout intent.'},
+                    status=status.HTTP_400_BAD_REQUEST,
+                ))
         if isinstance(items, list) and len(items) > 0:
             computed = Decimal('0.00')
             for entry in items:
                 try:
                     qty = int(entry.get('quantity', 1))
                     unit_price = Decimal(str(entry.get('price', 0))).quantize(Decimal('0.01'))
-                    if qty <= 0 or unit_price <= Decimal('0.00'):
-                        return Response({'error': 'Cart line items must have positive quantity and price.'}, status=status.HTTP_400_BAD_REQUEST)
+                    if qty <= 0 or qty > 99 or unit_price <= Decimal('0.00'):
+                        return Response({'error': 'Cart line items must have positive quantity (1-99) and price.'}, status=status.HTTP_400_BAD_REQUEST)
                     computed += unit_price * qty
                 except (InvalidOperation, TypeError, ValueError, AttributeError):
                     return Response({'error': 'Invalid cart line item format.'}, status=status.HTTP_400_BAD_REQUEST)

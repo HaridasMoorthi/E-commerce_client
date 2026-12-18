@@ -2534,7 +2534,7 @@ export const AdminDashboard: React.FC = () => {
                     </div>
 
                     {/* Live Interactive Google Maps Route Console */}
-                    <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
+                    <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-3 scroll-mt-20">
                       <div className="flex items-center justify-between">
                         <div>
                           <h3 className="text-sm font-semibold text-slate-900">

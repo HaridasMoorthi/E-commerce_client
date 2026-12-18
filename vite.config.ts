@@ -7,5 +7,17 @@ export default defineConfig({
   server: {
     port: 3001,
     host: true
+  },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          'vendor-react': ['react', 'react-dom'],
+          'vendor-icons': ['lucide-react'],
+          'vendor-firebase': ['firebase/app', 'firebase/auth'],
+          'vendor-qr': ['qrcode']
+        }
+      }
+    }
   }
 })

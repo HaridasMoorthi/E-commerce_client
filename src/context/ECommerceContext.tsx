@@ -675,9 +675,19 @@ const INITIAL_ORDERS: AdminOrder[] = [
 
 const ECommerceContext = createContext<ECommerceContextType | undefined>(undefined);
 
+const resolveViewFromHash = (): 'home' | 'plp' | 'tracking' | 'login' => {
+  if (typeof window === 'undefined') return 'home';
+  const h = window.location.hash.toLowerCase();
+  if (h === '#login') return 'login';
+  if (h === '#tracking') return 'tracking';
+  if (h === '#plp') return 'plp';
+  return 'home';
+};
+
 export const ECommerceProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [currentView, setCurrentView] = useState<'home' | 'plp' | 'pdp' | 'admin' | 'login' | 'tracking'>('home');
-  const [viewHistory, setViewHistory] = useState<Array<'home' | 'plp' | 'pdp' | 'admin' | 'login' | 'tracking'>>(['home']);
+  const initialHashView = resolveViewFromHash();
+  const [currentView, setCurrentView] = useState<'home' | 'plp' | 'pdp' | 'admin' | 'login' | 'tracking'>(initialHashView);
+  const [viewHistory, setViewHistory] = useState<Array<'home' | 'plp' | 'pdp' | 'admin' | 'login' | 'tracking'>>([initialHashView]);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
 
   // Authentication State
@@ -1135,13 +1145,21 @@ export const ECommerceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   useEffect(() => {
     try {
+      const startView = resolveViewFromHash();
       if (!window.history.state || !window.history.state.omView) {
-        window.history.replaceState({ omView: 'home' }, '', window.location.pathname);
+        const targetUrl = startView === 'home' ? window.location.pathname : `${window.location.pathname}#${startView}`;
+        window.history.replaceState({ omView: startView }, '', targetUrl);
       }
     } catch {}
 
+    const handleHashChange = () => {
+      const target = resolveViewFromHash();
+      setCurrentView(target);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
     const handlePopState = (event: PopStateEvent) => {
-      const targetView = (event.state?.omView as 'home' | 'plp' | 'pdp' | 'admin' | 'login' | 'tracking') || 'home';
+      const targetView = (event.state?.omView as 'home' | 'plp' | 'pdp' | 'admin' | 'login' | 'tracking') || resolveViewFromHash();
       setCurrentView(targetView);
       if (targetView === 'plp' && event.state?.category) {
         setFilters((prev) => ({
@@ -1153,8 +1171,12 @@ export const ECommerceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
+    window.addEventListener('hashchange', handleHashChange);
     window.addEventListener('popstate', handlePopState);
-    return () => window.removeEventListener('popstate', handlePopState);
+    return () => {
+      window.removeEventListener('hashchange', handleHashChange);
+      window.removeEventListener('popstate', handlePopState);
+    };
   }, []);
 
   const navigateWithHistory = (

@@ -392,3 +392,64 @@ class PaymentSecurityGatewayTests(TestCase):
                 got_429 = True
                 break
         self.assertTrue(got_429, 'Expected 429 Too Many Requests after exceeding 20/min auth rate limit')
+
+    def test_weak_numeric_password_oversized_payload_and_guest_intent_theft_blocked(self):
+        # 1. All-numeric password rejected by RegisterSerializer validate_password
+        weak_reg = self.client.post(
+            '/api/auth/register/',
+            {'name': 'Weak User', 'email': 'weak@example.com', 'password': '12345678'},
+            format='json',
+        )
+        self.assertEqual(weak_reg.status_code, 400)
+
+        # 2. Oversized 55-item payload rejected (400) on both create-intent and orders
+        huge_items = [{'price': 100, 'quantity': 1} for _ in range(55)]
+        oversized_intent = self.client.post(
+            '/api/payments/create-intent/',
+            {'gateway_mode': 'UPI_QR', 'amount': 5500, 'items': huge_items},
+            format='json',
+        )
+        self.assertEqual(oversized_intent.status_code, 400)
+
+        oversized_order = self.client.post(
+            '/api/orders/',
+            {
+                'customer_name': 'Flood',
+                'customer_phone': '9876543210',
+                'customer_email': 'flood@example.com',
+                'street_address': '1 Rd',
+                'city': 'Hosur',
+                'pincode': '635109',
+                'total_amount': 5500,
+                'items': huge_items,
+            },
+            format='json',
+        )
+        self.assertEqual(oversized_order.status_code, 400)
+
+        # 3. Anonymous actor cannot hijack another customer's verified payment_intent_id
+        intent = self.client.post(
+            '/api/payments/create-intent/',
+            {'gateway_mode': 'COD', 'amount': 4999, 'customer_email': 'victim@example.com'},
+            format='json',
+        ).json()
+        self.client.post(
+            '/api/payments/verify/',
+            {'intent_id': intent['intent_id'], 'hmac_signature': intent['hmac_signature']},
+            format='json',
+        )
+        hijack = self.client.post(
+            '/api/orders/',
+            {
+                'customer_name': 'Attacker',
+                'customer_phone': '9999999999',
+                'customer_email': 'attacker@example.com',
+                'street_address': '2 Rd',
+                'city': 'Hosur',
+                'pincode': '635109',
+                'total_amount': 4999,
+                'payment_intent_id': intent['intent_id'],
+            },
+            format='json',
+        )
+        self.assertEqual(hijack.status_code, 403)

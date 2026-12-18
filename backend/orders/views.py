@@ -59,27 +59,38 @@ class OrderListCreateView(APIView):
         if isinstance(raw_intent_id, list):
             raw_intent_id = (raw_intent_id[0] if raw_intent_id else '').strip()
 
+        raw_items = data.get('items', [])
+        if raw_items is not None:
+            if not isinstance(raw_items, list) or len(raw_items) > 50:
+                return _no_store(Response(
+                    {'error': 'Order items must be a list with at most 50 garments.'},
+                    status=status.HTTP_400_BAD_REQUEST,
+                ))
+
         try:
             amount_dec = Decimal(str(data.get('total_amount', 0))).quantize(Decimal('0.01'))
             if amount_dec <= Decimal('0.00'):
-                return Response({'error': 'Order total_amount must be greater than zero.'}, status=status.HTTP_400_BAD_REQUEST)
+                return _no_store(Response({'error': 'Order total_amount must be greater than zero.'}, status=status.HTTP_400_BAD_REQUEST))
         except Exception:
-            return Response({'error': 'Invalid total_amount.'}, status=status.HTTP_400_BAD_REQUEST)
+            return _no_store(Response({'error': 'Invalid total_amount.'}, status=status.HTTP_400_BAD_REQUEST))
 
         linked_tx = None
         if raw_intent_id:
             linked_tx = PaymentTransaction.objects.filter(intent_id=raw_intent_id).first()
             if not linked_tx:
-                return Response({'error': 'Invalid payment_intent_id.'}, status=status.HTTP_400_BAD_REQUEST)
+                return _no_store(Response({'error': 'Invalid payment_intent_id.'}, status=status.HTTP_400_BAD_REQUEST))
             if linked_tx.order_id is not None:
-                return Response({'error': 'Payment intent has already been bound to an order.'}, status=status.HTTP_409_CONFLICT)
+                return _no_store(Response({'error': 'Payment intent has already been bound to an order.'}, status=status.HTTP_409_CONFLICT))
             if linked_tx.status not in ('VERIFIED_PAID', 'PENDING_VERIFICATION', 'COD_DUE'):
-                return Response({'error': 'Payment intent must be verified before placing the order.'}, status=status.HTTP_400_BAD_REQUEST)
-            if request.user.is_authenticated and linked_tx.customer_email:
-                if linked_tx.customer_email.lower() != (request.user.email or '').lower():
-                    return Response({'error': 'Payment intent belongs to another account.'}, status=status.HTTP_403_FORBIDDEN)
+                return _no_store(Response({'error': 'Payment intent must be verified before placing the order.'}, status=status.HTTP_400_BAD_REQUEST))
+
+            # Ownership check for BOTH authenticated and guest checkout sessions
+            req_email = (request.user.email if request.user.is_authenticated else str(data.get('customer_email') or '')).strip().lower()
+            if linked_tx.customer_email and req_email != linked_tx.customer_email.lower():
+                return _no_store(Response({'error': 'Payment intent belongs to another account.'}, status=status.HTTP_403_FORBIDDEN))
+
             if abs(linked_tx.amount - amount_dec) > Decimal('1.00'):
-                return Response({'error': 'Order total mismatch against verified payment intent.'}, status=status.HTTP_400_BAD_REQUEST)
+                return _no_store(Response({'error': 'Order total mismatch against verified payment intent.'}, status=status.HTTP_400_BAD_REQUEST))
 
             status_map = {
                 'VERIFIED_PAID': 'PAID',
