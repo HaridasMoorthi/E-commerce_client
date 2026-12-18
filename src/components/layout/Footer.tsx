@@ -67,11 +67,11 @@ export const Footer: React.FC = () => {
             </div>
             <p className="text-xs text-gray-600 leading-relaxed max-w-sm">
               {storeContent?.footerDescription ||
-                'OLD MONEY represents quintessential sartorial elegance, timeless heritage couture, and quietly luxurious craftsmanship for discerning connoisseurs.'}
+                'Classic menswear tailoring, trousers, knitwear, and footwear from our Hosur flagship store.'}
             </p>
             <div className="pt-2">
               <span className="text-xs font-bold uppercase tracking-wider text-gray-900 block mb-2">
-                Join the Old Money Private Guild
+                Updates &amp; New Drops
               </span>
               <div className="flex gap-2 max-w-md">
                 <input
@@ -113,7 +113,7 @@ export const Footer: React.FC = () => {
 
           {/* Customer Care & Live Tracking */}
           <div className="space-y-3">
-            <h5 className="text-xs font-bold uppercase tracking-wider text-gray-900">Concierge & Orders</h5>
+            <h5 className="text-xs font-bold uppercase tracking-wider text-gray-900">Orders &amp; Care</h5>
             <ul className="space-y-2 text-xs text-gray-600">
               <li>
                 <button

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Crown, ArrowRight, Sparkles } from 'lucide-react';
+import { Crown, ArrowRight } from 'lucide-react';
 import { useECommerce } from '../../context/ECommerceContext';
 
 interface FeaturedAtelier {
@@ -147,7 +147,7 @@ export const BrandsCarousel: React.FC = () => {
         <div className="bg-white rounded-sm px-5 py-4 border border-[#E5DFD3] shadow-2xs">
           <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2.5">
             <span className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#9A7738] flex-shrink-0 flex items-center gap-1.5">
-              <Sparkles className="w-3 h-3 text-[#9A7738]" />
+              <Crown className="w-3 h-3 text-[#9A7738]" />
               <span>OFFICIAL ATELIER HOUSES</span>
             </span>
             <div className="flex flex-wrap items-center gap-x-6 gap-y-2">

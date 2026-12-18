@@ -11,8 +11,7 @@ import {
   CheckCircle2,
   Package,
   Truck,
-  ShieldCheck,
-  Sparkles
+  ShieldCheck
 } from 'lucide-react';
 import { useECommerce } from '../context/ECommerceContext';
 import { signInWithGoogle } from '../services/firebase';

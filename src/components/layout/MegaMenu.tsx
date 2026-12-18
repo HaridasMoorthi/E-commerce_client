@@ -1,6 +1,6 @@
 import React from 'react';
 import { useECommerce } from '../../context/ECommerceContext';
-import { ArrowRight, Sparkles } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 
 interface MegaMenuProps {
   categoryId: string;
@@ -53,8 +53,7 @@ export const MegaMenu: React.FC<MegaMenuProps> = ({ categoryId, onClose }) => {
           <div className="col-span-4 bg-gradient-to-br from-[#1e1e24] to-[#111317] text-white rounded-xl p-5 border border-gray-800 flex flex-col justify-between">
             <div className="space-y-2">
               <span className="inline-flex items-center gap-1.5 text-[10px] font-bold text-amber-300 bg-amber-950/60 border border-amber-800/40 px-2.5 py-1 rounded-full shadow-sm">
-                <Sparkles className="w-3 h-3" />
-                {storeContent.megaMenuBadge || 'HERITAGE CURATION'}
+                {storeContent.megaMenuBadge || 'MENSWEAR COLLECTION'}
               </span>
               <h4 className="text-lg font-serif font-bold text-white leading-snug">
                 {storeContent.megaMenuHeadline || 'Savile Row & Italian Sartorial Gentlemen Edit'}

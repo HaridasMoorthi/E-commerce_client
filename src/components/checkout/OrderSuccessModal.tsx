@@ -1,5 +1,5 @@
 import React from 'react';
-import { CheckCircle2, Truck, ArrowRight, Sparkles } from 'lucide-react';
+import { CheckCircle2, Truck, ArrowRight, ShieldCheck } from 'lucide-react';
 import { useECommerce } from '../../context/ECommerceContext';
 
 export const OrderSuccessModal: React.FC = () => {
@@ -18,8 +18,8 @@ export const OrderSuccessModal: React.FC = () => {
 
         <div className="space-y-1.5">
           <span className="inline-flex items-center gap-1.5 text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider">
-            <Sparkles className="w-3.5 h-3.5" />
-            Order Authorized & Confirmed
+            <ShieldCheck className="w-3.5 h-3.5" />
+            Order Confirmed
           </span>
           <h2 className="text-2xl font-serif font-bold text-gray-900">
             Thank you for choosing OLD MONEY.

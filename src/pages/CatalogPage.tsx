@@ -46,7 +46,7 @@ export const CatalogPage: React.FC = () => {
         </button>
       </div>
 
-      <div className="flex flex-col md:flex-row gap-8">
+      <div className="w-full flex flex-col md:flex-row gap-5 lg:gap-6 md:items-start">
         <FilterSidebar />
         <ProductGrid />
       </div>

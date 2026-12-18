@@ -379,7 +379,7 @@ export const CheckoutModal: React.FC = () => {
             <img src="/old-money-horizontal-dark.png" alt="OLD MONEY" className="h-8 w-auto object-contain" />
             <div className="hidden sm:block">
               <span className="text-[11px] font-bold text-gray-400 tracking-wider uppercase ml-1">
-                | Express Concierge Checkout
+                | Secure Checkout
               </span>
             </div>
           </div>

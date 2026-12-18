@@ -19,7 +19,6 @@ import {
   Save,
   ArrowRight,
   ExternalLink,
-  Sparkles,
   Tag,
   Radio,
   Menu,
@@ -1049,50 +1048,46 @@ export const AdminDashboard: React.FC = () => {
           <div className="px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
             
             {/* Hamburger on Mobile + Breadcrumb */}
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3 min-w-0">
               <button
                 onClick={() => setIsMobileSidebarOpen(true)}
-                className="md:hidden p-2 text-slate-600 hover:text-slate-900 cursor-pointer"
+                className="md:hidden p-2 text-slate-600 hover:text-slate-900 cursor-pointer flex-shrink-0"
                 aria-label="Open Navigation"
               >
                 <Menu className="w-5 h-5" />
               </button>
 
-              <div className="flex items-center gap-2 text-xs">
-                <span className="text-slate-500 font-medium">
+              <div className="flex items-center gap-2 text-xs min-w-0">
+                <span className="text-slate-500 font-medium hidden sm:inline whitespace-nowrap">
                   {moduleTitles[activeModule].category}
                 </span>
-                <span className="text-slate-300">/</span>
-                <h1 className="text-sm font-semibold text-slate-900 tracking-[-0.01em]">
+                <span className="text-slate-300 hidden sm:inline">/</span>
+                <h1 className="text-sm font-semibold text-slate-900 tracking-[-0.01em] truncate">
                   {moduleTitles[activeModule].title}
                 </h1>
               </div>
             </div>
 
-            {/* Clean Status & Quick Actions */}
-            <div className="flex items-center gap-2.5">
-              <span className="hidden sm:inline-flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+            {/* Clean Connection Status & Admin Identity */}
+            <div className="flex items-center gap-3 flex-shrink-0">
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                 API Connected
               </span>
 
-              <button
-                onClick={() => setActiveModule('tracking-hub')}
-                className="hidden sm:inline-flex items-center gap-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs font-medium px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
-              >
-                <Navigation className="w-3.5 h-3.5 text-slate-500" />
-                <span>Update Route</span>
-              </button>
-
-              {activeModule !== 'add-product' && (
-                <button
-                  onClick={() => setActiveModule('add-product')}
-                  className="bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium px-3.5 py-2 rounded-lg transition-colors cursor-pointer inline-flex items-center gap-1.5 shadow-2xs"
-                >
-                  <Plus className="w-3.5 h-3.5 text-sky-400" />
-                  <span>Add Product</span>
-                </button>
-              )}
+              <div className="hidden sm:flex items-center gap-2 pl-3 border-l border-slate-200">
+                <div className="w-7 h-7 rounded-full bg-slate-900 text-white text-[11px] font-semibold flex items-center justify-center uppercase flex-shrink-0">
+                  {currentUser?.name?.charAt(0) || 'A'}
+                </div>
+                <div className="leading-tight">
+                  <div className="text-[12px] font-semibold text-slate-900 whitespace-nowrap">
+                    {currentUser?.name || 'Administrator'}
+                  </div>
+                  <div className="text-[10px] text-slate-500 whitespace-nowrap">
+                    Hosur Store Admin
+                  </div>
+                </div>
+              </div>
             </div>
 
           </div>
@@ -2379,8 +2374,8 @@ export const AdminDashboard: React.FC = () => {
                                 35,
                                 `${selectedTrackOrder.originCity || 'Hosur, Tamil Nadu'} Flagship Store`,
                                 'Packed · Courier Pickup Tonight',
-                                'Packed in Signature Garment Carrier',
-                                'Pressed, steamed, and sealed in protective cedarwood-lined parcel.'
+                                'Packed & Ready for Courier',
+                                'Quality checked, pressed, and packed for dispatch.'
                               )
                             }
                             className={`px-2.5 py-2 rounded-lg border font-medium cursor-pointer transition-colors ${
@@ -2422,7 +2417,7 @@ export const AdminDashboard: React.FC = () => {
                                 `${selectedTrackOrder.city} Local Delivery Hub`,
                                 'Reaching Soon · Within 2–4 Hours',
                                 'Reaching Soon · Out for Final Delivery',
-                                `Arrived at ${selectedTrackOrder.city} local hub and assigned to white-glove courier.`
+                                `Arrived at ${selectedTrackOrder.city} local hub and out for delivery.`
                               )
                             }
                             className={`px-2.5 py-2 rounded-lg border font-medium cursor-pointer transition-colors ${
@@ -4916,10 +4911,10 @@ export const AdminDashboard: React.FC = () => {
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                   <h2 className="text-xl font-semibold text-slate-900 tracking-[-0.02em]">
-                    Footer Content, Legal &amp; Contact Concierge
+                    Footer Content, Legal &amp; Store Contact
                   </h2>
                   <p className="text-xs text-slate-500 mt-0.5">
-                    Edit the brand description, concierge phone, email, address, and copyright notice shown across the website footer.
+                    Edit the store summary, support phone, email, address, and copyright notice shown across the website footer.
                   </p>
                 </div>
                 <button
@@ -4960,7 +4955,7 @@ export const AdminDashboard: React.FC = () => {
                 </div>
 
                 <div className="space-y-1">
-                  <label className="font-medium text-slate-700 block">Concierge Email</label>
+                  <label className="font-medium text-slate-700 block">Support Email</label>
                   <input
                     type="email"
                     value={cmsDraft.contactEmail}

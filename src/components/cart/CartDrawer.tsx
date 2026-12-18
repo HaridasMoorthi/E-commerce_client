@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, Trash2, Heart, Plus, Minus, Tag, ArrowRight, ShoppingBag, Sparkles } from 'lucide-react';
+import { X, Trash2, Heart, Plus, Minus, Tag, ArrowRight, ShoppingBag, CheckCircle2 } from 'lucide-react';
 import { useECommerce } from '../../context/ECommerceContext';
 import { CouponModal } from './CouponModal';
 
@@ -68,8 +68,8 @@ export const CartDrawer: React.FC = () => {
               </div>
             ) : (
               <div className="flex items-center gap-2 text-emerald-800 font-bold">
-                <Sparkles className="w-4 h-4 text-emerald-600" />
-                <span>Complimentary Express Delivery Unlocked!</span>
+                <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                <span>Free Express Delivery Unlocked</span>
               </div>
             )}
           </div>

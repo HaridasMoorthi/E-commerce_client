@@ -210,7 +210,7 @@ export const DEFAULT_STORE_CONTENT: StoreContent = {
   plpPromoHeadline: 'Enjoy Extra ₹1,000 OFF with Privilege Code LEGACY1000',
   plpPromoSubtext: 'Valid on bespoke tailoring & luxury orders above ₹3,999. Apply coupon in bag.',
   plpPromoCode: 'CODE: LEGACY1000',
-  footerDescription: 'OLD MONEY represents quintessential sartorial elegance, timeless heritage couture, and quietly luxurious craftsmanship for discerning connoisseurs.',
+  footerDescription: 'Classic menswear tailoring, trousers, knitwear, and footwear from our Hosur flagship store.',
   contactPhone: '+91 1800-267-4444 (Toll Free)',
   contactEmail: 'concierge@oldmoney.luxury',
   contactAddress: 'Old Money Flagship Atelier, Bagalur Road, Hosur, Tamil Nadu - 635109',
@@ -461,9 +461,9 @@ const INITIAL_ORDERS: AdminOrder[] = [
       },
       {
         id: 'cp-102',
-        title: 'Packed in Cedarwood Garment Trunk',
+        title: 'Packed & Quality Checked',
         location: 'Hosur Dispatch Desk, Tamil Nadu',
-        note: 'Quality inspection passed; sealed with brass wax authentication.',
+        note: 'Quality inspection passed; parcel sealed for courier pickup.',
         timestamp: 'Nov 22, 03:45 PM'
       },
       {
@@ -620,7 +620,7 @@ const INITIAL_ORDERS: AdminOrder[] = [
       },
       {
         id: 'cp-403',
-        title: 'Reaching Soon · Out for White-Glove Delivery',
+        title: 'Reaching Soon · Out for Delivery',
         location: 'Indiranagar Local Hub, Bengaluru',
         note: 'Courier en route to 100ft Road; OTP verification ready.',
         timestamp: 'Nov 23, 11:05 AM'
@@ -1708,7 +1708,7 @@ export const ECommerceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           location: 'Hosur Flagship Store, Tamil Nadu',
           note: paymentMeta?.paymentReference
             ? `Payment reference ${paymentMeta.paymentReference} attached via HMAC-SHA256 verified gateway.`
-            : 'Client order received and queued for bespoke steaming and cedarwood boxing.',
+            : 'Order received and scheduled for packing and dispatch.',
           timestamp: new Date().toLocaleString('en-IN', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
         }
       ]

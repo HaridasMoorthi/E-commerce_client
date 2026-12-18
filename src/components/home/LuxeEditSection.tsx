@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowUp, ArrowRight, Sparkles } from 'lucide-react';
+import { ArrowUp, ArrowRight, Crown } from 'lucide-react';
 import { useECommerce } from '../../context/ECommerceContext';
 
 interface LuxeCategoryCard {
@@ -67,7 +67,7 @@ export const LuxeEditSection: React.FC = () => {
             {/* Typography Overlay */}
             <div className="relative z-10 space-y-2">
               <span className="inline-flex items-center gap-1.5 text-[10px] uppercase tracking-[0.24em] font-medium text-[#D8BD82]">
-                <Sparkles className="w-3.5 h-3.5 text-[#D8BD82]" />
+                <Crown className="w-3.5 h-3.5 text-[#D8BD82]" />
                 <span>ATELIER EXCLUSIVE</span>
               </span>
               

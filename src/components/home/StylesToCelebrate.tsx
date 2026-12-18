@@ -1,5 +1,5 @@
 import React, { useRef } from 'react';
-import { ChevronRight, ChevronLeft, Sparkles } from 'lucide-react';
+import { ChevronRight, ChevronLeft } from 'lucide-react';
 import { useECommerce } from '../../context/ECommerceContext';
 
 interface CelebrateCard {
@@ -139,7 +139,6 @@ export const StylesToCelebrate: React.FC = () => {
                     {item.tag}
                   </span>
                   <span className="text-[9px] font-semibold text-[#D8BD82] bg-black/65 backdrop-blur-md px-2 py-0.5 rounded-sm border border-[#D8BD82]/30 flex items-center gap-1">
-                    <Sparkles className="w-2.5 h-2.5 text-[#D8BD82]" />
                     <span>{item.badge}</span>
                   </span>
                 </div>

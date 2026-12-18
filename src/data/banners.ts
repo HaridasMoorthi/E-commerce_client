@@ -50,7 +50,7 @@ export const BANK_OFFERS = [
   'HDFC Bank: Flat ₹1,500 instant discount on Luxury Credit Cards',
   'Amex Sartorial: Extra 15% off on orders above ₹9,999 with code OLDMONEY15',
   'Instant UPI: Assured ₹250 instant cashback on bespoke menswear',
-  'Complimentary Signature White-Glove Courier Delivery on all orders'
+  'Free Express Courier Delivery on all orders'
 ];
 
 export interface Moodboard {

@@ -157,7 +157,7 @@ export const ProductDetail: React.FC<ProductDetailProps> = ({ product }) => {
           <div className="bg-amber-50/70 border border-amber-200 rounded-lg p-3 flex items-start gap-3">
             <Tag className="w-4 h-4 text-amber-800 flex-shrink-0 mt-0.5" />
             <div className="text-xs">
-              <span className="font-bold text-gray-900">Privilege Concierge Offer: </span>
+              <span className="font-bold text-gray-900">Member Offer: </span>
               <span className="text-gray-600">Apply code at checkout for extra savings: </span>
               <span className="font-bold text-amber-900 bg-white px-1.5 py-0.5 rounded border border-amber-300">
                 LEGACY20

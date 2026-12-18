@@ -125,7 +125,7 @@ export const LegalModal: React.FC = () => {
           ))}
 
           <div className="mt-4 p-4 rounded-lg bg-[#FAF8F4] border border-[#E5DFD3] text-xs space-y-1">
-            <p className="font-semibold text-[#121316]">Client Concierge &amp; Data Protection Contact</p>
+            <p className="font-semibold text-[#121316]">Customer Support &amp; Data Privacy Contact</p>
             <p className="text-[#5A534A]">
               Email: <span className="font-mono">{storeContent.contactEmail}</span> &bull; Phone: {storeContent.contactPhone}
             </p>
